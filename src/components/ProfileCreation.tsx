@@ -1,11 +1,12 @@
-
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Plus, X, ExternalLink } from "lucide-react";
+import { Plus, X } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 interface SocialLink {
   id: string;
@@ -39,6 +40,82 @@ export const ProfileCreation = () => {
     socialLinks: [],
     projects: []
   });
+  const [loading, setLoading] = useState(false);
+  const [profileId, setProfileId] = useState<string | null>(null);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    loadExistingProfile();
+  }, []);
+
+  const loadExistingProfile = async () => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+
+      // Load profile
+      const { data: profileData, error: profileError } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('user_id', session.user.id)
+        .single();
+
+      if (profileError && profileError.code !== 'PGRST116') {
+        console.error('Error loading profile:', profileError);
+        return;
+      }
+
+      if (profileData) {
+        setProfileId(profileData.id);
+        setProfile(prev => ({
+          ...prev,
+          name: profileData.name || '',
+          bio: profileData.bio || ''
+        }));
+
+        // Load social links
+        const { data: socialLinks, error: socialError } = await supabase
+          .from('social_links')
+          .select('*')
+          .eq('profile_id', profileData.id);
+
+        if (socialError) {
+          console.error('Error loading social links:', socialError);
+        } else {
+          setProfile(prev => ({
+            ...prev,
+            socialLinks: socialLinks.map(link => ({
+              id: link.id,
+              platform: link.platform,
+              url: link.url
+            }))
+          }));
+        }
+
+        // Load projects
+        const { data: projects, error: projectsError } = await supabase
+          .from('projects')
+          .select('*')
+          .eq('profile_id', profileData.id);
+
+        if (projectsError) {
+          console.error('Error loading projects:', projectsError);
+        } else {
+          setProfile(prev => ({
+            ...prev,
+            projects: projects.map(project => ({
+              id: project.id,
+              title: project.title,
+              description: project.description || '',
+              imageUrl: project.image_url || ''
+            }))
+          }));
+        }
+      }
+    } catch (error) {
+      console.error('Error loading profile:', error);
+    }
+  };
 
   const addSocialLink = () => {
     if (profile.socialLinks.length >= 10) return;
@@ -104,10 +181,124 @@ export const ProfileCreation = () => {
     return (profile.socialLinks.length * 10) + (profile.projects.length * 10);
   };
 
-  const handleSaveProfile = () => {
-    console.log('Saving profile:', profile);
-    // Here we would save to Supabase and generate AI summary
-    alert('Profile saved! (In production, this would save to Supabase and generate AI summary)');
+  const handleSaveProfile = async () => {
+    if (!profile.name || !profile.bio) {
+      toast({
+        title: "Missing Information",
+        description: "Please fill in your name and bio.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        throw new Error('Not authenticated');
+      }
+
+      let currentProfileId = profileId;
+
+      // Create or update profile
+      if (currentProfileId) {
+        const { error: profileError } = await supabase
+          .from('profiles')
+          .update({
+            name: profile.name,
+            bio: profile.bio,
+            points: calculatePoints(),
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', currentProfileId);
+
+        if (profileError) throw profileError;
+      } else {
+        const { data: profileData, error: profileError } = await supabase
+          .from('profiles')
+          .insert({
+            user_id: session.user.id,
+            name: profile.name,
+            bio: profile.bio,
+            points: calculatePoints()
+          })
+          .select()
+          .single();
+
+        if (profileError) throw profileError;
+        currentProfileId = profileData.id;
+        setProfileId(currentProfileId);
+      }
+
+      // Save social links
+      // First, delete existing social links
+      await supabase
+        .from('social_links')
+        .delete()
+        .eq('profile_id', currentProfileId);
+
+      // Insert new social links
+      if (profile.socialLinks.length > 0) {
+        const socialLinksToInsert = profile.socialLinks
+          .filter(link => link.platform && link.url)
+          .map(link => ({
+            profile_id: currentProfileId,
+            platform: link.platform,
+            url: link.url
+          }));
+
+        if (socialLinksToInsert.length > 0) {
+          const { error: socialError } = await supabase
+            .from('social_links')
+            .insert(socialLinksToInsert);
+
+          if (socialError) throw socialError;
+        }
+      }
+
+      // Save projects
+      // First, delete existing projects
+      await supabase
+        .from('projects')
+        .delete()
+        .eq('profile_id', currentProfileId);
+
+      // Insert new projects
+      if (profile.projects.length > 0) {
+        const projectsToInsert = profile.projects
+          .filter(project => project.title && project.description)
+          .map(project => ({
+            profile_id: currentProfileId,
+            title: project.title,
+            description: project.description,
+            image_url: project.imageUrl || null
+          }));
+
+        if (projectsToInsert.length > 0) {
+          const { error: projectsError } = await supabase
+            .from('projects')
+            .insert(projectsToInsert);
+
+          if (projectsError) throw projectsError;
+        }
+      }
+
+      toast({
+        title: "Success!",
+        description: "Your profile has been saved successfully.",
+      });
+
+    } catch (error: any) {
+      console.error('Error saving profile:', error);
+      toast({
+        title: "Error",
+        description: error.message || "Failed to save profile. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -258,9 +449,9 @@ export const ProfileCreation = () => {
           onClick={handleSaveProfile}
           size="lg"
           className="px-8"
-          disabled={!profile.name || !profile.bio}
+          disabled={!profile.name || !profile.bio || loading}
         >
-          Save Profile & Generate AI Summary
+          {loading ? "Saving..." : "Save Profile & Generate AI Summary"}
         </Button>
       </div>
     </div>
