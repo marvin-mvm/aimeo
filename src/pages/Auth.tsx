@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { ArrowLeft } from "lucide-react";
 
 const Auth = () => {
   const [isSignUp, setIsSignUp] = useState(false);
@@ -21,14 +22,14 @@ const Auth = () => {
     // Check if user is already logged in
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
-        navigate("/user");
+        navigate("/");
       }
     });
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_IN' && session) {
-        navigate("/user");
+        navigate("/");
       }
     });
 
@@ -45,7 +46,7 @@ const Auth = () => {
           email,
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/user`,
+            emailRedirectTo: `${window.location.origin}/`,
             data: {
               name: name
             }
@@ -63,12 +64,8 @@ const Auth = () => {
           } else {
             throw error;
           }
-        } else {
-          toast({
-            title: "Success!",
-            description: "Please check your email to confirm your account.",
-          });
         }
+        // Removed the success toast for email confirmation
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email,
@@ -100,8 +97,17 @@ const Auth = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-purple-50 flex items-center justify-center px-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
+      <Card className="w-full max-w-md relative">
+        <Button
+          variant="ghost"
+          onClick={() => navigate("/")}
+          className="absolute top-4 left-4 p-2 h-auto"
+        >
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          Home
+        </Button>
+        
+        <CardHeader className="text-center pt-16">
           <div className="flex items-center justify-center space-x-2 mb-4">
             <h1 className="text-2xl font-bold text-purple-600">aimeo</h1>
           </div>

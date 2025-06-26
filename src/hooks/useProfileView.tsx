@@ -1,0 +1,98 @@
+
+import { useState, useEffect, useRef } from "react";
+import { useUserProfile } from "@/hooks/useUserProfile";
+import { useProfileFetcher } from "@/hooks/useProfileFetcher";
+import { useProfileDetails } from "@/hooks/useProfileDetails";
+import { ProfileData } from "@/types/profileView";
+
+export const useProfileView = (profileId: string | undefined) => {
+  const [profile, setProfile] = useState<ProfileData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const { user, loading: userLoading } = useUserProfile();
+  const { fetchProfileData } = useProfileFetcher();
+  const { fetchProjectsAndSocialLinks } = useProfileDetails();
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const fetchingRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    if (!profileId) {
+      setLoading(false);
+      return;
+    }
+
+    // Wait for user loading to complete before fetching profile
+    if (userLoading) {
+      return;
+    }
+
+    // Cancel any ongoing request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+
+    // Prevent duplicate requests
+    if (fetchingRef.current) {
+      return;
+    }
+
+    fetchProfile(profileId);
+  }, [profileId, userLoading]);
+
+  const fetchProfile = async (id: string) => {
+    try {
+      fetchingRef.current = true;
+      abortControllerRef.current = new AbortController();
+      
+      console.log('User authenticated:', !!user);
+      console.log('User loading:', userLoading);
+      
+      const profileData = await fetchProfileData(id);
+
+      if (!profileData) {
+        setProfile(null);
+        setLoading(false);
+        return;
+      }
+
+      // Fetch projects and social links - Check for authenticated user properly
+      const { projects, social_links } = await fetchProjectsAndSocialLinks(id, user);
+
+      const completeProfile: ProfileData = {
+        id: profileData.id,
+        name: profileData.name,
+        surname: profileData.surname,
+        nickname: profileData.nickname,
+        bio: profileData.bio,
+        work_description: profileData.work_description,
+        country: profileData.country,
+        points: profileData.points,
+        ai_summary: profileData.ai_summary,
+        created_at: profileData.created_at,
+        projects,
+        social_links
+      };
+
+      console.log('Complete profile data:', completeProfile);
+      setProfile(completeProfile);
+    } catch (error) {
+      console.error('Error:', error);
+      if (error.name !== 'AbortError') {
+        // Error handling is now in the fetchProfileData function
+      }
+    } finally {
+      fetchingRef.current = false;
+      setLoading(false);
+    }
+  };
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, []);
+
+  return { profile, loading, user };
+};

@@ -11,31 +11,49 @@ export type Database = {
     Tables: {
       profiles: {
         Row: {
+          ai_summary: string | null
           bio: string | null
+          birthday: string | null
+          country: string | null
           created_at: string
           id: string
           name: string
+          nickname: string | null
           points: number
+          surname: string | null
           updated_at: string
           user_id: string
+          work_description: string | null
         }
         Insert: {
+          ai_summary?: string | null
           bio?: string | null
+          birthday?: string | null
+          country?: string | null
           created_at?: string
           id?: string
           name: string
+          nickname?: string | null
           points?: number
+          surname?: string | null
           updated_at?: string
           user_id: string
+          work_description?: string | null
         }
         Update: {
+          ai_summary?: string | null
           bio?: string | null
+          birthday?: string | null
+          country?: string | null
           created_at?: string
           id?: string
           name?: string
+          nickname?: string | null
           points?: number
+          surname?: string | null
           updated_at?: string
           user_id?: string
+          work_description?: string | null
         }
         Relationships: []
       }
@@ -75,29 +93,101 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "projects_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      scraped_social_data: {
+        Row: {
+          account_creation_date: string | null
+          age: number | null
+          id: string
+          location: string | null
+          name: string | null
+          scraped_at: string
+          social_link_id: string | null
+          updated_at: string
+          verification_status: boolean | null
+        }
+        Insert: {
+          account_creation_date?: string | null
+          age?: number | null
+          id?: string
+          location?: string | null
+          name?: string | null
+          scraped_at?: string
+          social_link_id?: string | null
+          updated_at?: string
+          verification_status?: boolean | null
+        }
+        Update: {
+          account_creation_date?: string | null
+          age?: number | null
+          id?: string
+          location?: string | null
+          name?: string | null
+          scraped_at?: string
+          social_link_id?: string | null
+          updated_at?: string
+          verification_status?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scraped_social_data_social_link_id_fkey"
+            columns: ["social_link_id"]
+            isOneToOne: false
+            referencedRelation: "social_links"
+            referencedColumns: ["id"]
+          },
         ]
       }
       social_links: {
         Row: {
+          code_expires_at: string | null
           created_at: string
           id: string
+          last_attempt_at: string | null
+          link_type: string
           platform: string
           profile_id: string
           url: string
+          verification_attempts: number | null
+          verification_code: string | null
+          verification_date: string | null
+          verification_status: string | null
         }
         Insert: {
+          code_expires_at?: string | null
           created_at?: string
           id?: string
+          last_attempt_at?: string | null
+          link_type?: string
           platform: string
           profile_id: string
           url: string
+          verification_attempts?: number | null
+          verification_code?: string | null
+          verification_date?: string | null
+          verification_status?: string | null
         }
         Update: {
+          code_expires_at?: string | null
           created_at?: string
           id?: string
+          last_attempt_at?: string | null
+          link_type?: string
           platform?: string
           profile_id?: string
           url?: string
+          verification_attempts?: number | null
+          verification_code?: string | null
+          verification_date?: string | null
+          verification_status?: string | null
         }
         Relationships: [
           {
@@ -107,11 +197,79 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "social_links_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      verification_history: {
+        Row: {
+          attempt_status: string
+          created_at: string | null
+          error_message: string | null
+          id: string
+          profile_name_match: boolean | null
+          scraped_location: string | null
+          scraped_name: string | null
+          social_link_id: string | null
+          verification_code: string
+        }
+        Insert: {
+          attempt_status: string
+          created_at?: string | null
+          error_message?: string | null
+          id?: string
+          profile_name_match?: boolean | null
+          scraped_location?: string | null
+          scraped_name?: string | null
+          social_link_id?: string | null
+          verification_code: string
+        }
+        Update: {
+          attempt_status?: string
+          created_at?: string | null
+          error_message?: string | null
+          id?: string
+          profile_name_match?: boolean | null
+          scraped_location?: string | null
+          scraped_name?: string | null
+          social_link_id?: string | null
+          verification_code?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "verification_history_social_link_id_fkey"
+            columns: ["social_link_id"]
+            isOneToOne: false
+            referencedRelation: "social_links"
+            referencedColumns: ["id"]
+          },
         ]
       }
     }
     Views: {
-      [_ in never]: never
+      public_profiles: {
+        Row: {
+          ai_summary: string | null
+          bio: string | null
+          birthday: string | null
+          country: string | null
+          created_at: string | null
+          id: string | null
+          name: string | null
+          nickname: string | null
+          points: number | null
+          project_count: number | null
+          social_links_count: number | null
+          surname: string | null
+          work_description: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       [_ in never]: never
