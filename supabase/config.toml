@@ -1,1 +1,54 @@
 project_id = "yzhxhvwrltcqzjhodwzv"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "storage", "graphql_public"]
+
+[db]
+port = 54322
+
+[studio]
+port = 54323
+
+[inbucket]
+port = 54324
+
+[storage]
+enabled = true
+
+[auth]
+enabled = true
+
+[realtime]
+enabled = true
+
+[functions.verify-social-link]
+verify_jwt = false
+
+[functions.ai-search]
+verify_jwt = false
+
+[functions.ai-search-persona]
+verify_jwt = false
+
+[functions.ai-search-products]
+verify_jwt = false
+
+[functions.ai-search-offers]
+verify_jwt = false
+
+[functions.ai-search-asks]
+verify_jwt = false
+
+[functions.facebook-pixel]
+verify_jwt = false
+
+[functions.generate-ai-summary]
+verify_jwt = false
+
+[functions.analyze-content]
+verify_jwt = false
+
+[functions.ai-search-services]
+verify_jwt = false

@@ -1,0 +1,291 @@
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { 
+  TrendingUp, 
+  Package, 
+  Briefcase,
+  Handshake, 
+  MessageCircleQuestion, 
+  FolderOpen, 
+  ChevronDown,
+  ChevronUp,
+  Plus,
+  Edit,
+  ExternalLink
+} from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ProductManagement } from "@/components/profile/ProductManagement";
+import { ServiceManagement } from "@/components/profile/ServiceManagement";
+import { OfferManagement } from "@/components/profile/OfferManagement";
+import { AskManagement } from "@/components/profile/AskManagement";
+import { ProjectManagement } from "@/components/profile/ProjectManagement";
+import { ProfileProductsDisplay } from "@/components/profile/ProfileProductsDisplay";
+import { ProfileOffersAsksDisplay } from "@/components/profile/ProfileOffersAsksDisplay";
+import { ProfileProjectsDisplay } from "@/components/profile/ProfileProjectsDisplay";
+import { ProfileProductsServicesDisplay } from "@/components/profile/ProfileProductsServicesDisplay";
+import { ProfileData } from "@/types/profile";
+import { Service } from "@/types/service";
+import { useState } from "react";
+
+interface ProfileStatsProps {
+  mockStats: {
+    totalProducts: number;
+    totalOffers: number;
+    totalAsks: number;
+    totalProjects: number;
+  };
+  percentage: number;
+  showProfileCompletion: boolean;
+  onToggleProfileCompletion: () => void;
+  profile?: ProfileData;
+  onUpdate?: (updates: Partial<ProfileData>) => void;
+  isProfileSaved?: boolean;
+  profileId?: string;
+}
+
+type DropdownType = 'products-services' | 'offers-asks' | 'projects' | 'profile-completion' | null;
+
+export const ProfileStats = ({ 
+  mockStats, 
+  percentage, 
+  showProfileCompletion, 
+  onToggleProfileCompletion,
+  profile,
+  onUpdate,
+  isProfileSaved = false,
+  profileId
+}: ProfileStatsProps) => {
+  const [activeDropdown, setActiveDropdown] = useState<DropdownType>(
+    showProfileCompletion ? 'profile-completion' : null
+  );
+  
+  // Management mode states - these persist when switching dropdowns
+  const [manageOffersAsks, setManageOffersAsks] = useState(false);
+
+  const handleProfileUpdate = (updates: Partial<ProfileData>) => {
+    if (onUpdate) {
+      onUpdate(updates);
+    }
+  };
+
+  const handleDropdownToggle = (dropdownType: DropdownType) => {
+    // If clicking the same dropdown, close it
+    if (activeDropdown === dropdownType) {
+      setActiveDropdown(null);
+      // If it's profile completion, also call the external handler
+      if (dropdownType === 'profile-completion' && showProfileCompletion) {
+        onToggleProfileCompletion();
+      }
+    } else {
+      // Close any currently open dropdown
+      if (activeDropdown === 'profile-completion' && showProfileCompletion) {
+        onToggleProfileCompletion();
+      }
+      
+      // Open the new dropdown
+      setActiveDropdown(dropdownType);
+      
+      // If opening profile completion, also call the external handler
+      if (dropdownType === 'profile-completion' && !showProfileCompletion) {
+        onToggleProfileCompletion();
+      }
+    }
+  };
+
+  // Sync external profile completion state with internal dropdown state
+  const isDropdownOpen = (dropdownType: DropdownType) => {
+    if (dropdownType === 'profile-completion') {
+      return showProfileCompletion && activeDropdown === 'profile-completion';
+    }
+    return activeDropdown === dropdownType;
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Stats Cards Row */}
+      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Products | Services Card */}
+        <Card className="hover:shadow-md transition-shadow cursor-pointer">
+          <CardContent className="p-4">
+            <Button
+              variant="ghost"
+              className="w-full h-auto p-0 justify-between hover:bg-transparent"
+              onClick={() => handleDropdownToggle('products-services')}
+            >
+              <div className="flex items-center space-x-3 text-left">
+                <div className="bg-blue-100 p-2 rounded-lg">
+                  <div className="flex items-center space-x-1">
+                    <Package className="h-3 w-3 text-blue-600" />
+                    <Briefcase className="h-3 w-3 text-blue-600" />
+                  </div>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-600">Products | Services</p>
+                  <p className="text-2xl font-bold text-gray-900">{mockStats.totalProducts + ((profile as any).services?.length || 0)}</p>
+                </div>
+              </div>
+              {isDropdownOpen('products-services') ? (
+                <ChevronUp className="h-4 w-4 text-gray-400" />
+              ) : (
+                <ChevronDown className="h-4 w-4 text-gray-400" />
+              )}
+            </Button>
+          </CardContent>
+        </Card>
+
+        {/* Offers | Asks Card */}
+        <Card className="hover:shadow-md transition-shadow cursor-pointer">
+          <CardContent className="p-4">
+            <Button
+              variant="ghost"
+              className="w-full h-auto p-0 justify-between hover:bg-transparent"
+              onClick={() => handleDropdownToggle('offers-asks')}
+            >
+              <div className="flex items-center space-x-3 text-left">
+                <div className="bg-green-100 p-2 rounded-lg">
+                  <div className="flex items-center space-x-1">
+                    <Handshake className="h-3 w-3 text-green-600" />
+                    <MessageCircleQuestion className="h-3 w-3 text-green-600" />
+                  </div>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-600">Offers | Asks</p>
+                  <p className="text-2xl font-bold text-gray-900">{mockStats.totalOffers + mockStats.totalAsks}</p>
+                </div>
+              </div>
+              {isDropdownOpen('offers-asks') ? (
+                <ChevronUp className="h-4 w-4 text-gray-400" />
+              ) : (
+                <ChevronDown className="h-4 w-4 text-gray-400" />
+              )}
+            </Button>
+          </CardContent>
+        </Card>
+
+        {/* Projects Card */}
+        <Card className="hover:shadow-md transition-shadow cursor-pointer">
+          <CardContent className="p-4">
+            <Button
+              variant="ghost"
+              className="w-full h-auto p-0 justify-between hover:bg-transparent"
+              onClick={() => handleDropdownToggle('projects')}
+            >
+              <div className="flex items-center space-x-3 text-left">
+                <div className="bg-purple-100 p-2 rounded-lg">
+                  <FolderOpen className="h-5 w-5 text-purple-600" />
+                </div>
+                <div>
+                  <p className="text-sm text-gray-600">Projects</p>
+                  <p className="text-2xl font-bold text-gray-900">{mockStats.totalProjects}</p>
+                </div>
+              </div>
+              {isDropdownOpen('projects') ? (
+                <ChevronUp className="h-4 w-4 text-gray-400" />
+              ) : (
+                <ChevronDown className="h-4 w-4 text-gray-400" />
+              )}
+            </Button>
+          </CardContent>
+        </Card>
+
+        {/* Profile Completion Card */}
+        <Card className="hover:shadow-md transition-shadow cursor-pointer">
+          <CardContent className="p-4">
+            <Button
+              variant="ghost"
+              className="w-full h-auto p-0 justify-between hover:bg-transparent"
+              onClick={() => handleDropdownToggle('profile-completion')}
+            >
+              <div className="flex items-center space-x-3 text-left">
+                <div className="bg-indigo-100 p-2 rounded-lg">
+                  <TrendingUp className="h-5 w-5 text-indigo-600" />
+                </div>
+                <div>
+                  <p className="text-sm text-gray-600">Profile Completion</p>
+                  <div className="flex items-center space-x-2">
+                    <Progress value={percentage} className="w-16 h-2" />
+                    <Badge variant="secondary" className="text-xs">
+                      {percentage}%
+                    </Badge>
+                  </div>
+                </div>
+              </div>
+              {isDropdownOpen('profile-completion') ? (
+                <ChevronUp className="h-4 w-4 text-gray-400" />
+              ) : (
+                <ChevronDown className="h-4 w-4 text-gray-400" />
+              )}
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Dropdown Sections */}
+      {isDropdownOpen('products-services') && profile && (
+        <div className="w-full animate-fade-in">
+          <ProfileProductsServicesDisplay
+            profile={profile}
+            onUpdate={onUpdate}
+            isProfileSaved={isProfileSaved}
+            profileId={profileId}
+          />
+        </div>
+      )}
+
+      {isDropdownOpen('offers-asks') && profile && (
+        <div className="w-full animate-fade-in">
+          {manageOffersAsks ? (
+            <div className="space-y-6">
+              <OfferManagement 
+                profile={profile}
+                onUpdate={handleProfileUpdate}
+                showOptional={true}
+                isProfileSaved={isProfileSaved}
+                profileId={profileId}
+                hideHeader={false}
+              />
+              <AskManagement 
+                profile={profile}
+                onUpdate={handleProfileUpdate}
+                showOptional={true}
+                isProfileSaved={isProfileSaved}
+                profileId={profileId}
+                hideHeader={false}
+              />
+            </div>
+          ) : (
+            <ProfileOffersAsksDisplay
+              profile={profile}
+              onUpdate={onUpdate}
+              isProfileSaved={isProfileSaved}
+              profileId={profileId}
+            />
+          )}
+          {manageOffersAsks && (
+            <div className="mt-4 flex justify-end">
+              <Button
+                variant="outline"
+                onClick={() => setManageOffersAsks(false)}
+              >
+                Back to List
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {isDropdownOpen('projects') && profile && (
+        <div className="w-full animate-fade-in">
+          <ProfileProjectsDisplay
+            profile={profile}
+            onUpdate={onUpdate}
+            isProfileSaved={isProfileSaved}
+            profileId={profileId}
+          />
+        </div>
+      )}
+    </div>
+  );
+};

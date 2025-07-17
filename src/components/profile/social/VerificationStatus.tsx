@@ -55,15 +55,6 @@ export const VerificationStatus = ({
            !isVerifying;
   };
 
-  const canVerify = () => {
-    return link.platform === 'Facebook' && 
-           link.verification_code && 
-           link.post_url &&
-           link.verification_status !== 'verified' &&
-           !isGenerating &&
-           !isVerifying;
-  };
-
   return (
     <div className="flex items-center justify-between pl-2">
       <div className="flex items-center space-x-2 text-sm">
@@ -94,25 +85,6 @@ export const VerificationStatus = ({
               </>
             ) : (
               'Generate Code'
-            )}
-          </Button>
-        )}
-
-        {canVerify() && (
-          <Button
-            variant="default"
-            size="sm"
-            onClick={onVerify}
-            disabled={isVerifying}
-            className="text-xs"
-          >
-            {isVerifying ? (
-              <>
-                <Loader className="w-3 h-3 mr-1 animate-spin" />
-                Verifying...
-              </>
-            ) : (
-              'Verify'
             )}
           </Button>
         )}

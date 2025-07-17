@@ -8,6 +8,8 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft } from "lucide-react";
+import { ResponsiveLayout } from "@/components/responsive/ResponsiveLayout";
+import { ResponsiveHeading } from "@/components/responsive/ResponsiveText";
 
 const Auth = () => {
   const [isSignUp, setIsSignUp] = useState(false);
@@ -22,14 +24,14 @@ const Auth = () => {
     // Check if user is already logged in
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
-        navigate("/");
+        navigate("/ai-search");
       }
     });
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_IN' && session) {
-        navigate("/");
+        navigate("/ai-search");
       }
     });
 
@@ -46,7 +48,7 @@ const Auth = () => {
           email,
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/`,
+            emailRedirectTo: `${window.location.origin}/ai-search`,
             data: {
               name: name
             }
@@ -96,11 +98,11 @@ const Auth = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-purple-50 flex items-center justify-center px-4">
+    <ResponsiveLayout className="flex items-center justify-center px-4">
       <Card className="w-full max-w-md relative">
         <Button
           variant="ghost"
-          onClick={() => navigate("/")}
+          onClick={() => navigate("/ai-search")}
           className="absolute top-4 left-4 p-2 h-auto"
         >
           <ArrowLeft className="h-4 w-4 mr-2" />
@@ -109,7 +111,9 @@ const Auth = () => {
         
         <CardHeader className="text-center pt-16">
           <div className="flex items-center justify-center space-x-2 mb-4">
-            <h1 className="text-2xl font-bold text-purple-600">aimeo</h1>
+            <ResponsiveHeading level={2} className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+              aimeo
+            </ResponsiveHeading>
           </div>
           <CardTitle className="text-2xl">
             {isSignUp ? "Create Account" : "Welcome Back"}
@@ -179,7 +183,7 @@ const Auth = () => {
           </div>
         </CardContent>
       </Card>
-    </div>
+    </ResponsiveLayout>
   );
 };
 

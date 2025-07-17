@@ -1,0 +1,124 @@
+import { AIResponse } from './types.ts'
+
+export class AIMarkdownService {
+  private groqApiKey: string;
+
+  constructor() {
+    const apiKey = Deno.env.get('GROQ_API_KEY');
+    if (!apiKey) {
+      throw new Error('GROQ_API_KEY not configured');
+    }
+    this.groqApiKey = apiKey;
+  }
+
+  async generateMarkdownSummary(prompt: string): Promise<string> {
+    console.log('Generating comprehensive markdown summary for Aimeo');
+
+    // Estimate token count (rough approximation: 1 token ≈ 4 characters)
+    const estimatedTokens = Math.ceil((prompt.length) / 4);
+    console.log(`Estimated input tokens: ${estimatedTokens}`);
+    
+    // Prepare final prompt and model selection
+    let finalPrompt = prompt;
+    let modelToUse = 'llama3-70b-8192';
+    let maxTokens = 4000;
+    
+    // If content is too large, truncate intelligently
+    if (estimatedTokens > 5000) { // Leave buffer for system prompt and response
+      console.log('Content too large, truncating and using smaller model');
+      modelToUse = 'llama3-8b-8192'; // Has higher token limit
+      maxTokens = 3000;
+      
+      // Intelligent truncation: Keep profile info and most important sections
+      const sections = prompt.split('\n\n');
+      let truncatedPrompt = '';
+      let currentLength = 0;
+      const maxLength = 15000; // Rough character limit
+      
+      for (const section of sections) {
+        if (currentLength + section.length < maxLength) {
+          truncatedPrompt += section + '\n\n';
+          currentLength += section.length;
+        } else if (section.includes('PROFILE INFORMATION') || section.includes('BIO/WORK DESCRIPTION')) {
+          // Always include profile info even if we're over limit
+          truncatedPrompt += section + '\n\n';
+        }
+      }
+      
+      finalPrompt = truncatedPrompt + '\n[Note: Some content was truncated due to length limits]';
+      console.log(`Truncated content from ${prompt.length} to ${finalPrompt.length} characters`);
+    }
+
+    const systemPrompt = `You are an AI assistant that creates comprehensive markdown-formatted professional summaries optimized for AI search tools like ChatGPT, Gemini, and Perplexity. Your task is to create a detailed, well-structured markdown document that includes ALL available information about the person's professional profile.
+
+FORMATTING REQUIREMENTS:
+✅ Use proper markdown formatting with headers (#, ##, ###)
+✅ Use bullet points for lists
+✅ Use tables for structured data when appropriate
+✅ Include ALL information provided - nothing should be omitted
+✅ Create clear sections for each type of content
+✅ Use emphasis (*italic*, **bold**) appropriately
+✅ Include links in proper markdown format when available
+
+CONTENT REQUIREMENTS:
+✅ Include full profile information (name, age, country, bio, work description)
+✅ List ALL projects with descriptions
+✅ List ALL products with pricing and details
+✅ Include ALL services with pricing and details
+✅ Include ALL offers and asks
+✅ Include ALL social links and work platform links
+✅ Include ALL analyzed content from professional links
+✅ Use exact information provided - do not add assumptions
+✅ Organize information logically and comprehensively
+
+STRUCTURE GUIDELINES:
+✅ Start with a profile header section
+✅ Create dedicated sections for each content type
+✅ Use consistent formatting throughout
+✅ Make the document searchable and AI-friendly
+✅ Include all relevant details that would help AI understand the person's capabilities
+
+🚫 Do NOT include meta-commentary or explanations
+🚫 Do NOT add assumptions or generalizations
+✅ Your response should be ONLY the markdown content, nothing else.`;
+
+    const groqResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${this.groqApiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        messages: [
+          {
+            role: 'system',
+            content: systemPrompt
+          },
+          {
+            role: 'user',
+            content: finalPrompt
+          }
+        ],
+        model: modelToUse,
+        temperature: 0.3,
+        max_tokens: maxTokens
+      })
+    });
+
+    if (!groqResponse.ok) {
+      const errorText = await groqResponse.text();
+      console.error('Groq API error:', errorText);
+      throw new Error(`AI markdown service error: ${groqResponse.statusText}`);
+    }
+
+    const groqData: AIResponse = await groqResponse.json();
+    let markdownContent = groqData.choices?.[0]?.message?.content;
+
+    if (!markdownContent) {
+      throw new Error('No markdown content generated');
+    }
+
+    console.log(`Generated markdown summary with ${markdownContent.length} characters`);
+    return markdownContent.trim();
+  }
+}

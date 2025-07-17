@@ -1,0 +1,72 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.50.2';
+import type { Database } from '../ai-search-products/types.ts';
+
+export class ServicesMatcher {
+  private supabase;
+
+  constructor() {
+    this.supabase = createClient<Database>(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
+  }
+
+  async getMatchedProfiles(profileIds: string[]) {
+    if (!profileIds || profileIds.length === 0) {
+      return [];
+    }
+
+    const { data: profiles, error } = await this.supabase
+      .from('profiles')
+      .select(`
+        id,
+        name,
+        surname,
+        bio,
+        country,
+        age,
+        points,
+        ai_summary,
+        created_at,
+        services!inner (
+          id,
+          title,
+          description,
+          price,
+          currency,
+          image_url,
+          external_link,
+          is_active
+        )
+      `)
+      .in('id', profileIds)
+      .eq('services.is_active', true);
+
+    if (error) {
+      console.error('Error fetching matched profiles with services:', error);
+      throw error;
+    }
+
+    // Count projects and social links for each profile
+    const profilesWithCounts = await Promise.all((profiles || []).map(async (profile) => {
+      const [projectsResult, socialLinksResult] = await Promise.all([
+        this.supabase
+          .from('projects')
+          .select('id', { count: 'exact' })
+          .eq('profile_id', profile.id),
+        this.supabase
+          .from('social_links')
+          .select('id', { count: 'exact' })
+          .eq('profile_id', profile.id)
+      ]);
+
+      return {
+        ...profile,
+        project_count: projectsResult.count || 0,
+        social_links_count: socialLinksResult.count || 0
+      };
+    }));
+
+    return profilesWithCounts;
+  }
+}

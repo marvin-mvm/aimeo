@@ -1,0 +1,117 @@
+
+export class GroqService {
+  private apiKey: string;
+  private baseUrl = 'https://api.groq.com/openai/v1/chat/completions';
+
+  constructor() {
+    this.apiKey = Deno.env.get('GROQ_API_KEY') ?? '';
+    if (!this.apiKey) {
+      throw new Error('GROQ_API_KEY environment variable is required');
+    }
+  }
+
+  async findRelevantProfiles(query: string, profiles: any[]): Promise<string[]> {
+    console.log('=== GROQ SERVICE DEBUG ===');
+    console.log('API Key present:', !!this.apiKey);
+    console.log('Profiles count:', profiles.length);
+    console.log('Query:', query);
+
+    if (profiles.length === 0) {
+      console.log('No profiles to analyze, returning empty array');
+      return [];
+    }
+
+    const prompt = `You are an AI assistant helping to match user queries with professionals who offer products and services.
+
+QUERY: "${query}"
+
+PROFILES WITH PRODUCTS/SERVICES TO ANALYZE:
+${profiles.slice(0, 20).map(p => `ID: ${p.id}
+Name: ${p.name} ${p.surname || ''}
+Bio: ${p.bio}
+Country: ${p.country || 'Not specified'}
+AI Summary: ${p.ai_summary}
+PRODUCTS/SERVICES OFFERED: ${p.product_summaries.join('; ')}
+Content Summaries: ${p.content_summaries.join('; ')}
+---`).join('\n')}
+
+Based on the query, identify which profiles offer the most relevant products/services. Focus on:
+- Products and services that match the query
+- Price ranges if mentioned in the query
+- Service categories and specializations
+- Geographic relevance if important
+- Quality and professionalism indicators
+
+Return ONLY a JSON array of profile IDs that offer matching products/services, ordered by relevance (most relevant first).
+Maximum 3 results. ONLY include profiles that are highly relevant - if no profiles offer truly relevant products/services, return an empty array.
+
+Example response format: ["id1", "id2", "id3"]`;
+
+    const requestBody = {
+      model: 'llama3-70b-8192',
+      messages: [
+        {
+          role: 'user',
+          content: prompt
+        }
+      ],
+      temperature: 0.1,
+      max_tokens: 300,
+    };
+
+    console.log('Groq request body:', JSON.stringify(requestBody, null, 2));
+
+    try {
+      const response = await fetch(this.baseUrl, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${this.apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestBody),
+      });
+
+      console.log('Groq response status:', response.status);
+      console.log('Groq response headers:', Object.fromEntries(response.headers.entries()));
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Groq API error response:', errorText);
+        
+        // Check if it's a rate limit error and return empty results gracefully
+        if (response.status === 429) {
+          console.log('Rate limit hit, returning empty results');
+          return [];
+        }
+        
+        throw new Error(`Groq API error: ${response.status} - ${errorText}`);
+      }
+
+      const data = await response.json();
+      console.log('Groq response data:', JSON.stringify(data, null, 2));
+      
+      const content = data.choices?.[0]?.message?.content;
+      
+      if (!content) {
+        console.error('No content in Groq response');
+        return [];
+      }
+
+      // Extract JSON array from the response
+      const jsonMatch = content.match(/\[[\s\S]*?\]/);
+      if (!jsonMatch) {
+        console.error('No JSON array found in Groq response:', content);
+        return [];
+      }
+
+      const matchedIds = JSON.parse(jsonMatch[0]);
+      console.log('Groq matched profile IDs for products:', matchedIds);
+      
+      return Array.isArray(matchedIds) ? matchedIds : [];
+    } catch (error) {
+      console.error('Error calling Groq API:', error);
+      console.error('Error stack:', error.stack);
+      return [];
+    }
+  }
+}

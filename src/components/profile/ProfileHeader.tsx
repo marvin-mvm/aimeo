@@ -1,12 +1,12 @@
 
 import { Card, CardHeader } from "@/components/ui/card";
 import { User } from "lucide-react";
+import { ResponsiveHeading } from "@/components/responsive/ResponsiveText";
 
 interface ProfileData {
   id: string;
   name: string;
   surname?: string;
-  nickname?: string;
   points: number;
   country?: string;
   created_at: string;
@@ -18,7 +18,6 @@ interface ProfileHeaderProps {
 
 export const ProfileHeader = ({ profile }: ProfileHeaderProps) => {
   const getDisplayName = (profile: ProfileData) => {
-    if (profile.nickname) return profile.nickname;
     if (profile.surname) return `${profile.name} ${profile.surname}`;
     return profile.name;
   };
@@ -35,7 +34,7 @@ export const ProfileHeader = ({ profile }: ProfileHeaderProps) => {
             <User className="w-8 h-8 text-white" />
           </div>
           <div className="flex-1">
-            <h1 className="text-2xl font-semibold">{getDisplayName(profile)}</h1>
+            <ResponsiveHeading level={1} className="text-2xl font-semibold">{getDisplayName(profile)}</ResponsiveHeading>
             <div className="flex items-center space-x-4 text-gray-500 mt-2">
               <span className="bg-purple-100 text-purple-700 px-3 py-1 rounded-full">
                 {profile.points} points

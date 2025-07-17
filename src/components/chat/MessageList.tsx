@@ -1,9 +1,14 @@
 
-import React, { forwardRef, useEffect } from "react";
+import { forwardRef } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Message } from "@/types/chat";
 import { ProfileCard } from "./ProfileCard";
-import { Loader2 } from "lucide-react";
+import { ProductCard } from "./ProductCard";
+import { ServiceCard } from "./ServiceCard";
+import { AskCard } from "./AskCard";
+import { OfferCard } from "./OfferCard";
+import { IndividualAskCard } from "./IndividualAskCard";
+import { IndividualOfferCard } from "./IndividualOfferCard";
 
 interface MessageListProps {
   messages: Message[];
@@ -13,77 +18,83 @@ interface MessageListProps {
 
 export const MessageList = forwardRef<HTMLDivElement, MessageListProps>(
   ({ messages, isLoading, onViewProfile }, ref) => {
-    // Auto-scroll to bottom when new messages arrive
-    useEffect(() => {
-      if (ref && 'current' in ref && ref.current) {
-        const viewport = ref.current.querySelector('[data-radix-scroll-area-viewport]') as HTMLElement;
-        if (viewport) {
-          // Small delay to ensure content is rendered
-          setTimeout(() => {
-            viewport.scrollTo({
-              top: viewport.scrollHeight,
-              behavior: 'smooth'
-            });
-          }, 100);
-        }
-      }
-    }, [messages.length, isLoading, ref]);
-
     return (
-      <ScrollArea 
-        ref={ref}
-        className="flex-1 w-full"
-      >
-        <div className="w-full space-y-4 pb-32 min-h-full">
+      <ScrollArea ref={ref} className="h-full p-4"> {/* Changed from flex-1 to h-full for explicit height */}
+        <div className="max-w-4xl mx-auto space-y-6 pb-48">{/* Increased padding to account for floating chat */}
           {messages.map((message) => (
-            <div
-              key={message.id}
-              className="w-full"
-            >
-              <div className="max-w-3xl mx-auto px-4 py-6">
-                <div className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  <div
-                    className={`max-w-[85%] rounded-2xl px-6 py-4 ${
-                      message.type === 'user'
-                        ? 'bg-gradient-to-r from-blue-500 via-blue-600 to-violet-600 text-white shadow-lg shadow-blue-500/20'
-                        : 'bg-slate-100 text-gray-800 shadow-md border border-slate-200/50'
-                    }`}
-                  >
-                    <p className="text-sm sm:text-base leading-relaxed whitespace-pre-line">
-                      {message.content}
-                    </p>
-                    
-                    {message.profiles && message.profiles.length > 0 && (
-                      <div className="mt-6 grid gap-4 sm:gap-6">
-                        {message.profiles.map((profile) => (
-                          <ProfileCard
-                            key={profile.id}
-                            profile={profile}
-                            onViewProfile={onViewProfile}
-                          />
-                        ))}
-                      </div>
-                    )}
+            <div key={message.id}>
+              <div className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'} mb-4`}>
+                <div className={`max-w-[80%] p-4 rounded-2xl ${
+                  message.type === 'user' 
+                    ? 'bg-blue-600 text-white ml-auto' 
+                    : 'bg-gray-100 text-gray-900'
+                }`}>
+                  <div className="whitespace-pre-wrap text-sm leading-relaxed">
+                    {message.content}
+                  </div>
+                  <div className="text-xs opacity-70 mt-2">
+                    {message.timestamp.toLocaleTimeString()}
                   </div>
                 </div>
               </div>
+              
+              {/* Profile cards section */}
+              {message.profiles && message.profiles.length > 0 && (
+                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mb-4">
+                  {message.profiles.map((profile) => {
+                    // Use appropriate card component based on search type
+                    if (message.searchType === 'products') {
+                      return (
+                        <ProductCard
+                          key={profile.id}
+                          profile={profile}
+                          onViewProfile={onViewProfile}
+                        />
+                      );
+                    } else if (message.searchType === 'services') {
+                      return (
+                        <ServiceCard
+                          key={profile.id}
+                          profile={profile}
+                          onViewProfile={onViewProfile}
+                        />
+                      );
+                    } else if (message.searchType === 'asks') {
+                      // Render individual ask cards instead of profile cards
+                      const activeAsks = profile.asks?.filter(ask => ask.is_active !== false) || [];
+                      return activeAsks.map((ask) => (
+                        <IndividualAskCard
+                          key={`${profile.id}-${ask.id}`}
+                          ask={ask}
+                          profile={profile}
+                          onViewProfile={onViewProfile}
+                        />
+                      ));
+                    } else if (message.searchType === 'offers') {
+                      // Render individual offer cards instead of profile cards
+                      const activeOffers = profile.offers?.filter(offer => offer.is_active !== false) || [];
+                      return activeOffers.map((offer) => (
+                        <IndividualOfferCard
+                          key={`${profile.id}-${offer.id}`}
+                          offer={offer}
+                          profile={profile}
+                          onViewProfile={onViewProfile}
+                        />
+                      ));
+                    } else {
+                      return (
+                        <ProfileCard
+                          key={profile.id}
+                          profile={profile}
+                          onViewProfile={onViewProfile}
+                        />
+                      );
+                    }
+                  })}
+                </div>
+              )}
             </div>
           ))}
-          
-          {isLoading && (
-            <div className="w-full">
-              <div className="max-w-3xl mx-auto px-4 py-6">
-                <div className="flex justify-start">
-                  <div className="max-w-[85%] rounded-2xl px-6 py-4 bg-slate-100 text-gray-800 shadow-md border border-slate-200/50">
-                    <div className="flex items-center space-x-3">
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span className="text-sm sm:text-base">Searching profiles...</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
       </ScrollArea>
     );

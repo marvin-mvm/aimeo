@@ -9,22 +9,90 @@ export interface SocialLink {
   verification_date?: string;
 }
 
+export interface WorkPlatformLink {
+  id: string;
+  platform: string;
+  url: string;
+  title?: string;
+}
+
+export interface Link {
+  id: string;
+  url: string;
+  title?: string;
+  description?: string;
+  scraped_content?: string;
+  content_analysis?: any;
+  scraped_at?: string;
+}
+
 export interface Project {
   id: string;
   title: string;
-  description: string;
-  imageUrl?: string;
+  description?: string;
+  url?: string;
+}
+
+export interface Product {
+  id: string;
+  title: string;
+  description?: string;
+  price?: number;
+  currency?: string;
+  image_url?: string;
+  external_link?: string;
+  is_active?: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface Offer {
+  id: string;
+  text: string;
+  cover_photo_url?: string;
+  is_active?: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface Ask {
+  id: string;
+  text: string;
+  cover_photo_url?: string;
+  is_active?: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface Service {
+  id: string;
+  title: string;
+  description?: string;
+  price?: number;
+  currency?: string;
+  image_url?: string;
+  external_link?: string;
+  is_active?: boolean;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface ProfileData {
   name: string;
   surname: string;
-  nickname: string;
-  birthday: string;
+  age: number;
   country: string;
-  workDescription: string;
-  bio: string;
+  workDescription?: string;
+  bio?: string;
+  avatar_url?: string;
   socialLinks: SocialLink[];
-  projects: Project[];
+  workPlatformLinks: WorkPlatformLink[];
+  links?: Link[];
+  projects?: Project[];
+  products?: Product[];
+  services?: Service[];
+  offers?: Offer[];
+  asks?: Ask[];
   aiSummary: string;
+  lastAIGeneratedAt?: string;
 }

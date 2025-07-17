@@ -5,8 +5,8 @@ import { User } from "@supabase/supabase-js";
 interface HeaderProps {
   user: User | null;
   userProfile: { name?: string; points?: number } | null;
-  activeTab: 'search' | 'create' | 'profiles';
-  onTabChange: (tab: 'search' | 'create' | 'profiles') => void;
+  activeTab: 'search' | 'profiles';
+  onTabChange: (tab: 'search' | 'profiles') => void;
   onCreateProfileClick: () => void;
 }
 

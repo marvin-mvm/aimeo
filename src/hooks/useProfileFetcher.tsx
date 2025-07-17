@@ -5,50 +5,33 @@ import { useToast } from "@/hooks/use-toast";
 export const useProfileFetcher = () => {
   const { toast } = useToast();
 
-  const fetchProfileData = async (id: string) => {
-    console.log('Fetching profile with ID:', id);
+  const fetchProfileData = async (identifier: string) => {
+    console.log('Fetching profile with identifier:', identifier);
     
-    // First try the public_profiles view (for profiles with points > 0)
-    const { data: publicProfileData, error: publicProfileError } = await supabase
-      .from('public_profiles')
-      .select('*')
-      .eq('id', id)
-      .maybeSingle();
-
-    if (!publicProfileError && publicProfileData) {
-      console.log('Profile found in public_profiles view:', publicProfileData);
-      return publicProfileData;
-    } 
+    // Check if identifier is a UUID (36 characters with hyphens) or a slug
+    const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identifier);
     
-    if (publicProfileError && publicProfileError.code !== 'PGRST116') {
-      // PGRST116 is "not found" error, which is expected for new users
-      console.error('Error fetching from public_profiles:', publicProfileError);
-    } else {
-      console.log('Profile not found in public_profiles view, trying profiles table directly');
-    }
-
-    // Fallback: query the profiles table directly (this will include profiles with 0 points)
-    const { data: directProfileData, error: directProfileError } = await supabase
+    // Query the profiles table using appropriate field
+    const { data: profileData, error: profileError } = await supabase
       .from('profiles')
       .select(`
         id,
         name,
         surname,
-        nickname,
         bio,
-        work_description,
         country,
-        birthday,
+        age,
         points,
         ai_summary,
-        created_at
+        created_at,
+        slug
       `)
-      .eq('id', id)
+      .eq(isUUID ? 'id' : 'slug', identifier)
       .maybeSingle();
 
-    if (directProfileError) {
-      console.error('Error fetching profile from profiles table:', directProfileError);
-      if (directProfileError.code !== 'PGRST116') {
+    if (profileError) {
+      console.error('Error fetching profile:', profileError);
+      if (profileError.code !== 'PGRST116') {
         toast({
           title: "Error",
           description: "Failed to load profile. Please try again.",
@@ -58,41 +41,61 @@ export const useProfileFetcher = () => {
       return null;
     }
 
-    if (!directProfileData) {
-      console.log('Profile not found in profiles table either');
+    if (!profileData) {
+      console.log('Profile not found');
       return null;
     }
 
-    // Manually calculate counts for profiles not in public_profiles view
+    // Calculate counts manually
     try {
-      const [projectsResponse, socialLinksResponse] = await Promise.all([
+      // Use the actual profile ID for database queries (not the slug)
+      const profileId = profileData.id;
+      const [projectsResponse, linksResponse] = await Promise.all([
         supabase
           .from('projects')
           .select('id', { count: 'exact' })
-          .eq('profile_id', id),
+          .eq('profile_id', profileId),
         supabase
-          .from('social_links')
+          .from('links')
           .select('id', { count: 'exact' })
-          .eq('profile_id', id)
+          .eq('profile_id', profileId)
       ]);
 
-      const profileData = {
-        ...directProfileData,
+      const completeProfileData = {
+        id: profileData.id,
+        name: profileData.name,
+        surname: profileData.surname,
+        bio: profileData.bio,
+        country: profileData.country,
+        age: profileData.age,
+        points: profileData.points,
+        ai_summary: profileData.ai_summary,
+        created_at: profileData.created_at,
+        slug: profileData.slug,
         project_count: projectsResponse.data?.length || 0,
-        social_links_count: socialLinksResponse.data?.length || 0
+        social_links_count: linksResponse.data?.length || 0
       };
       
-      console.log('Profile found in profiles table:', profileData);
-      return profileData;
+      console.log('Profile found:', completeProfileData);
+      return completeProfileData;
     } catch (error) {
       console.error('Error fetching counts:', error);
       // Use profile data without counts if counting fails
-      const profileData = {
-        ...directProfileData,
+      const completeProfileData = {
+        id: profileData.id,
+        name: profileData.name,
+        surname: profileData.surname,
+        bio: profileData.bio,
+        country: profileData.country,
+        age: profileData.age,
+        points: profileData.points,
+        ai_summary: profileData.ai_summary,
+        created_at: profileData.created_at,
+        slug: profileData.slug,
         project_count: 0,
         social_links_count: 0
       };
-      return profileData;
+      return completeProfileData;
     }
   };
 

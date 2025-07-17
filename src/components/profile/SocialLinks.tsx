@@ -1,10 +1,12 @@
 
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Plus, Save } from "lucide-react";
 import { SocialLink, ProfileData } from "@/types/profile";
 import { SocialLinkItem } from "./social/SocialLinkItem";
-import { useSocialLinkVerification } from "@/hooks/useSocialLinkVerification";
+import { useSocialLinksDatabase } from "@/hooks/useSocialLinksDatabase";
+import { useToast } from "@/hooks/use-toast";
 
 const SOCIAL_PLATFORMS = [
   'Facebook', 'Instagram', 'LinkedIn', 'YouTube', 'TikTok', 'Twitter/X', 'Discord', 'Telegram', 'WhatsApp', 'Snapchat'
@@ -13,45 +15,41 @@ const SOCIAL_PLATFORMS = [
 interface SocialLinksProps {
   profile: ProfileData;
   onUpdate: (updates: Partial<ProfileData>) => void;
+  isProfileSaved?: boolean;
+  profileId?: string;
+  hideHeader?: boolean;
 }
 
-export const SocialLinks = ({ profile, onUpdate }: SocialLinksProps) => {
+export const SocialLinks = ({ profile, onUpdate, isProfileSaved, profileId, hideHeader = false }: SocialLinksProps) => {
+  const [saving, setSaving] = useState(false);
+  const { saveSocialLinksToDatabase } = useSocialLinksDatabase();
+  const { toast } = useToast();
   // Filter social links from socialLinks array
   const socialLinks = profile.socialLinks.filter(link => 
-    SOCIAL_PLATFORMS.includes(link.platform) || (link.platform === '' && link.verification_status !== undefined)
+    SOCIAL_PLATFORMS.includes(link.platform) || link.platform === ''
   );
 
-  const updateSocialLink = (id: string, field: keyof SocialLink, value: string) => {
-    onUpdate({
-      socialLinks: profile.socialLinks.map(link =>
-        link.id === id ? { ...link, [field]: value } : link
-      )
-    });
-  };
-
-  const { generatingCodes, verifyingLinks, handleGenerateCode, handleVerification } = useSocialLinkVerification(socialLinks, updateSocialLink);
-
-  const addSocialLink = () => {
-    console.log('Adding social link, current count:', socialLinks.length);
-    if (socialLinks.length >= 5) {
-      console.log('Cannot add more social links, limit reached');
-      return;
-    }
-    
-    // Generate a proper UUID-like ID
-    const newLink: SocialLink = {
-      id: crypto.randomUUID(),
-      platform: '',
-      url: '',
-      verification_status: 'unverified'
-    };
-    
-    console.log('Creating new social link:', newLink);
-    const updatedSocialLinks = [...profile.socialLinks, newLink];
-    console.log('Updated social links array:', updatedSocialLinks);
+  const updateSocialLinkField = (id: string, field: keyof SocialLink, value: string) => {
+    const updatedSocialLinks = profile.socialLinks.map(link => 
+      link.id === id ? { ...link, [field]: value } : link
+    );
     
     onUpdate({
       socialLinks: updatedSocialLinks
+    });
+  };
+
+  const addSocialLink = () => {
+    if (socialLinks.length >= 5) return;
+    
+    const newLink: SocialLink = {
+      id: crypto.randomUUID(),
+      platform: '',
+      url: ''
+    };
+    
+    onUpdate({
+      socialLinks: [...profile.socialLinks, newLink]
     });
   };
 
@@ -63,47 +61,113 @@ export const SocialLinks = ({ profile, onUpdate }: SocialLinksProps) => {
 
   const canAddMore = socialLinks.length < 5;
 
+  const handleSave = async () => {
+    if (!isProfileSaved || !profileId) {
+      toast({
+        title: "Error",
+        description: "Please save your basic profile information first.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await saveSocialLinksToDatabase(socialLinks, profileId);
+      toast({
+        title: "Success",
+        description: "Social links saved successfully!",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to save social links.",
+        variant: "destructive"
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Filter out links with empty URLs or platforms for validation display
+  const validLinks = socialLinks.filter(link => 
+    link.url.trim() !== '' && link.platform.trim() !== ''
+  );
+  const hasChangesToSave = validLinks.length > 0;
+
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center justify-between">
-          Social Links
-          <span className="text-sm text-gray-500">
-            {socialLinks.length}/5 links
-          </span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {socialLinks.map((link) => (
-          <SocialLinkItem
-            key={link.id}
-            link={link}
-            isGenerating={generatingCodes.has(link.id)}
-            isVerifying={verifyingLinks.has(link.id)}
-            onUpdate={(field, value) => updateSocialLink(link.id, field, value)}
-            onRemove={() => removeSocialLink(link.id)}
-            onGenerateCode={() => handleGenerateCode(link)}
-            onVerify={() => handleVerification(link)}
-          />
-        ))}
-        
-        {canAddMore && (
-          <Button
-            variant="outline"
-            onClick={addSocialLink}
-            className="w-full"
-            type="button"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Add Social Link (10 points each)
-          </Button>
-        )}
-        
-        {!canAddMore && (
-          <p className="text-sm text-gray-500 text-center">
-            Maximum of 5 social links reached
-          </p>
-        )}
+      {!hideHeader && (
+        <CardHeader>
+          <CardTitle className="flex items-center justify-between">
+            Social Links
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-gray-500">
+                {validLinks.length}/5 valid links
+              </span>
+              {isProfileSaved && hasChangesToSave && (
+                <Button
+                  onClick={handleSave}
+                  disabled={saving}
+                  size="sm"
+                  variant="default"
+                >
+                  <Save className="w-4 h-4 mr-1" />
+                  {saving ? "Saving..." : "Save"}
+                </Button>
+              )}
+            </div>
+          </CardTitle>
+        </CardHeader>
+      )}
+      <CardContent>
+        <div className="space-y-4">
+          {socialLinks.map((link) => (
+            <SocialLinkItem
+              key={link.id}
+              link={link}
+              onUpdate={(field, value) => updateSocialLinkField(link.id, field, value)}
+              onRemove={() => removeSocialLink(link.id)}
+            />
+          ))}
+          
+          {canAddMore && (
+            <Button
+              variant="outline"
+              onClick={addSocialLink}
+              className="w-full"
+              type="button"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Add Social Link (10 points each)
+            </Button>
+          )}
+          
+          {!canAddMore && (
+            <p className="text-sm text-gray-500 text-center">
+              Maximum of 5 social links reached
+            </p>
+          )}
+
+          {!isProfileSaved && (
+            <div className="p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+              <p className="text-sm text-yellow-800">
+                Save your basic profile information first to enable saving social links.
+              </p>
+            </div>
+          )}
+
+          {socialLinks.some(link => 
+            (link.url.trim() === '' && link.platform !== '') || 
+            (link.platform.trim() === '' && link.url !== '')
+          ) && (
+            <div className="p-3 bg-orange-50 border border-orange-200 rounded-lg">
+              <p className="text-sm text-orange-800">
+                Links with empty URLs or platforms will not be saved. Please fill in both fields or remove the link.
+              </p>
+            </div>
+          )}
+        </div>
       </CardContent>
     </Card>
   );

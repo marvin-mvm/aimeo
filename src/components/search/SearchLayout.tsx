@@ -5,6 +5,8 @@ import { Message } from "@/types/chat";
 import { MessageList } from "@/components/chat/MessageList";
 import { ChatInput } from "@/components/chat/ChatInput";
 import { ScrollIndicator } from "@/components/chat/ScrollIndicator";
+import { SearchTypeToggle, SearchType } from "./SearchTypeToggle";
+import { ResponsiveParagraph } from "@/components/responsive/ResponsiveText";
 
 interface SearchLayoutProps {
   messages: Message[];
@@ -12,6 +14,8 @@ interface SearchLayoutProps {
   input: string;
   setInput: (input: string) => void;
   onSendMessage: () => void;
+  currentSearchType: SearchType;
+  onSearchTypeChange: (type: SearchType) => void;
 }
 
 export const SearchLayout = ({ 
@@ -19,13 +23,15 @@ export const SearchLayout = ({
   isLoading, 
   input, 
   setInput, 
-  onSendMessage 
+  onSendMessage,
+  currentSearchType,
+  onSearchTypeChange
 }: SearchLayoutProps) => {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
-  const handleViewProfile = (profileId: string) => {
-    navigate(`/profile/${profileId}`);
+  const handleViewProfile = (identifier: string) => {
+    navigate(`/profile/${identifier}`);
   };
 
   const scrollToBottom = () => {
@@ -42,13 +48,15 @@ export const SearchLayout = ({
 
   return (
     <div className="w-full h-screen bg-white flex flex-col relative">
-      {/* Messages area - takes available space */}
-      <MessageList 
-        ref={scrollAreaRef}
-        messages={messages}
-        isLoading={isLoading}
-        onViewProfile={handleViewProfile}
-      />
+      {/* Messages area - constrained height to enable scrolling */}
+      <div className="flex-1 min-h-0"> {/* min-h-0 allows flex child to shrink below content size */}
+        <MessageList 
+          ref={scrollAreaRef}
+          messages={messages}
+          isLoading={isLoading}
+          onViewProfile={handleViewProfile}
+        />
+      </div>
       
       {/* Fixed floating chat input at bottom - ChatGPT style */}
       <div className="fixed bottom-0 left-0 right-0 z-50">
@@ -58,13 +66,15 @@ export const SearchLayout = ({
             setInput={setInput}
             onSendMessage={onSendMessage}
             isLoading={isLoading}
+            currentSearchType={currentSearchType}
+            onSearchTypeChange={onSearchTypeChange}
           />
           
           {/* Disclaimer text like ChatGPT */}
           <div className="text-center mt-2">
-            <p className="text-xs text-gray-400">
+            <ResponsiveParagraph size="sm" className="text-xs text-gray-400">
               aimeo.ai can make mistakes. Check important info.
-            </p>
+            </ResponsiveParagraph>
           </div>
         </div>
       </div>

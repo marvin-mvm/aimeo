@@ -9,13 +9,10 @@ export const useProfileData = () => {
   const [profile, setProfile] = useState<ProfileData>({
     name: '',
     surname: '',
-    nickname: '',
-    birthday: '',
+    age: 0,
     country: '',
-    workDescription: '',
-    bio: '',
     socialLinks: [],
-    projects: [],
+    workPlatformLinks: [],
     aiSummary: ''
   });
 
@@ -32,8 +29,8 @@ export const useProfileData = () => {
     initializeProfile();
   }, []);
 
-  const saveProfile = () => {
-    saveProfileInternal(profile, profileId, setProfileId);
+  const saveProfile = async (): Promise<boolean> => {
+    return await saveProfileInternal(profile, profileId, setProfileId);
   };
 
   const generateAISummary = () => {
@@ -52,4 +49,4 @@ export const useProfileData = () => {
 };
 
 // Re-export types for backward compatibility
-export type { SocialLink, Project, ProfileData } from "@/types/profile";
+export type { SocialLink, ProfileData } from "@/types/profile";

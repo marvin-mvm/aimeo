@@ -15,14 +15,14 @@ export const ResponsiveHeading = ({
   className,
   gradient = false 
 }: ResponsiveHeadingProps) => {
-  const baseClasses = "font-bold leading-[1.1] tracking-tight";
+  const baseClasses = "font-bold leading-[1.2] tracking-tight";
   const gradientClasses = gradient 
     ? "text-transparent bg-clip-text bg-gradient-to-r from-slate-900 via-blue-900 to-purple-900"
     : "text-slate-900";
 
   const sizeClasses = {
-    1: "text-3xl sm:text-4xl lg:text-5xl xl:text-6xl",
-    2: "text-2xl sm:text-3xl lg:text-4xl xl:text-5xl",
+    1: "text-4xl sm:text-4xl lg:text-5xl xl:text-6xl", // 20% bigger on mobile (was text-3xl, now text-4xl)
+    2: "text-3xl sm:text-3xl lg:text-4xl xl:text-5xl", // 20% bigger on mobile (was text-2xl, now text-3xl)
     3: "text-xl sm:text-2xl lg:text-3xl",
     4: "text-lg sm:text-xl lg:text-2xl",
   };
@@ -51,7 +51,7 @@ export const ResponsiveParagraph = ({
     sm: "text-sm sm:text-base",
     base: "text-base sm:text-lg",
     lg: "text-lg sm:text-xl",
-    xl: "text-xl sm:text-2xl",
+    xl: "text-lg sm:text-2xl", // 10% smaller on mobile (was text-xl)
   };
 
   return (

@@ -16,8 +16,8 @@ export const UserProfiles = ({ user, onGetStarted }: UserProfilesProps) => {
   const navigate = useNavigate();
   const { profiles, loading } = useProfiles();
 
-  const handleViewProfile = (profileId: string) => {
-    navigate(`/profile/${profileId}`);
+  const handleViewProfile = (identifier: string) => {
+    navigate(`/profile/${identifier}`);
   };
 
   const handleGetStartedClick = () => {
@@ -30,14 +30,14 @@ export const UserProfiles = ({ user, onGetStarted }: UserProfilesProps) => {
 
   if (loading) {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <LoadingProfileCards />
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
       {profiles.map((profile) => (
         <ProfileCard 
           key={profile.id} 

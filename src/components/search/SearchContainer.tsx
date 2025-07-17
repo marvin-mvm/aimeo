@@ -1,15 +1,18 @@
 
 import { useSearchMessages } from "./SearchMessages";
 import { SearchLayout } from "./SearchLayout";
+import { SearchType } from "./SearchTypeToggle";
 
 interface SearchContainerProps {
   initialMessage?: string;
+  initialSearchType?: SearchType;
   onMessageProcessed?: () => void;
   onTabChange?: (tab: 'search' | 'create' | 'profiles') => void;
 }
 
 export const SearchContainer = ({ 
   initialMessage, 
+  initialSearchType,
   onMessageProcessed, 
   onTabChange 
 }: SearchContainerProps) => {
@@ -18,8 +21,10 @@ export const SearchContainer = ({
     input, 
     setInput, 
     isLoading, 
+    currentSearchType,
+    setCurrentSearchType,
     handleSendMessage 
-  } = useSearchMessages({ initialMessage, onMessageProcessed });
+  } = useSearchMessages({ initialMessage, initialSearchType, onMessageProcessed });
 
   return (
     <SearchLayout
@@ -28,6 +33,8 @@ export const SearchContainer = ({
       input={input}
       setInput={setInput}
       onSendMessage={() => handleSendMessage()}
+      currentSearchType={currentSearchType}
+      onSearchTypeChange={setCurrentSearchType}
     />
   );
 };

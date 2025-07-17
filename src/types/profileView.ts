@@ -3,13 +3,12 @@ export interface ProfileData {
   id: string;
   name: string;
   surname?: string;
-  nickname?: string;
   bio?: string;
-  work_description?: string;
   country?: string;
   points: number;
   ai_summary?: string;
   created_at: string;
+  slug?: string;
   projects: Array<{
     id: string;
     title: string;
@@ -18,7 +17,30 @@ export interface ProfileData {
   }>;
   social_links: Array<{
     id: string;
-    platform: string;
     url: string;
+    title?: string;
+    description?: string;
+  }>;
+  products: Array<{
+    id: string;
+    title: string;
+    description?: string;
+    price?: number;
+    currency?: string;
+    image_url?: string;
+    external_link?: string;
+    is_active?: boolean;
+  }>;
+  asks: Array<{
+    id: string;
+    text: string;
+    cover_photo_url?: string;
+    is_active?: boolean;
+  }>;
+  offers: Array<{
+    id: string;
+    text: string;
+    cover_photo_url?: string;
+    is_active?: boolean;
   }>;
 }

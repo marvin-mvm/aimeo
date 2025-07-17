@@ -17,9 +17,10 @@ import { useIsMobile } from "@/hooks/use-mobile";
 interface UserDropdownProps {
   user: User;
   userProfile: { name?: string; points?: number } | null;
+  onCreateProfileClick: () => void;
 }
 
-const UserDropdown = ({ user, userProfile }: UserDropdownProps) => {
+const UserDropdown = ({ user, userProfile, onCreateProfileClick }: UserDropdownProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const navigate = useNavigate();
   const isMobile = useIsMobile();
@@ -56,12 +57,14 @@ const UserDropdown = ({ user, userProfile }: UserDropdownProps) => {
     try {
       const { data: profile, error } = await supabase
         .from('profiles')
-        .select('id')
+        .select('id, slug')
         .eq('user_id', user.id)
         .single();
 
       if (profile) {
-        navigate(`/profile/${profile.id}`);
+        // Use slug if available, fallback to ID for backward compatibility
+        const identifier = profile.slug || profile.id;
+        navigate(`/profile/${identifier}`);
       } else {
         console.error('Profile not found');
       }
@@ -94,28 +97,21 @@ const UserDropdown = ({ user, userProfile }: UserDropdownProps) => {
           {isMobile ? (
             <UserIcon size={18} />
           ) : (
-            <>
-              <span className="text-sm text-slate-600">{getGreeting()}</span>
-              <span className="text-xs text-purple-600 bg-purple-100 px-2 py-1 rounded-full font-medium">
-                {getPoints()} pts
-              </span>
-            </>
+            <span className="text-sm text-slate-600">{getGreeting()}</span>
           )}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48 bg-white shadow-lg border z-50">
         {isMobile && (
-          <>
-            <div className="px-3 py-2 border-b">
-              <div className="flex items-center justify-between">
-                <p className="text-sm text-slate-600">{getGreeting()}</p>
-                <p className="text-xs text-purple-600 font-medium">{getPoints()} pts</p>
-              </div>
-            </div>
-          </>
+          <div className="px-3 py-2 border-b">
+            <p className="text-sm text-slate-600">{getGreeting()}</p>
+          </div>
         )}
         <DropdownMenuItem onClick={handlePersonaClick} className="cursor-pointer">
           Persona
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={onCreateProfileClick} className="cursor-pointer">
+          Create Persona
         </DropdownMenuItem>
         <DropdownMenuItem disabled className="text-slate-400">
           AI Credits

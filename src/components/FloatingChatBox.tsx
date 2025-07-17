@@ -3,19 +3,22 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Send, MessageCircle, Sparkles } from "lucide-react";
+import { SearchTypeToggle, SearchType } from "@/components/search/SearchTypeToggle";
+import { ResponsiveHeading, ResponsiveParagraph } from "@/components/responsive/ResponsiveText";
 
 interface FloatingChatBoxProps {
-  onStartChat: (message: string) => void;
+  onStartChat: (message: string, searchType?: SearchType) => void;
 }
 
 export const FloatingChatBox = ({ onStartChat }: FloatingChatBoxProps) => {
   const [input, setInput] = useState("");
   const [isFocused, setIsFocused] = useState(false);
+  const [searchType, setSearchType] = useState<SearchType>('persona');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (input.trim()) {
-      onStartChat(input.trim());
+      onStartChat(input.trim(), searchType);
       setInput("");
     }
   };
@@ -24,6 +27,40 @@ export const FloatingChatBox = ({ onStartChat }: FloatingChatBoxProps) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSubmit(e);
+    }
+  };
+
+  const getPlaceholderText = () => {
+    switch (searchType) {
+      case 'persona':
+        return 'e.g. "Find me a YouTuber coder who is also active on X and has at least 5 years of experience in cybersecurity."';
+      case 'products':
+        return 'e.g. "Find me web development products" or "Show me digital marketing products"';
+      case 'services':
+        return 'e.g. "Find me web development services under $500" or "Show me design services"';  
+      case 'offers':
+        return 'e.g. "Kids party catering deals in NY"';
+      case 'asks':
+        return 'e.g. "Home renovation under a working budget"';
+      default:
+        return 'Enter your search query...';
+    }
+  };
+
+  const getHeaderText = () => {
+    switch (searchType) {
+      case 'persona':
+        return 'Ask aimeo AI to find the right persona for your business';
+      case 'products':
+        return 'Ask aimeo AI to find products for your needs';
+      case 'services':
+        return 'Ask aimeo AI to find services for your needs';  
+      case 'offers':
+        return 'Ask aimeo AI to find offers';
+      case 'asks':
+        return 'Ask aimeo AI to find asks';
+      default:
+        return 'Ask aimeo AI to find what you need';
     }
   };
 
@@ -43,11 +80,17 @@ export const FloatingChatBox = ({ onStartChat }: FloatingChatBoxProps) => {
             <MessageCircle className="w-4 h-4 text-blue-400" />
           </div>
           <div className="flex-1">
-            <h3 className="text-white font-semibold text-base sm:text-lg leading-tight">Ask aimeo AI to find the right persona for your business</h3>
-            <p className="text-slate-400 text-xs sm:text-sm leading-relaxed">Discover talent through intelligent search</p>
+            <ResponsiveHeading level={4} className="text-white font-semibold text-base sm:text-lg leading-tight">{getHeaderText()}</ResponsiveHeading>
+            <ResponsiveParagraph size="sm" className="text-slate-400 text-xs sm:text-sm leading-relaxed">Discover talent through intelligent search</ResponsiveParagraph>
           </div>
           <Sparkles className="w-4 h-4 text-purple-400 animate-pulse" />
         </div>
+
+        {/* Search Type Toggle */}
+        <SearchTypeToggle 
+          activeType={searchType} 
+          onTypeChange={setSearchType} 
+        />
 
         {/* Chat Input */}
         <form onSubmit={handleSubmit}>
@@ -58,7 +101,7 @@ export const FloatingChatBox = ({ onStartChat }: FloatingChatBoxProps) => {
               onKeyPress={handleKeyPress}
               onFocus={() => setIsFocused(true)}
               onBlur={() => setIsFocused(false)}
-              placeholder='e.g. "Find me a YouTuber coder who is also active on X and has at least 5 years of experience in cybersecurity."'
+              placeholder={getPlaceholderText()}
               className="h-32 sm:h-40 text-base sm:text-lg px-6 sm:px-8 pr-16 sm:pr-20 resize-none
                        bg-slate-900/50 border border-slate-600/50 text-white placeholder:text-slate-400
                        focus:border-blue-500/40 focus:ring-0 focus:outline-none focus:shadow-[0_0_0_0.5px_rgba(59,130,246,0.3)]

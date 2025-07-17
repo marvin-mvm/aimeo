@@ -7,6 +7,7 @@ import { useTabNavigation, TabType } from "@/components/TabNavigation";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { ResponsiveLayout } from "@/components/responsive/ResponsiveLayout";
 import { useState } from "react";
+import { SearchType } from "@/components/search/SearchTypeToggle";
 
 const Index = () => {
   const navigate = useNavigate();
@@ -14,21 +15,21 @@ const Index = () => {
   const { activeTab, handleTabChange: handleTabNavigation } = useTabNavigation();
   const [showSearchInterface, setShowSearchInterface] = useState(false);
   const [initialMessage, setInitialMessage] = useState<string>("");
+  const [initialSearchType, setInitialSearchType] = useState<SearchType>('persona');
 
   const handleCreateProfileClick = () => {
     if (user) {
-      // Reset search interface state before switching to create tab
-      setShowSearchInterface(false);
-      setInitialMessage("");
-      handleTabNavigation('create');
+      // Redirect to MyProfile page for profile creation
+      navigate("/myprofile");
     } else {
       navigate("/auth");
     }
   };
 
-  const handleStartChat = (message: string) => {
-    // Set the initial message and switch to search interface
+  const handleStartChat = (message: string, searchType: SearchType = 'persona') => {
+    // Set the initial message and search type, then switch to search interface
     setInitialMessage(message);
+    setInitialSearchType(searchType);
     setShowSearchInterface(true);
   };
 
@@ -39,13 +40,20 @@ const Index = () => {
       // Reset to hero view when going back to search
       setShowSearchInterface(false);
       setInitialMessage("");
+      setInitialSearchType('persona');
     } else {
-      // For any other tab (create, profiles), hide the search interface
+      // For any other tab (profiles), hide the search interface
       setShowSearchInterface(false);
       setInitialMessage("");
+      setInitialSearchType('persona');
     }
     
     handleTabNavigation(tab);
+  };
+
+  const handleMessageProcessed = () => {
+    setInitialMessage("");
+    setInitialSearchType('persona');
   };
 
   return (
@@ -66,7 +74,8 @@ const Index = () => {
         onStartChat={handleStartChat}
         showSearchInterface={showSearchInterface}
         initialMessage={initialMessage}
-        onMessageProcessed={() => setInitialMessage("")}
+        initialSearchType={initialSearchType}
+        onMessageProcessed={handleMessageProcessed}
       />
     </ResponsiveLayout>
   );

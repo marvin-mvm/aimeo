@@ -10,7 +10,7 @@ export const useProfileView = (profileId: string | undefined) => {
   const [loading, setLoading] = useState(true);
   const { user, loading: userLoading } = useUserProfile();
   const { fetchProfileData } = useProfileFetcher();
-  const { fetchProjectsAndSocialLinks } = useProfileDetails();
+  const { fetchProjectsLinksAndProducts } = useProfileDetails();
   const abortControllerRef = useRef<AbortController | null>(null);
   const fetchingRef = useRef<boolean>(false);
 
@@ -54,22 +54,23 @@ export const useProfileView = (profileId: string | undefined) => {
         return;
       }
 
-      // Fetch projects and social links - Check for authenticated user properly
-      const { projects, social_links } = await fetchProjectsAndSocialLinks(id, user);
+      // Fetch projects, social links, products, asks, and offers
+      const { projects, social_links, products, asks, offers } = await fetchProjectsLinksAndProducts(id, user);
 
       const completeProfile: ProfileData = {
         id: profileData.id,
         name: profileData.name,
         surname: profileData.surname,
-        nickname: profileData.nickname,
         bio: profileData.bio,
-        work_description: profileData.work_description,
         country: profileData.country,
         points: profileData.points,
         ai_summary: profileData.ai_summary,
         created_at: profileData.created_at,
         projects,
-        social_links
+        social_links,
+        products,
+        asks,
+        offers
       };
 
       console.log('Complete profile data:', completeProfile);

@@ -19,17 +19,12 @@ export const MobileNavigation = ({
   const [isOpen, setIsOpen] = useState(false);
 
   const handleTabClick = (tab: TabType) => {
-    if (tab === 'create') {
-      onCreateProfileClick();
-    } else {
-      onTabChange(tab);
-    }
+    onTabChange(tab);
     setIsOpen(false);
   };
 
   const navigationItems = [
     { id: 'search', label: 'AI Search', tab: 'search' as TabType },
-    { id: 'create', label: 'Create Persona', tab: 'create' as TabType },
     { id: 'profiles', label: 'Browse Profiles', tab: 'profiles' as TabType },
   ];
 
