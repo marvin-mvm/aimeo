@@ -8,6 +8,8 @@ import { useUserProfile } from "@/hooks/useUserProfile";
 import { ResponsiveLayout } from "@/components/responsive/ResponsiveLayout";
 import { useState } from "react";
 import { SearchType } from "@/components/search/SearchTypeToggle";
+import { useCrawlerDetection } from "@/hooks/useCrawlerDetection";
+import { SEOContent } from "@/components/SEOContent";
 
 const Index = () => {
   const navigate = useNavigate();
@@ -16,6 +18,7 @@ const Index = () => {
   const [showSearchInterface, setShowSearchInterface] = useState(false);
   const [initialMessage, setInitialMessage] = useState<string>("");
   const [initialSearchType, setInitialSearchType] = useState<SearchType>('persona');
+  const { isCrawler, crawlerType } = useCrawlerDetection();
 
   const handleCreateProfileClick = () => {
     if (user) {
@@ -58,6 +61,9 @@ const Index = () => {
 
   return (
     <ResponsiveLayout>
+      {/* Core SEO Content for all visitors */}
+      <SEOContent crawlerType={crawlerType} />
+      
       <AnnouncementBar />
       <Header 
         user={user}

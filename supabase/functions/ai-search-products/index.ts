@@ -55,7 +55,7 @@ serve(async (req) => {
 
     // Get detailed matched profiles with counts
     console.log('Getting matched profiles with details...');
-    const validProfiles = await productsMatcher.getMatchedProfiles(matchedProfileIds, profiles)
+    const validProfiles = await productsMatcher.getMatchedProfiles(matchedProfileIds)
     console.log(`Returning ${validProfiles.length} matched product providers from ${profiles.length} total profiles`);
 
     const response: SearchResponse = { matches: validProfiles }

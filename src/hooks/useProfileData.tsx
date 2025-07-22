@@ -22,6 +22,43 @@ export const useProfileData = () => {
 
   useEffect(() => {
     const initializeProfile = async () => {
+      // Check for stored persona data from AI-ME flow first
+      const storedPersonaData = localStorage.getItem('aimeo-generated-persona');
+      if (storedPersonaData) {
+        try {
+          const personaData = JSON.parse(storedPersonaData);
+          
+          // Pre-populate profile with persona data
+          const prePopulatedProfile = {
+            name: personaData.name || '',
+            surname: '',
+            age: 0,
+            country: '',
+            socialLinks: [],
+            workPlatformLinks: [],
+            aiSummary: personaData.persona || ''
+          };
+          setProfile(prePopulatedProfile);
+          
+          // Store additional data for later use in profile creation
+          localStorage.setItem('aimeo-source-link-data', JSON.stringify({
+            url: personaData.sourceUrl,
+            title: personaData.sourceTitle,
+            description: personaData.sourceDescription,
+            scrapedContent: personaData.scrapedContent,
+            scrapedDataDescription: personaData.scrapedDataDescription
+          }));
+          
+          // Clear the main persona data but keep source link data for profile setup
+          localStorage.removeItem('aimeo-generated-persona');
+          return;
+        } catch (error) {
+          console.error('Error parsing stored persona data:', error);
+          localStorage.removeItem('aimeo-generated-persona');
+        }
+      }
+      
+      // Fallback to loading existing profile if no persona data
       const loadedProfile = await loadExistingProfile();
       setProfile(loadedProfile);
     };

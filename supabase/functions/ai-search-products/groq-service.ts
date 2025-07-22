@@ -21,29 +21,29 @@ export class GroqService {
       return [];
     }
 
-    const prompt = `You are an AI assistant helping to match user queries with professionals who offer products and services.
+    const prompt = `You are an AI assistant helping to match user queries with professionals who offer products.
 
 QUERY: "${query}"
 
-PROFILES WITH PRODUCTS/SERVICES TO ANALYZE:
+PROFILES WITH PRODUCTS TO ANALYZE:
 ${profiles.slice(0, 20).map(p => `ID: ${p.id}
 Name: ${p.name} ${p.surname || ''}
 Bio: ${p.bio}
 Country: ${p.country || 'Not specified'}
 AI Summary: ${p.ai_summary}
-PRODUCTS/SERVICES OFFERED: ${p.product_summaries.join('; ')}
+PRODUCTS OFFERED: ${p.product_summaries.join('; ')}
 Content Summaries: ${p.content_summaries.join('; ')}
 ---`).join('\n')}
 
-Based on the query, identify which profiles offer the most relevant products/services. Focus on:
-- Products and services that match the query
+Based on the query, identify which profiles offer the most relevant products. Focus on:
+- Products that match the query
 - Price ranges if mentioned in the query
-- Service categories and specializations
+- Product categories and specializations
 - Geographic relevance if important
 - Quality and professionalism indicators
 
-Return ONLY a JSON array of profile IDs that offer matching products/services, ordered by relevance (most relevant first).
-Maximum 3 results. ONLY include profiles that are highly relevant - if no profiles offer truly relevant products/services, return an empty array.
+Return ONLY a JSON array of profile IDs that offer matching products, ordered by relevance (most relevant first).
+Maximum 3 results. ONLY include profiles that are highly relevant - if no profiles offer truly relevant products, return an empty array.
 
 Example response format: ["id1", "id2", "id3"]`;
 
@@ -61,57 +61,74 @@ Example response format: ["id1", "id2", "id3"]`;
 
     console.log('Groq request body:', JSON.stringify(requestBody, null, 2));
 
-    try {
-      const response = await fetch(this.baseUrl, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(requestBody),
-      });
+    return await this.makeRequestWithRetry(requestBody);
+  }
 
-      console.log('Groq response status:', response.status);
-      console.log('Groq response headers:', Object.fromEntries(response.headers.entries()));
+  private async makeRequestWithRetry(requestBody: any, maxRetries: number = 3): Promise<string[]> {
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        const response = await fetch(this.baseUrl, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${this.apiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(requestBody),
+        });
 
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error('Groq API error response:', errorText);
+        console.log('Groq response status:', response.status);
+        console.log('Groq response headers:', Object.fromEntries(response.headers.entries()));
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error('Groq API error response:', errorText);
+          
+          // Check if it's a rate limit error
+          if (response.status === 429 && attempt < maxRetries) {
+            const waitTime = Math.pow(2, attempt) * 1000; // Exponential backoff
+            console.log(`Rate limit hit, waiting ${waitTime}ms before retry ${attempt + 1}/${maxRetries}`);
+            await new Promise(resolve => setTimeout(resolve, waitTime));
+            continue;
+          }
+          
+          throw new Error(`Groq API error: ${response.status} - ${errorText}`);
+        }
+
+        const data = await response.json();
+        console.log('Groq response data:', JSON.stringify(data, null, 2));
         
-        // Check if it's a rate limit error and return empty results gracefully
-        if (response.status === 429) {
-          console.log('Rate limit hit, returning empty results');
+        const content = data.choices?.[0]?.message?.content;
+        
+        if (!content) {
+          console.error('No content in Groq response');
+          return [];
+        }
+
+        // Extract JSON array from the response
+        const jsonMatch = content.match(/\[[\s\S]*?\]/);
+        if (!jsonMatch) {
+          console.error('No JSON array found in Groq response:', content);
+          return [];
+        }
+
+        const matchedIds = JSON.parse(jsonMatch[0]);
+        console.log('Groq matched profile IDs:', matchedIds);
+        
+        return Array.isArray(matchedIds) ? matchedIds : [];
+      } catch (error) {
+        console.error(`Error calling Groq API (attempt ${attempt}/${maxRetries}):`, error);
+        
+        if (attempt === maxRetries) {
+          console.error('All retry attempts failed, returning empty array');
           return [];
         }
         
-        throw new Error(`Groq API error: ${response.status} - ${errorText}`);
+        // Wait before retrying
+        const waitTime = Math.pow(2, attempt) * 1000;
+        await new Promise(resolve => setTimeout(resolve, waitTime));
       }
-
-      const data = await response.json();
-      console.log('Groq response data:', JSON.stringify(data, null, 2));
-      
-      const content = data.choices?.[0]?.message?.content;
-      
-      if (!content) {
-        console.error('No content in Groq response');
-        return [];
-      }
-
-      // Extract JSON array from the response
-      const jsonMatch = content.match(/\[[\s\S]*?\]/);
-      if (!jsonMatch) {
-        console.error('No JSON array found in Groq response:', content);
-        return [];
-      }
-
-      const matchedIds = JSON.parse(jsonMatch[0]);
-      console.log('Groq matched profile IDs for products:', matchedIds);
-      
-      return Array.isArray(matchedIds) ? matchedIds : [];
-    } catch (error) {
-      console.error('Error calling Groq API:', error);
-      console.error('Error stack:', error.stack);
-      return [];
     }
+    
+    return [];
   }
 }

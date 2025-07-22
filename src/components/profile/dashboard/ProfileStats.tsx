@@ -13,7 +13,9 @@ import {
   ChevronUp,
   Plus,
   Edit,
-  ExternalLink
+  ExternalLink,
+  HelpCircle,
+  Globe
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ProductManagement } from "@/components/profile/ProductManagement";
@@ -23,8 +25,9 @@ import { AskManagement } from "@/components/profile/AskManagement";
 import { ProjectManagement } from "@/components/profile/ProjectManagement";
 import { ProfileProductsDisplay } from "@/components/profile/ProfileProductsDisplay";
 import { ProfileOffersAsksDisplay } from "@/components/profile/ProfileOffersAsksDisplay";
-import { ProfileProjectsDisplay } from "@/components/profile/ProfileProjectsDisplay";
+import { ProfileProjectsFAQDisplay } from "@/components/profile/ProfileProjectsFAQDisplay";
 import { ProfileProductsServicesDisplay } from "@/components/profile/ProfileProductsServicesDisplay";
+import { ProfileCompletionDisplay } from "@/components/profile/ProfileCompletionDisplay";
 import { ProfileData } from "@/types/profile";
 import { Service } from "@/types/service";
 import { useState } from "react";
@@ -174,10 +177,13 @@ export const ProfileStats = ({
             >
               <div className="flex items-center space-x-3 text-left">
                 <div className="bg-purple-100 p-2 rounded-lg">
-                  <FolderOpen className="h-5 w-5 text-purple-600" />
+                  <div className="flex items-center space-x-1">
+                    <FolderOpen className="h-3 w-3 text-purple-600" />
+                    <HelpCircle className="h-3 w-3 text-purple-600" />
+                  </div>
                 </div>
                 <div>
-                  <p className="text-sm text-gray-600">Projects</p>
+                  <p className="text-sm text-gray-600">Projects | My FAQ</p>
                   <p className="text-2xl font-bold text-gray-900">{mockStats.totalProjects}</p>
                 </div>
               </div>
@@ -200,10 +206,13 @@ export const ProfileStats = ({
             >
               <div className="flex items-center space-x-3 text-left">
                 <div className="bg-indigo-100 p-2 rounded-lg">
-                  <TrendingUp className="h-5 w-5 text-indigo-600" />
+                  <div className="flex items-center space-x-1">
+                    <TrendingUp className="h-3 w-3 text-indigo-600" />
+                    <Globe className="h-3 w-3 text-indigo-600" />
+                  </div>
                 </div>
                 <div>
-                  <p className="text-sm text-gray-600">Profile Completion</p>
+                  <p className="text-sm text-gray-600">Profile Completion | My URL</p>
                   <div className="flex items-center space-x-2">
                     <Progress value={percentage} className="w-16 h-2" />
                     <Badge variant="secondary" className="text-xs">
@@ -278,7 +287,18 @@ export const ProfileStats = ({
 
       {isDropdownOpen('projects') && profile && (
         <div className="w-full animate-fade-in">
-          <ProfileProjectsDisplay
+          <ProfileProjectsFAQDisplay
+            profile={profile}
+            onUpdate={onUpdate}
+            isProfileSaved={isProfileSaved}
+            profileId={profileId}
+          />
+        </div>
+      )}
+
+      {isDropdownOpen('profile-completion') && profile && (
+        <div className="w-full animate-fade-in">
+          <ProfileCompletionDisplay
             profile={profile}
             onUpdate={onUpdate}
             isProfileSaved={isProfileSaved}

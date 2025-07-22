@@ -42,7 +42,7 @@ export const AimeoMarkdown = ({ profile, profileId }: AimeoMarkdownProps) => {
   };
 
   return (
-    <Card className="h-full">
+    <Card className="flex flex-col h-full max-h-[600px] bg-gradient-to-br from-slate-50/50 to-blue-50/50 backdrop-blur-sm border border-white/20 shadow-lg">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
         <CardTitle className="text-lg font-semibold flex items-center gap-2">
           <FileText className="h-5 w-5" />
@@ -80,14 +80,14 @@ export const AimeoMarkdown = ({ profile, profileId }: AimeoMarkdownProps) => {
           </Button>
         </div>
       </CardHeader>
-      <CardContent className="p-0">
+      <CardContent className="p-0 flex-1 min-h-0">
       {loading ? (
         <div className="flex items-center justify-center p-8">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
           <span className="ml-2 text-muted-foreground">Loading markdown...</span>
         </div>
       ) : markdownContent ? (
-          <ScrollArea className="h-[400px] w-full rounded-md border">
+          <ScrollArea className="h-full w-full rounded-md border">
             <div className="p-4">
               <pre className="whitespace-pre-wrap text-sm font-mono leading-relaxed">
                 {markdownContent}

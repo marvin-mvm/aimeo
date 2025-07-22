@@ -51,7 +51,7 @@ export const ProfileCard = ({ profile, onViewProfile }: ProfileCardProps) => {
   };
 
   return (
-    <Card className="relative overflow-hidden bg-white border border-slate-200 shadow-lg hover:shadow-xl transition-all duration-500 hover:scale-[1.02] mb-3 h-full">
+    <Card className="group relative overflow-hidden bg-white border border-slate-200 shadow-lg hover:shadow-xl transition-all duration-500 hover:scale-[1.02] mb-3 h-full">
       {/* Content Container */}
       <div className="p-3 sm:p-4 md:p-6 h-full">
         <CardContent className="p-0 space-y-3 sm:space-y-4 md:space-y-6 flex flex-col h-full">

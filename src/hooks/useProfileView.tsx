@@ -54,8 +54,8 @@ export const useProfileView = (profileId: string | undefined) => {
         return;
       }
 
-      // Fetch projects, social links, products, asks, and offers
-      const { projects, social_links, products, asks, offers } = await fetchProjectsLinksAndProducts(id, user);
+      // Fetch projects, social links, products, services, asks, and offers
+      const { projects, social_links, products, services, asks, offers } = await fetchProjectsLinksAndProducts(profileData.id, user);
 
       const completeProfile: ProfileData = {
         id: profileData.id,
@@ -69,6 +69,7 @@ export const useProfileView = (profileId: string | undefined) => {
         projects,
         social_links,
         products,
+        services,
         asks,
         offers
       };

@@ -12,46 +12,66 @@ export class ProductsMatcher {
     );
   }
 
-  async getMatchedProfiles(matchedIds: string[], allProfiles: DatabaseProfile[]): Promise<MatchedProfile[]> {
+  async getMatchedProfiles(matchedIds: string[]) {
     if (matchedIds.length === 0) {
       return [];
     }
 
-    // Filter profiles that match the IDs
-    const matchedProfiles = allProfiles.filter(profile => matchedIds.includes(profile.id));
+    console.log('Getting matched profiles for IDs:', matchedIds);
 
-    // Convert to MatchedProfile format with proper counts
-    const validProfiles: MatchedProfile[] = await Promise.all(
-      matchedProfiles.map(async (profile) => {
-        // Count projects and social links for this profile
-        const [projectsResponse, linksResponse] = await Promise.all([
-          this.supabase
-            .from('projects')
-            .select('id', { count: 'exact' })
-            .eq('profile_id', profile.id),
-          this.supabase
-            .from('links')
-            .select('id', { count: 'exact' })
-            .eq('profile_id', profile.id)
-        ]);
+    const { data: profiles, error } = await this.supabase
+      .from('profiles')
+      .select(`
+        id,
+        name,
+        surname,
+        bio,
+        country,
+        age,
+        points,
+        ai_summary,
+        created_at,
+        products!inner (
+          id,
+          title,
+          description,
+          price,
+          currency,
+          image_url,
+          external_link,
+          is_active
+        )
+      `)
+      .in('id', matchedIds)
+      .eq('products.is_active', true);
 
-        return {
-          id: profile.id,
-          name: profile.name,
-          surname: profile.surname,
-          bio: profile.bio,
-          country: profile.country,
-          age: profile.age,
-          points: profile.points,
-          ai_summary: profile.ai_summary,
-          created_at: profile.created_at,
-          project_count: projectsResponse.count || 0,
-          social_links_count: linksResponse.count || 0,
-          products: profile.products || [] // Include products in the response
-        };
-      })
-    );
+    if (error) {
+      console.error('Error fetching matched profiles with products:', error);
+      throw error;
+    }
 
-    return validProfiles;
+    console.log('Found profiles with products:', profiles?.length || 0);
+
+    // Count projects and social links for each profile
+    const profilesWithCounts = await Promise.all((profiles || []).map(async (profile) => {
+      const [projectsResult, socialLinksResult] = await Promise.all([
+        this.supabase
+          .from('projects')
+          .select('id', { count: 'exact' })
+          .eq('profile_id', profile.id),
+        this.supabase
+          .from('social_links')
+          .select('id', { count: 'exact' })
+          .eq('profile_id', profile.id)
+      ]);
+
+      return {
+        ...profile,
+        project_count: projectsResult.count || 0,
+        social_links_count: socialLinksResult.count || 0
+      };
+    }));
+
+    return profilesWithCounts;
   }
 }

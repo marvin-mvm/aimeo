@@ -141,12 +141,14 @@ export const useProfileLoader = () => {
         id: a.id,
         text: a.text,
         cover_photo_url: a.cover_photo_url,
+        contact_link: a.contact_link,
         is_active: a.is_active
       })) || [];
       (profile as any).offers = offers?.map(o => ({
         id: o.id,
         text: o.text,
         cover_photo_url: o.cover_photo_url,
+        contact_link: o.contact_link,
         is_active: o.is_active
       })) || [];
 

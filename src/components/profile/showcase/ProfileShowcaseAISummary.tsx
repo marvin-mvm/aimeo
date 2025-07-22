@@ -2,6 +2,8 @@ import { ResponsiveParagraph } from "@/components/responsive/ResponsiveText";
 import { ProfileData } from "@/types/profile";
 import { Button } from "@/components/ui/button";
 import { Sparkles, CheckCircle, Clock } from "lucide-react";
+import { ProfileShowcaseSourceLinks } from "./ProfileShowcaseSourceLinks";
+import { ProfileShowcaseSocialLinks } from "./ProfileShowcaseSocialLinks";
 
 interface ProfileShowcaseAISummaryProps {
   profile: ProfileData;
@@ -9,6 +11,7 @@ interface ProfileShowcaseAISummaryProps {
   generatingAI?: boolean;
   hasAnalyzedLinks?: boolean;
   analyzedLinksCount?: number;
+  hasProfileChanges?: boolean;
 }
 
 export const ProfileShowcaseAISummary = ({ 
@@ -16,10 +19,12 @@ export const ProfileShowcaseAISummary = ({
   onGenerateAI,
   generatingAI = false,
   hasAnalyzedLinks = false,
-  analyzedLinksCount = 0
+  analyzedLinksCount = 0,
+  hasProfileChanges = false
 }: ProfileShowcaseAISummaryProps) => {
-  const isProfileComplete = !!(profile.name && profile.workDescription && profile.country);
+  const isProfileComplete = !!(profile.name && profile.country);
   const hasContent = isProfileComplete || hasAnalyzedLinks;
+  const shouldShowRegeneratePrompt = hasProfileChanges || hasAnalyzedLinks;
   
   // If AI summary exists, show it
   if (profile.aiSummary) {
@@ -27,33 +32,14 @@ export const ProfileShowcaseAISummary = ({
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h4 className="text-sm font-medium text-muted-foreground">AI Persona</h4>
-          {onGenerateAI && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onGenerateAI}
-              disabled={generatingAI}
-              className="text-xs h-6 px-2 text-[hsl(var(--persona-primary))] hover:text-[hsl(var(--persona-primary))] hover:bg-[hsl(var(--persona-muted))]"
-            >
-              {generatingAI ? (
-                <>
-                  <Clock className="w-3 h-3 mr-1 animate-spin" />
-                  Updating...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-3 h-3 mr-1" />
-                  Regenerate
-                </>
-              )}
-            </Button>
-          )}
         </div>
         <div className="bg-[hsl(var(--persona-muted))] p-3 rounded-lg border border-[hsl(var(--persona-border))] shadow-sm overflow-hidden">
           <ResponsiveParagraph className="text-xs text-[hsl(var(--persona-primary))] leading-relaxed font-medium break-words">
             {profile.aiSummary}
           </ResponsiveParagraph>
         </div>
+        <ProfileShowcaseSourceLinks profile={profile} />
+        <ProfileShowcaseSocialLinks profile={profile} />
       </div>
     );
   }

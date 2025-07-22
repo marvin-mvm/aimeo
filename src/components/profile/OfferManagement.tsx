@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Trash2, Plus, Handshake, Image, Save } from "lucide-react";
+import { Trash2, Plus, Handshake, Image, Save, ExternalLink } from "lucide-react";
 import { ProfileData } from "@/types/profile";
 import { Offer } from "@/types/offer";
 import { useState, useEffect, useRef } from "react";
@@ -62,6 +62,7 @@ export const OfferManagement = ({
         id: crypto.randomUUID(),
         text: '',
         cover_photo_url: '',
+        contact_link: '',
         is_active: true
       };
       
@@ -122,6 +123,7 @@ export const OfferManagement = ({
       id: crypto.randomUUID(),
       text: '',
       cover_photo_url: '',
+      contact_link: '',
       is_active: true
     };
     
@@ -309,6 +311,20 @@ export const OfferManagement = ({
                 <Image className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
               </div>
             </div>
+
+            <div className="space-y-2">
+              <Label htmlFor={`offer-contact-${offer.id}`}>Form or Contact Link</Label>
+              <div className="relative">
+                <Input
+                  id={`offer-contact-${offer.id}`}
+                  value={offer.contact_link || ''}
+                  onChange={(e) => updateOffer(offer.id, 'contact_link', e.target.value)}
+                  placeholder="https://example.com/contact"
+                  className="pr-10"
+                />
+                <ExternalLink className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+              </div>
+            </div>
           </div>
         ))}
         
@@ -363,6 +379,20 @@ export const OfferManagement = ({
                   className="pr-10"
                 />
                 <Image className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor={`offer-contact-${pendingOffer.id}`}>Form or Contact Link</Label>
+              <div className="relative">
+                <Input
+                  id={`offer-contact-${pendingOffer.id}`}
+                  value={pendingOffer.contact_link || ''}
+                  onChange={(e) => updateOffer(pendingOffer.id, 'contact_link', e.target.value)}
+                  placeholder="https://example.com/contact"
+                  className="pr-10"
+                />
+                <ExternalLink className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
               </div>
             </div>
           </div>

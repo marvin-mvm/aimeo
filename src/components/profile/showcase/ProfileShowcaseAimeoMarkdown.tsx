@@ -59,8 +59,8 @@ export const ProfileShowcaseAimeoMarkdown = ({ profileId }: ProfileShowcaseAimeo
   }
 
   return (
-    <Card className="border-2 border-primary/20 bg-gradient-to-br from-primary/5 to-accent/5">
-      <CardHeader className="pb-4">
+    <Card className="border-2 border-primary/20 bg-gradient-to-br from-primary/5 to-accent/5 flex flex-col h-full">
+      <CardHeader className="pb-4 flex-shrink-0">
         <CardTitle className="flex items-center gap-2 text-lg">
           <Bot className="w-5 h-5 text-primary" />
           AI-Optimized Profile Summary
@@ -70,16 +70,18 @@ export const ProfileShowcaseAimeoMarkdown = ({ profileId }: ProfileShowcaseAimeo
           This comprehensive summary is optimized for AI chatbots like ChatGPT, Gemini, and Perplexity to understand this professional's capabilities and experience.
         </p>
       </CardHeader>
-      <CardContent>
-        <div 
-          className="prose prose-sm max-w-none dark:prose-invert prose-headings:text-foreground prose-p:text-muted-foreground prose-strong:text-foreground prose-code:text-foreground prose-pre:bg-muted prose-pre:text-foreground"
-          style={{ 
-            whiteSpace: 'pre-wrap',
-            wordBreak: 'break-word',
-            lineHeight: '1.6'
-          }}
-        >
-          {markdownContent}
+      <CardContent className="flex-1 overflow-hidden p-0">
+        <div className="h-full overflow-y-auto px-6 pb-6">
+          <div 
+            className="prose prose-sm max-w-none dark:prose-invert prose-headings:text-foreground prose-p:text-muted-foreground prose-strong:text-foreground prose-code:text-foreground prose-pre:bg-muted prose-pre:text-foreground"
+            style={{ 
+              whiteSpace: 'pre-wrap',
+              wordBreak: 'break-word',
+              lineHeight: '1.6'
+            }}
+          >
+            {markdownContent}
+          </div>
         </div>
       </CardContent>
     </Card>

@@ -26,6 +26,7 @@ export const useAsksDatabase = () => {
         profile_id: profileId,
         text: ask.text,
         cover_photo_url: ask.cover_photo_url || null,
+        contact_link: ask.contact_link || null,
         is_active: ask.is_active
       }));
 
@@ -43,6 +44,7 @@ export const useAsksDatabase = () => {
         .update({
           text: ask.text,
           cover_photo_url: ask.cover_photo_url || null,
+          contact_link: ask.contact_link || null,
           is_active: ask.is_active
         })
         .eq('id', ask.id);

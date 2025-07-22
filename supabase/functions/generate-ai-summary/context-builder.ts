@@ -9,19 +9,35 @@ export class ContextBuilder {
   ): string {
     let contextInfo = `
 Profile Information:
-- Name: ${profile.name}${profile.surname ? ` ${profile.surname}` : ''}
-- Age: ${profile.age || 'Not provided'}
-- Location: ${profile.country || 'Not provided'}`;
+- Name: ${profile.name}${profile.surname ? ` ${profile.surname}` : ''}`;
+
+    // Only add age if it's actually provided and not 0
+    if (profile.age && profile.age > 0) {
+      contextInfo += `
+- Age: ${profile.age}`;
+    }
+
+    // Only add location if it's actually provided
+    if (profile.country && profile.country.trim() !== '') {
+      contextInfo += `
+- Location: ${profile.country}`;
+    }
 
     // Add work description if provided
-    if (profile.workDescription) {
+    if (profile.workDescription && profile.workDescription.trim() !== '') {
       contextInfo += `
 - Work Description/Position: ${profile.workDescription}`;
     }
 
-    if (projects.length > 0) {
+    // Only include projects if they have meaningful content
+    const meaningfulProjects = projects.filter(project => 
+      project.title && project.title.trim() !== '' && 
+      project.description && project.description.trim() !== ''
+    );
+    
+    if (meaningfulProjects.length > 0) {
       contextInfo += `\nProjects:\n`;
-      projects.forEach((project, index) => {
+      meaningfulProjects.forEach((project, index) => {
         contextInfo += `${index + 1}. ${project.title}\n   ${project.description}\n`;
       });
     }
@@ -111,90 +127,155 @@ Profile Information:
   ): string {
     let contextInfo = `
 PROFILE INFORMATION:
-- Name: ${profile.name}${profile.surname ? ` ${profile.surname}` : ''}
-- Age: ${profile.age || 'Not provided'}
-- Location: ${profile.country || 'Not provided'}`;
+- Name: ${profile.name}${profile.surname ? ` ${profile.surname}` : ''}`;
 
-    // Add bio if provided
-    if (profile.bio) {
+    // Only add age if it's actually provided and not 0
+    if (profile.age && profile.age > 0) {
+      contextInfo += `
+- Age: ${profile.age}`;
+    }
+
+    // Only add location if it's actually provided
+    if (profile.country && profile.country.trim() !== '') {
+      contextInfo += `
+- Location: ${profile.country}`;
+    }
+
+    // Add bio if provided and not empty
+    if (profile.bio && profile.bio.trim() !== '') {
       contextInfo += `
 - Bio: ${profile.bio}`;
     }
 
-    // Add work description if provided
-    if (profile.workDescription) {
+    // Add work description if provided and not empty
+    if (profile.workDescription && profile.workDescription.trim() !== '') {
       contextInfo += `
 - Work Description/Position: ${profile.workDescription}`;
     }
 
-    // Projects section
-    if (projects.length > 0) {
+    // Only include projects if they have meaningful content
+    const meaningfulProjects = projects.filter(project => 
+      project.title && project.title.trim() !== '' && 
+      project.description && project.description.trim() !== ''
+    );
+    
+    if (meaningfulProjects.length > 0) {
       contextInfo += `\n\nPROJECTS:\n`;
-      projects.forEach((project, index) => {
+      meaningfulProjects.forEach((project, index) => {
         contextInfo += `${index + 1}. ${project.title}\n`;
-        if (project.description) contextInfo += `   Description: ${project.description}\n`;
-        if (project.image_url) contextInfo += `   Image: ${project.image_url}\n`;
+        contextInfo += `   Description: ${project.description}\n`;
+        if (project.image_url && project.image_url.trim() !== '') {
+          contextInfo += `   Image: ${project.image_url}\n`;
+        }
       });
     }
 
-    // Products section
-    if (products.length > 0) {
+    // Only include products if they have meaningful content
+    const meaningfulProducts = products.filter(product => 
+      product.title && product.title.trim() !== '' && 
+      product.description && product.description.trim() !== ''
+    );
+    
+    if (meaningfulProducts.length > 0) {
       contextInfo += `\n\nPRODUCTS:\n`;
-      products.forEach((product, index) => {
+      meaningfulProducts.forEach((product, index) => {
         contextInfo += `${index + 1}. ${product.title}\n`;
-        if (product.description) contextInfo += `   Description: ${product.description}\n`;
-        if (product.price) contextInfo += `   Price: ${product.price} ${product.currency || 'USD'}\n`;
-        if (product.external_link) contextInfo += `   Link: ${product.external_link}\n`;
-        if (product.image_url) contextInfo += `   Image: ${product.image_url}\n`;
+        contextInfo += `   Description: ${product.description}\n`;
+        if (product.price && product.price > 0) {
+          contextInfo += `   Price: ${product.price} ${product.currency || 'USD'}\n`;
+        }
+        if (product.external_link && product.external_link.trim() !== '') {
+          contextInfo += `   Link: ${product.external_link}\n`;
+        }
+        if (product.image_url && product.image_url.trim() !== '') {
+          contextInfo += `   Image: ${product.image_url}\n`;
+        }
       });
     }
 
-    // Services section
-    if (services.length > 0) {
+    // Only include services if they have meaningful content
+    const meaningfulServices = services.filter(service => 
+      service.title && service.title.trim() !== '' && 
+      service.description && service.description.trim() !== ''
+    );
+    
+    if (meaningfulServices.length > 0) {
       contextInfo += `\n\nSERVICES:\n`;
-      services.forEach((service, index) => {
+      meaningfulServices.forEach((service, index) => {
         contextInfo += `${index + 1}. ${service.title}\n`;
-        if (service.description) contextInfo += `   Description: ${service.description}\n`;
-        if (service.price) contextInfo += `   Price: ${service.price} ${service.currency || 'USD'}\n`;
-        if (service.external_link) contextInfo += `   Link: ${service.external_link}\n`;
-        if (service.image_url) contextInfo += `   Image: ${service.image_url}\n`;
+        contextInfo += `   Description: ${service.description}\n`;
+        if (service.price && service.price > 0) {
+          contextInfo += `   Price: ${service.price} ${service.currency || 'USD'}\n`;
+        }
+        if (service.external_link && service.external_link.trim() !== '') {
+          contextInfo += `   Link: ${service.external_link}\n`;
+        }
+        if (service.image_url && service.image_url.trim() !== '') {
+          contextInfo += `   Image: ${service.image_url}\n`;
+        }
       });
     }
 
-    // Offers section
-    if (offers.length > 0) {
+    // Only include offers if they have meaningful content
+    const meaningfulOffers = offers.filter(offer => 
+      offer.text && offer.text.trim() !== ''
+    );
+    
+    if (meaningfulOffers.length > 0) {
       contextInfo += `\n\nOFFERS:\n`;
-      offers.forEach((offer, index) => {
+      meaningfulOffers.forEach((offer, index) => {
         contextInfo += `${index + 1}. ${offer.text}\n`;
-        if (offer.cover_photo_url) contextInfo += `   Cover Image: ${offer.cover_photo_url}\n`;
+        if (offer.cover_photo_url && offer.cover_photo_url.trim() !== '') {
+          contextInfo += `   Cover Image: ${offer.cover_photo_url}\n`;
+        }
       });
     }
 
-    // Asks section
-    if (asks.length > 0) {
+    // Only include asks if they have meaningful content
+    const meaningfulAsks = asks.filter(ask => 
+      ask.text && ask.text.trim() !== ''
+    );
+    
+    if (meaningfulAsks.length > 0) {
       contextInfo += `\n\nASKS:\n`;
-      asks.forEach((ask, index) => {
+      meaningfulAsks.forEach((ask, index) => {
         contextInfo += `${index + 1}. ${ask.text}\n`;
-        if (ask.cover_photo_url) contextInfo += `   Cover Image: ${ask.cover_photo_url}\n`;
+        if (ask.cover_photo_url && ask.cover_photo_url.trim() !== '') {
+          contextInfo += `   Cover Image: ${ask.cover_photo_url}\n`;
+        }
       });
     }
 
-    // Social Links section
-    if (socialLinks.length > 0) {
+    // Only include social links if they have meaningful content
+    const meaningfulSocialLinks = socialLinks.filter(link => 
+      link.platform && link.platform.trim() !== '' && 
+      link.url && link.url.trim() !== ''
+    );
+    
+    if (meaningfulSocialLinks.length > 0) {
       contextInfo += `\n\nSOCIAL LINKS:\n`;
-      socialLinks.forEach((link, index) => {
+      meaningfulSocialLinks.forEach((link, index) => {
         contextInfo += `${index + 1}. ${link.platform}: ${link.url}`;
-        if (link.verification_status) contextInfo += ` (${link.verification_status})`;
+        if (link.verification_status && link.verification_status !== 'unverified') {
+          contextInfo += ` (${link.verification_status})`;
+        }
         contextInfo += `\n`;
       });
     }
 
-    // Work Platform Links section
-    if (workLinks.length > 0) {
+    // Only include work platform links if they have meaningful content
+    const meaningfulWorkLinks = workLinks.filter(link => 
+      link.platform && link.platform.trim() !== '' && 
+      link.url && link.url.trim() !== ''
+    );
+    
+    if (meaningfulWorkLinks.length > 0) {
       contextInfo += `\n\nWORK PLATFORM LINKS:\n`;
-      workLinks.forEach((link, index) => {
+      meaningfulWorkLinks.forEach((link, index) => {
         contextInfo += `${index + 1}. ${link.platform}: ${link.url}`;
-        if (link.title) contextInfo += ` - ${link.title}`;
+        if (link.title && link.title.trim() !== '') {
+          contextInfo += ` - ${link.title}`;
+        }
         contextInfo += `\n`;
       });
     }

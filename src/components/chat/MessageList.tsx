@@ -9,6 +9,8 @@ import { AskCard } from "./AskCard";
 import { OfferCard } from "./OfferCard";
 import { IndividualAskCard } from "./IndividualAskCard";
 import { IndividualOfferCard } from "./IndividualOfferCard";
+import { PublicProductCard } from "@/components/profile/public/PublicProductCard";
+import { PublicServiceCard } from "@/components/profile/public/PublicServiceCard";
 
 interface MessageListProps {
   messages: Message[];
@@ -44,21 +46,27 @@ export const MessageList = forwardRef<HTMLDivElement, MessageListProps>(
                   {message.profiles.map((profile) => {
                     // Use appropriate card component based on search type
                     if (message.searchType === 'products') {
-                      return (
-                        <ProductCard
-                          key={profile.id}
+                      // Render individual product cards instead of profile cards
+                      const activeProducts = profile.products?.filter(product => product.is_active !== false) || [];
+                      return activeProducts.map((product) => (
+                        <PublicProductCard
+                          key={`${profile.id}-${product.id}`}
+                          product={product}
                           profile={profile}
                           onViewProfile={onViewProfile}
                         />
-                      );
+                      ));
                     } else if (message.searchType === 'services') {
-                      return (
-                        <ServiceCard
-                          key={profile.id}
+                      // Render individual service cards instead of profile cards
+                      const activeServices = profile.services?.filter(service => service.is_active !== false) || [];
+                      return activeServices.map((service) => (
+                        <PublicServiceCard
+                          key={`${profile.id}-${service.id}`}
+                          service={service}
                           profile={profile}
                           onViewProfile={onViewProfile}
                         />
-                      );
+                      ));
                     } else if (message.searchType === 'asks') {
                       // Render individual ask cards instead of profile cards
                       const activeAsks = profile.asks?.filter(ask => ask.is_active !== false) || [];

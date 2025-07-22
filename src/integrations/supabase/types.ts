@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       asks: {
         Row: {
+          contact_link: string | null
           cover_photo_url: string | null
           created_at: string
           id: string
@@ -25,6 +26,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          contact_link?: string | null
           cover_photo_url?: string | null
           created_at?: string
           id?: string
@@ -34,6 +36,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          contact_link?: string | null
           cover_photo_url?: string | null
           created_at?: string
           id?: string
@@ -113,6 +116,7 @@ export type Database = {
       }
       offers: {
         Row: {
+          contact_link: string | null
           cover_photo_url: string | null
           created_at: string
           id: string
@@ -122,6 +126,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          contact_link?: string | null
           cover_photo_url?: string | null
           created_at?: string
           id?: string
@@ -131,6 +136,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          contact_link?: string | null
           cover_photo_url?: string | null
           created_at?: string
           id?: string
@@ -456,7 +462,7 @@ export type Database = {
     }
     Functions: {
       generate_profile_slug: {
-        Args: { name_input: string; surname_input?: string }
+        Args: { p_name: string; p_id: string }
         Returns: string
       }
     }

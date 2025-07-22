@@ -31,6 +31,16 @@ export interface ProfileData {
     external_link?: string;
     is_active?: boolean;
   }>;
+  services: Array<{
+    id: string;
+    title: string;
+    description?: string;
+    price?: number;
+    currency?: string;
+    image_url?: string;
+    external_link?: string;
+    is_active?: boolean;
+  }>;
   asks: Array<{
     id: string;
     text: string;

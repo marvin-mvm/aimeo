@@ -7,8 +7,11 @@ import { LandingFeatures } from "@/components/landing/LandingFeatures";
 import { LandingVideo } from "@/components/landing/LandingVideo";
 import { LandingFAQ } from "@/components/landing/LandingFAQ";
 import { LandingFooter } from "@/components/landing/LandingFooter";
+import { useCrawlerDetection } from "@/hooks/useCrawlerDetection";
+import { SEOContent } from "@/components/SEOContent";
 const Landing = () => {
   const navigate = useNavigate();
+  const { isCrawler, crawlerType } = useCrawlerDetection();
   
   const handlePreviewApp = () => {
     navigate('/ai-search');
@@ -20,7 +23,10 @@ const Landing = () => {
 
   return (
     <ResponsiveLayout>
-      <LandingHeader 
+      {/* Core SEO Content for all visitors */}
+      <SEOContent crawlerType={crawlerType} />
+      
+      <LandingHeader
         onPreviewApp={handlePreviewApp}
         onJoinWaitlist={handleJoinWaitlist}
       />

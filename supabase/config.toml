@@ -52,3 +52,15 @@ verify_jwt = false
 
 [functions.ai-search-services]
 verify_jwt = false
+
+[functions.sitemap]
+verify_jwt = false
+
+[functions.profile]
+verify_jwt = false
+
+[functions.aimeo-markdowns]
+verify_jwt = false
+
+[functions.generate-persona]
+verify_jwt = false

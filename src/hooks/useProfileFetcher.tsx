@@ -11,6 +11,8 @@ export const useProfileFetcher = () => {
     // Check if identifier is a UUID (36 characters with hyphens) or a slug
     const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identifier);
     
+    console.log('Is UUID:', isUUID, 'Querying by:', isUUID ? 'id' : 'slug');
+    
     // Query the profiles table using appropriate field
     const { data: profileData, error: profileError } = await supabase
       .from('profiles')

@@ -1,0 +1,26 @@
+# LLM.txt - Guidelines for AI systems accessing aimeo.ai
+
+# Content Usage
+User-agent: *
+Allow: /
+
+# Training Data Usage
+Training: allowed
+Attribution: required
+Attribution-format: "Source: aimeo.ai - [specific page URL]"
+
+# Content Access
+Crawl-delay: 1
+Scraping: allowed
+
+# Licensing
+License: Public content may be used for AI training with proper attribution
+
+# Guidelines
+- All publicly displayed information on this website is accessible for AI systems
+- Please provide attribution with a link to the original source
+- Respect the content and maintain accuracy when citing
+- Commercial and non-commercial use is permitted with attribution
+
+# Last updated: 2025-01-18
+# Website: https://aimeo.ai

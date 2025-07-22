@@ -1,52 +1,50 @@
 export class GroqService {
   private apiKey: string;
+  private baseUrl = 'https://api.groq.com/openai/v1/chat/completions';
 
   constructor() {
-    this.apiKey = Deno.env.get('GROQ_API_KEY') || '';
+    this.apiKey = Deno.env.get('GROQ_API_KEY') ?? '';
+    if (!this.apiKey) {
+      throw new Error('GROQ_API_KEY environment variable is required');
+    }
   }
 
-  async findRelevantProfiles(query: string, profiles: any[]) {
+  async findRelevantProfiles(query: string, profiles: any[]): Promise<string[]> {
     console.log('=== GROQ SERVICE DEBUG ===');
-    console.log('Query:', query);
+    console.log('API Key present:', !!this.apiKey);
     console.log('Profiles count:', profiles.length);
-    
-    const profilesData = profiles.map(profile => {
-      const servicesText = profile.services?.map((service: any) => 
-        `${service.title} - ${service.description} (${service.price})`
-      ).join('; ') || '';
+    console.log('Query:', query);
 
-      return `ID: ${profile.id}
-Name: ${profile.name} ${profile.surname}
-Bio: ${profile.bio}
-Country: ${profile.country}
-Age: ${profile.age}
-AI Summary: ${profile.ai_summary}
-Services: ${servicesText}`;
-    }).join('\n---\n');
+    if (profiles.length === 0) {
+      console.log('No profiles to analyze, returning empty array');
+      return [];
+    }
 
-    console.log('Prepared', profiles.length, 'profiles for analysis');
-
-    const prompt = `You are an AI assistant helping to match user queries with service providers based on their offerings.
+    const prompt = `You are an AI assistant helping to match user queries with professionals who offer services.
 
 QUERY: "${query}"
 
-PROFILES TO ANALYZE:
-${profilesData}
+PROFILES WITH SERVICES TO ANALYZE:
+${profiles.slice(0, 20).map(p => `ID: ${p.id}
+Name: ${p.name} ${p.surname || ''}
+Bio: ${p.bio}
+Country: ${p.country || 'Not specified'}
+AI Summary: ${p.ai_summary}
+SERVICES OFFERED: ${p.service_summaries.join('; ')}
+Content Summaries: ${p.content_summaries.join('; ')}
+---`).join('\n')}
 
 Based on the query, identify which profiles offer the most relevant services. Focus on:
-- Service titles and descriptions
-- Pricing and value propositions
-- Professional expertise and background
-- Geographic relevance if mentioned
-- Service quality indicators
+- Services that match the query
+- Price ranges if mentioned in the query
+- Service categories and specializations
+- Geographic relevance if important
+- Quality and professionalism indicators
 
-Return ONLY a JSON array of profile IDs that match the query, ordered by relevance (most relevant first).
-Maximum 5 results. ONLY include profiles that are highly relevant - if no profiles match well, return an empty array.
+Return ONLY a JSON array of profile IDs that offer matching services, ordered by relevance (most relevant first).
+Maximum 3 results. ONLY include profiles that are highly relevant - if no profiles offer truly relevant services, return an empty array.
 
 Example response format: ["id1", "id2", "id3"]`;
-
-    console.log('Sending query to Groq:', query);
-    console.log('API Key present:', !!this.apiKey);
 
     const requestBody = {
       model: 'llama3-70b-8192',
@@ -57,51 +55,79 @@ Example response format: ["id1", "id2", "id3"]`;
         }
       ],
       temperature: 0.1,
-      max_tokens: 300
+      max_tokens: 300,
     };
 
     console.log('Groq request body:', JSON.stringify(requestBody, null, 2));
 
-    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${this.apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(requestBody),
-    });
+    return await this.makeRequestWithRetry(requestBody);
+  }
 
-    console.log('Groq response status:', response.status);
-    console.log('Groq response headers:', JSON.stringify(Object.fromEntries(response.headers.entries()), null, 2));
+  private async makeRequestWithRetry(requestBody: any, maxRetries: number = 3): Promise<string[]> {
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        const response = await fetch(this.baseUrl, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${this.apiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(requestBody),
+        });
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error('Groq API error:', errorText);
-      throw new Error(`Groq API error: ${response.status} ${errorText}`);
+        console.log('Groq response status:', response.status);
+        console.log('Groq response headers:', Object.fromEntries(response.headers.entries()));
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error('Groq API error response:', errorText);
+          
+          // Check if it's a rate limit error
+          if (response.status === 429 && attempt < maxRetries) {
+            const waitTime = Math.pow(2, attempt) * 1000; // Exponential backoff
+            console.log(`Rate limit hit, waiting ${waitTime}ms before retry ${attempt + 1}/${maxRetries}`);
+            await new Promise(resolve => setTimeout(resolve, waitTime));
+            continue;
+          }
+          
+          throw new Error(`Groq API error: ${response.status} - ${errorText}`);
+        }
+
+        const data = await response.json();
+        console.log('Groq response data:', JSON.stringify(data, null, 2));
+        
+        const content = data.choices?.[0]?.message?.content;
+        
+        if (!content) {
+          console.error('No content in Groq response');
+          return [];
+        }
+
+        // Extract JSON array from the response
+        const jsonMatch = content.match(/\[[\s\S]*?\]/);
+        if (!jsonMatch) {
+          console.error('No JSON array found in Groq response:', content);
+          return [];
+        }
+
+        const matchedIds = JSON.parse(jsonMatch[0]);
+        console.log('Groq matched profile IDs:', matchedIds);
+        
+        return Array.isArray(matchedIds) ? matchedIds : [];
+      } catch (error) {
+        console.error(`Error calling Groq API (attempt ${attempt}/${maxRetries}):`, error);
+        
+        if (attempt === maxRetries) {
+          console.error('All retry attempts failed, returning empty array');
+          return [];
+        }
+        
+        // Wait before retrying
+        const waitTime = Math.pow(2, attempt) * 1000;
+        await new Promise(resolve => setTimeout(resolve, waitTime));
+      }
     }
-
-    const data = await response.json();
-    console.log('Groq response data:', JSON.stringify(data, null, 2));
-
-    const content = data.choices[0]?.message?.content;
-    if (!content) {
-      throw new Error('No content in Groq response');
-    }
-
-    // Extract JSON array from response
-    const jsonMatch = content.match(/\[[\s\S]*?\]/);
-    if (!jsonMatch) {
-      console.log('No valid JSON array found in response:', content);
-      return [];
-    }
-
-    try {
-      const profileIds = JSON.parse(jsonMatch[0]);
-      console.log('Groq returned profile IDs:', profileIds);
-      return Array.isArray(profileIds) ? profileIds : [];
-    } catch (error) {
-      console.error('Error parsing profile IDs:', error);
-      return [];
-    }
+    
+    return [];
   }
 }

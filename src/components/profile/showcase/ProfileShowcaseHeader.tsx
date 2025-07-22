@@ -1,3 +1,4 @@
+
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { MapPin, ThumbsUp } from "lucide-react";
@@ -6,11 +7,10 @@ import { EditableProfilePhoto } from "../EditableProfilePhoto";
 
 interface ProfileShowcaseHeaderProps {
   profile: ProfileData;
-  points: number;
   onUpdate?: (updates: Partial<ProfileData>) => void;
 }
 
-export const ProfileShowcaseHeader = ({ profile, points, onUpdate }: ProfileShowcaseHeaderProps) => {
+export const ProfileShowcaseHeader = ({ profile, onUpdate }: ProfileShowcaseHeaderProps) => {
   const getDisplayName = () => {
     if (profile.name && profile.surname) {
       return `${profile.name} ${profile.surname}`;

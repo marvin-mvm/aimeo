@@ -5,7 +5,6 @@ import { LinkItem } from "./LinkItem";
 import { LinkManagementHeader } from "./LinkManagementHeader";
 import { LinkManagementActions } from "./LinkManagementActions";
 import { useLinkManagementLogic } from "@/hooks/useLinkManagementLogic";
-import { useLinkOperations } from "@/hooks/useLinkOperations";
 
 interface LinkManagementProps {
   profile: ProfileData;
@@ -15,8 +14,7 @@ interface LinkManagementProps {
 }
 
 export const LinkManagement = ({ profile, onUpdate, isProfileSaved = false, profileId }: LinkManagementProps) => {
-  const { loadingLinks, checkLink } = useLinkOperations();
-  const { links, addLink, updateLink, removeLink, handleCheckLink } = useLinkManagementLogic({
+  const { links, addLink, updateLink, removeLink, handleCheckLink, isAnalyzing } = useLinkManagementLogic({
     profile,
     onUpdate,
     profileId
@@ -25,7 +23,19 @@ export const LinkManagement = ({ profile, onUpdate, isProfileSaved = false, prof
   const canAddMore = links.length < 3;
 
   const onCheckLink = async (linkId: string) => {
-    await handleCheckLink(linkId, checkLink);
+    await handleCheckLink(linkId);
+  };
+
+  const onAddLink = async () => {
+    await addLink();
+  };
+
+  const onRemoveLink = async (linkId: string) => {
+    await removeLink(linkId);
+  };
+
+  const onUpdateLink = async (id: string, field: keyof import("@/types/link").Link, value: string) => {
+    await updateLink(id, field, value);
   };
 
   return (
@@ -46,16 +56,16 @@ export const LinkManagement = ({ profile, onUpdate, isProfileSaved = false, prof
             key={link.id}
             link={link}
             index={index}
-            onUpdate={updateLink}
-            onRemove={removeLink}
+            onUpdate={onUpdateLink}
+            onRemove={onRemoveLink}
             onCheck={onCheckLink}
-            isLoading={loadingLinks.has(link.id)}
+            isLoading={isAnalyzing(link.id)}
           />
         ))}
         
         <LinkManagementActions 
           canAddMore={canAddMore}
-          onAddLink={addLink}
+          onAddLink={onAddLink}
         />
       </CardContent>
     </Card>

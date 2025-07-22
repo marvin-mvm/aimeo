@@ -14,7 +14,6 @@ import { Save } from "lucide-react";
 interface BasicInfoProps {
   profile: ProfileData;
   onUpdate: (updates: Partial<ProfileData>) => void;
-  points: number;
   isProfileSaved?: boolean;
   profileId?: string;
 }
@@ -22,7 +21,6 @@ interface BasicInfoProps {
 export const BasicInfo = ({
   profile,
   onUpdate,
-  points,
   isProfileSaved = false,
   profileId
 }: BasicInfoProps) => {
@@ -135,22 +133,17 @@ export const BasicInfo = ({
       <CardHeader>
         <CardTitle className="flex items-center justify-between">
           Basic Information
-          <div className="flex items-center gap-3">
-            <span className="text-sm font-normal bg-purple-100 text-purple-700 px-3 py-1 rounded-full">
-              {points} points
-            </span>
-            {hasChanges && isProfileSaved && (
-              <Button
-                onClick={handleSave}
-                disabled={saving || !profile.name}
-                size="sm"
-                className="flex items-center gap-2"
-              >
-                <Save className="w-4 h-4" />
-                {saving ? "Saving..." : "Save"}
-              </Button>
-            )}
-          </div>
+          {hasChanges && isProfileSaved && (
+            <Button
+              onClick={handleSave}
+              disabled={saving || !profile.name}
+              size="sm"
+              className="flex items-center gap-2"
+            >
+              <Save className="w-4 h-4" />
+              {saving ? "Saving..." : "Save"}
+            </Button>
+          )}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">

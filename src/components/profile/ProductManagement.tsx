@@ -233,25 +233,30 @@ export const ProductManagement = ({
           </div>
         )}
         
-        {products.length === 0 && (
-          <div className="text-center py-8 border-2 border-dashed border-gray-300 rounded-lg bg-gray-50/50">
-            <Package className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-            <h3 className="font-medium text-gray-900 mb-2">Start showcasing your work</h3>
-            <p className="text-sm text-gray-600 mb-4 max-w-sm mx-auto">
-              Add your products, services, or digital offerings to showcase what you can provide to potential clients or customers.
-            </p>
-          </div>
-        )}
         
         {/* Display products - filter based on editing mode */}
-        {!pendingProduct && products.filter((p: Product) => {
-          // If editing a specific product, only show that one
-          if (editingProductId) {
-            return p.id === editingProductId && p.title.trim();
-          }
-          // Otherwise show all products with titles (this happens in non-editing display mode)
-          return p.title.trim();
-        }).map((product: Product, index: number) => (
+        {(() => {
+          console.log('ProductManagement render debug:', {
+            autoAddProduct,
+            editingProductId,
+            productsCount: products.length,
+            pendingProduct: !!pendingProduct
+          });
+          
+          return products.filter((p: Product) => {
+            // If auto-adding a product (from "+Add Product" button), don't show any existing products
+            if (autoAddProduct) {
+              console.log('Filtering out product due to autoAddProduct:', p.title);
+              return false;
+            }
+            // If editing a specific product, only show that one
+            if (editingProductId) {
+              return p.id === editingProductId && p.title.trim();
+            }
+            // Otherwise show all products with titles (this happens in non-editing display mode)
+            return p.title.trim();
+          });
+        })().map((product: Product, index: number) => (
           <div key={product.id} className="p-4 border rounded-lg space-y-4">
             <div className="flex items-center justify-between">
               <h4 className="font-medium">
@@ -514,21 +519,6 @@ export const ProductManagement = ({
         </p>
       </CardHeader>
       <CardContent className="space-y-6">
-        {/* Empty State Guidance */}
-        {products.length === 0 && (
-          <div className="text-center py-8 border-2 border-dashed border-gray-300 rounded-lg bg-gray-50/50">
-            <Package className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-            <h3 className="font-medium text-gray-900 mb-2">Start showcasing your work</h3>
-            <p className="text-sm text-gray-600 mb-4 max-w-sm mx-auto">
-              Add your products, services, or digital offerings to showcase what you can provide to potential clients or customers.
-            </p>
-            <div className="space-y-2 text-xs text-gray-500">
-              <p>• Add up to 5 products or services</p>
-              <p>• Include pricing and external links</p>
-              <p>• Upload images to make them stand out</p>
-            </div>
-          </div>
-        )}
         
         {/* Tips for first product */}
         {products.length === 1 && products[0].title === '' && (

@@ -1,20 +1,21 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.50.2';
-import type { Database } from '../ai-search-products/types.ts';
 
 export class ServicesMatcher {
   private supabase;
 
   constructor() {
-    this.supabase = createClient<Database>(
+    this.supabase = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
   }
 
-  async getMatchedProfiles(profileIds: string[]) {
-    if (!profileIds || profileIds.length === 0) {
+  async getMatchedProfiles(matchedIds: string[]) {
+    if (!matchedIds || matchedIds.length === 0) {
       return [];
     }
+
+    console.log('Getting matched profiles for IDs:', matchedIds);
 
     const { data: profiles, error } = await this.supabase
       .from('profiles')
@@ -39,13 +40,15 @@ export class ServicesMatcher {
           is_active
         )
       `)
-      .in('id', profileIds)
+      .in('id', matchedIds)
       .eq('services.is_active', true);
 
     if (error) {
       console.error('Error fetching matched profiles with services:', error);
       throw error;
     }
+
+    console.log('Found profiles with services:', profiles?.length || 0);
 
     // Count projects and social links for each profile
     const profilesWithCounts = await Promise.all((profiles || []).map(async (profile) => {

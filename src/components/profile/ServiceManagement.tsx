@@ -232,15 +232,6 @@ export const ServiceManagement = ({
           </div>
         )}
         
-        {services.length === 0 && (
-          <div className="text-center py-8 border-2 border-dashed border-gray-300 rounded-lg bg-gray-50/50">
-            <Briefcase className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-            <h3 className="font-medium text-gray-900 mb-2">Start showcasing your services</h3>
-            <p className="text-sm text-gray-600 mb-4 max-w-sm mx-auto">
-              Add your professional services to showcase what you can provide to potential clients.
-            </p>
-          </div>
-        )}
         
         {/* Display services - filter based on editing mode */}
         {(() => {
@@ -527,21 +518,6 @@ export const ServiceManagement = ({
         </p>
       </CardHeader>
       <CardContent className="space-y-6">
-        {/* Empty State Guidance */}
-        {services.length === 0 && (
-          <div className="text-center py-8 border-2 border-dashed border-gray-300 rounded-lg bg-gray-50/50">
-            <Briefcase className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-            <h3 className="font-medium text-gray-900 mb-2">Start showcasing your services</h3>
-            <p className="text-sm text-gray-600 mb-4 max-w-sm mx-auto">
-              Add your professional services to showcase what you can provide to potential clients.
-            </p>
-            <div className="space-y-2 text-xs text-gray-500">
-              <p>• Add up to 5 services</p>
-              <p>• Include pricing and external links</p>
-              <p>• Upload images to make them stand out</p>
-            </div>
-          </div>
-        )}
         
         {/* Tips for first service */}
         {services.length === 1 && services[0].title === '' && (

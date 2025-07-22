@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,7 +12,11 @@ import { ResponsiveLayout } from "@/components/responsive/ResponsiveLayout";
 import { ResponsiveHeading } from "@/components/responsive/ResponsiveText";
 
 const Auth = () => {
-  const [isSignUp, setIsSignUp] = useState(false);
+  const [searchParams] = useSearchParams();
+  const [isSignUp, setIsSignUp] = useState(() => {
+    // Default to signup mode if coming from AI persona flow
+    return searchParams.get('mode') === 'signup';
+  });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -24,14 +28,26 @@ const Auth = () => {
     // Check if user is already logged in
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
-        navigate("/ai-search");
+        // Check for stored persona data from AI-ME flow
+        const storedPersonaData = localStorage.getItem('aimeo-generated-persona');
+        if (storedPersonaData) {
+          navigate("/myprofile");
+        } else {
+          navigate("/ai-search");
+        }
       }
     });
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_IN' && session) {
-        navigate("/ai-search");
+        // Check for stored persona data from AI-ME flow
+        const storedPersonaData = localStorage.getItem('aimeo-generated-persona');
+        if (storedPersonaData) {
+          navigate("/myprofile");
+        } else {
+          navigate("/ai-search");
+        }
       }
     });
 
@@ -48,7 +64,7 @@ const Auth = () => {
           email,
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/ai-search`,
+            emailRedirectTo: `${window.location.origin}/myprofile`,
             data: {
               name: name
             }

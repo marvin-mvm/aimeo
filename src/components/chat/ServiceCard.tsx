@@ -44,7 +44,7 @@ export const ServiceCard = ({ profile, onViewProfile }: ServiceCardProps) => {
   const services = profile.services || [];
 
   return (
-    <Card className="relative overflow-hidden bg-white border border-slate-200 shadow-lg hover:shadow-xl transition-all duration-500 hover:scale-[1.02] mb-3 h-full">
+    <Card className="group relative overflow-hidden bg-white border border-slate-200 shadow-lg hover:shadow-xl transition-all duration-500 hover:scale-[1.02] mb-3 h-full">
       <div className="p-3 sm:p-4 md:p-6 h-full">
         <CardContent className="p-0 space-y-3 sm:space-y-4 md:space-y-6 flex flex-col h-full">
           {/* Header Section */}
@@ -133,7 +133,7 @@ export const ServiceCard = ({ profile, onViewProfile }: ServiceCardProps) => {
 
           {/* Action Button */}
           <Button 
-            className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white"
+            className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white group-hover:from-blue-700 group-hover:to-indigo-700 transition-all"
             onClick={() => onViewProfile(profile.id)}
           >
             View Full Profile

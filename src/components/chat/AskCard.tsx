@@ -1,3 +1,4 @@
+
 import { Button } from "@/components/ui/button";
 import { User, ExternalLink, MessageCircleQuestion } from "lucide-react";
 import { ProfileMatch } from "@/types/chat";
@@ -33,9 +34,6 @@ export const AskCard = ({ profile, onViewProfile }: AskCardProps) => {
         <div className="flex-1">
           <h4 className="font-semibold text-gray-900">{getDisplayName(profile)}</h4>
           <div className="flex items-center space-x-2 text-sm text-gray-500">
-            <span className="bg-orange-100 text-orange-700 px-2 py-1 rounded-full text-xs">
-              {profile.points} points
-            </span>
             {getLocationText(profile) && (
               <span className="text-xs">{getLocationText(profile)}</span>
             )}

@@ -49,6 +49,10 @@ export class ServicesFetcher {
       .map(profile => {
         const activeServices = profile.services.filter((service: any) => service.is_active);
         
+        const serviceSummaries = activeServices.map((service: any) => 
+          `${service.title} - ${service.description || ''} (${service.price ? `${service.price} ${service.currency || 'USD'}` : 'Price not specified'})`
+        );
+        
         return {
           id: profile.id,
           name: profile.name,
@@ -57,11 +61,8 @@ export class ServicesFetcher {
           country: profile.country || 'Not specified',
           age: profile.age || 'Not specified',
           ai_summary: profile.ai_summary || '',
-          services: activeServices.map((service: any) => ({
-            title: service.title,
-            description: service.description || '',
-            price: service.price ? `${service.price} ${service.currency || 'USD'}` : 'Price not specified'
-          }))
+          service_summaries: serviceSummaries,
+          content_summaries: [] // Can be populated if needed
         };
       });
   }

@@ -6,12 +6,13 @@ export const useProfileDetails = () => {
     let projects = [];
     let links = [];
     let products = [];
+    let services = [];
     let asks = [];
     let offers = [];
 
-    // Always fetch links, products, asks, and offers (should be publicly viewable)
+    // Always fetch links, products, services, asks, and offers (should be publicly viewable)
     try {
-      const [linksResponse, productsResponse, asksResponse, offersResponse] = await Promise.all([
+      const [linksResponse, productsResponse, servicesResponse, asksResponse, offersResponse] = await Promise.all([
         supabase
           .from('links')
           .select('id, url, title, description')
@@ -22,13 +23,18 @@ export const useProfileDetails = () => {
           .eq('profile_id', profileId)
           .eq('is_active', true),
         supabase
+          .from('services')
+          .select('id, title, description, price, currency, image_url, external_link, is_active')
+          .eq('profile_id', profileId)
+          .eq('is_active', true),
+        supabase
           .from('asks')
-          .select('id, text, cover_photo_url, is_active')
+          .select('id, text, cover_photo_url, contact_link, is_active')
           .eq('profile_id', profileId)
           .eq('is_active', true),
         supabase
           .from('offers')
-          .select('id, text, cover_photo_url, is_active')
+          .select('id, text, cover_photo_url, contact_link, is_active')
           .eq('profile_id', profileId)
           .eq('is_active', true)
       ]);
@@ -45,6 +51,13 @@ export const useProfileDetails = () => {
       } else {
         products = productsResponse.data || [];
         console.log('Products fetched successfully:', products);
+      }
+
+      if (servicesResponse.error) {
+        console.error('Error fetching services:', servicesResponse.error);
+      } else {
+        services = servicesResponse.data || [];
+        console.log('Services fetched successfully:', services);
       }
 
       if (asksResponse.error) {
@@ -87,7 +100,7 @@ export const useProfileDetails = () => {
       console.log('User not authenticated, skipping projects but fetching links and products');
     }
 
-    return { projects, social_links: links, products, asks, offers };
+    return { projects, social_links: links, products, services, asks, offers };
   };
 
   // Keep the old method for backward compatibility

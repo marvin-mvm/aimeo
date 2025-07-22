@@ -47,7 +47,7 @@ export const ProductCard = ({ profile, onViewProfile }: ProductCardProps) => {
   return (
     <div className="grid gap-4 md:grid-cols-1">
       {activeProducts.map((product) => (
-        <Card key={product.id} className="w-full max-w-md mx-auto bg-white shadow-lg hover:shadow-xl transition-shadow duration-300 h-[420px] flex flex-col">
+        <Card key={product.id} className="group w-full bg-white shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] h-full flex flex-col">
           <CardContent className="p-4 flex flex-col h-full">
             {product.image_url && (
               <div className="aspect-video w-full bg-gray-100 rounded-md overflow-hidden mb-4 flex-shrink-0">
@@ -93,18 +93,18 @@ export const ProductCard = ({ profile, onViewProfile }: ProductCardProps) => {
               
               <div className="flex gap-2 pt-2 flex-shrink-0">
                 {product.external_link && (
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    className="flex-1 min-w-0"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      window.open(product.external_link, '_blank');
-                    }}
-                  >
-                    <ExternalLink className="w-3 h-3 mr-1" />
-                    <span className="truncate">View Product</span>
-                  </Button>
+                 <Button 
+                   variant="outline" 
+                   size="sm" 
+                   className="flex-1 min-w-0 group-hover:bg-blue-50 group-hover:border-blue-200 transition-colors"
+                   onClick={(e) => {
+                     e.stopPropagation();
+                     window.open(product.external_link, '_blank');
+                   }}
+                 >
+                   <ExternalLink className="w-3 h-3 mr-1" />
+                   <span className="truncate">View Product</span>
+                 </Button>
                 )}
                 <Button 
                   onClick={() => onViewProfile(profile.id)} 

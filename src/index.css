@@ -10,7 +10,7 @@
     --background: 0 0% 100%;
     --foreground: 222.2 84% 4.9%;
 
-    --card: 0 0% 100%;
+    --card: 210 40% 98%;
     --card-foreground: 222.2 84% 4.9%;
 
     --popover: 0 0% 100%;
@@ -39,6 +39,7 @@
 
     /* Purple theme colors for persona cards */
     --persona-primary: 263 70% 50%;        /* Deep purple */
+    --persona-primary-dark: 263 80% 35%;   /* Darker purple for hover */
     --persona-primary-light: 263 60% 65%;  /* Lighter purple */
     --persona-secondary: 220 100% 60%;     /* Blue accent */
     --persona-background: 263 85% 15%;     /* Very dark purple */
@@ -88,6 +89,7 @@
 
     /* Dark mode persona colors */
     --persona-primary: 263 70% 60%;        /* Lighter purple for dark mode */
+    --persona-primary-dark: 263 80% 45%;   /* Darker purple for hover in dark mode */
     --persona-primary-light: 263 50% 75%;  /* Even lighter purple */
     --persona-secondary: 220 100% 70%;     /* Lighter blue accent */
     --persona-background: 263 85% 10%;     /* Darker purple background */

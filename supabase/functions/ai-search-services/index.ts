@@ -74,11 +74,11 @@ serve(async (req) => {
 
     // Use Groq to find relevant profiles
     const searchQuery = `Find service providers that match: ${query}. Focus on their services, expertise, and professional capabilities.`;
-    const groqMatchedIds = await groqService.findRelevantProfiles(searchQuery, preparedProfiles);
-    console.log('Groq matched profile IDs:', groqMatchedIds);
+    const matchedProfileIds = await groqService.findRelevantProfiles(searchQuery, preparedProfiles);
+    console.log('Groq matched profile IDs:', matchedProfileIds);
 
     console.log('Getting matched profiles with details...');
-    const matchedProfiles = await servicesMatcher.getMatchedProfiles(groqMatchedIds);
+    const matchedProfiles = await servicesMatcher.getMatchedProfiles(matchedProfileIds);
 
     console.log('=== SERVICES SEARCH RESPONSE ===');
     console.log('Response matches count:', matchedProfiles.length);

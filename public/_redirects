@@ -1,2 +1,5 @@
+# Sitemap redirect to edge function
+/sitemap.xml https://yzhxhvwrltcqzjhodwzv.supabase.co/functions/v1/sitemap 200
+
 # Redirect all routes to index.html for SPA routing
 /*    /index.html   200

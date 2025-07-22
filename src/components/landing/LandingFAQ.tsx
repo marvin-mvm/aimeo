@@ -1,6 +1,8 @@
+
 import { ResponsiveContainer } from "@/components/responsive/ResponsiveContainer";
 import { ResponsiveHeading, ResponsiveParagraph } from "@/components/responsive/ResponsiveText";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { FAQSchema } from "@/components/seo/SchemaOrg";
 
 interface FAQItem {
   question: string;
@@ -69,6 +71,9 @@ const faqItems: FAQItem[] = [
 export const LandingFAQ = () => {
   return (
     <section className="py-16 lg:py-24">
+      {/* FAQ Schema for SEO */}
+      <FAQSchema faqItems={faqItems} />
+      
       <ResponsiveContainer>
         <div className="max-w-4xl mx-auto">
           <div className="text-center mb-12">
@@ -82,12 +87,26 @@ export const LandingFAQ = () => {
 
           <Accordion type="single" collapsible className="space-y-4">
             {faqItems.map((item, index) => (
-              <AccordionItem key={index} value={`item-${index}`} className="border border-slate-200 rounded-lg px-6 bg-white">
-                <AccordionTrigger className="text-left font-semibold text-slate-900 hover:text-blue-600">
+              <AccordionItem 
+                key={index} 
+                value={`item-${index}`} 
+                className="border border-slate-200 rounded-lg px-6 bg-white"
+                itemScope 
+                itemType="https://schema.org/Question"
+              >
+                <AccordionTrigger 
+                  className="text-left font-semibold text-slate-900 hover:text-blue-600"
+                  itemProp="name"
+                >
                   {item.question}
                 </AccordionTrigger>
-                <AccordionContent className="text-slate-700 leading-relaxed whitespace-pre-line">
-                  <div dangerouslySetInnerHTML={{ __html: item.answer }} />
+                <AccordionContent 
+                  className="text-slate-700 leading-relaxed whitespace-pre-line"
+                  itemScope 
+                  itemType="https://schema.org/Answer"
+                  itemProp="acceptedAnswer"
+                >
+                  <div itemProp="text" dangerouslySetInnerHTML={{ __html: item.answer }} />
                 </AccordionContent>
               </AccordionItem>
             ))}

@@ -1,5 +1,7 @@
+
 import { ResponsiveContainer } from "@/components/responsive/ResponsiveContainer";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { FAQSchema } from "@/components/seo/SchemaOrg";
 
 const faqItems = [
   {
@@ -23,6 +25,9 @@ const faqItems = [
 export const EcomFAQ = () => {
   return (
     <section className="py-16 sm:py-20 bg-white">
+      {/* FAQ Schema for SEO */}
+      <FAQSchema faqItems={faqItems} />
+      
       <ResponsiveContainer>
         <div className="max-w-4xl mx-auto">
           <div className="text-center mb-12">
@@ -40,12 +45,22 @@ export const EcomFAQ = () => {
                 key={index} 
                 value={`item-${index}`}
                 className="bg-slate-50 rounded-2xl border border-slate-100 px-6"
+                itemScope 
+                itemType="https://schema.org/Question"
               >
-                <AccordionTrigger className="text-left text-lg font-semibold text-slate-900 hover:text-indigo-600 transition-colors">
+                <AccordionTrigger 
+                  className="text-left text-lg font-semibold text-slate-900 hover:text-indigo-600 transition-colors"
+                  itemProp="name"
+                >
                   {item.question}
                 </AccordionTrigger>
-                <AccordionContent className="text-slate-600 leading-relaxed pt-2 pb-4">
-                  {item.answer}
+                <AccordionContent 
+                  className="text-slate-600 leading-relaxed pt-2 pb-4"
+                  itemScope 
+                  itemType="https://schema.org/Answer"
+                  itemProp="acceptedAnswer"
+                >
+                  <div itemProp="text">{item.answer}</div>
                 </AccordionContent>
               </AccordionItem>
             ))}

@@ -139,7 +139,7 @@ export const SocialLinks = ({ profile, onUpdate, isProfileSaved, profileId, hide
               type="button"
             >
               <Plus className="w-4 h-4 mr-2" />
-              Add Social Link (10 points each)
+              Add Social Link
             </Button>
           )}
           

@@ -26,6 +26,7 @@ export const useOffersDatabase = () => {
         profile_id: profileId,
         text: offer.text,
         cover_photo_url: offer.cover_photo_url || null,
+        contact_link: offer.contact_link || null,
         is_active: offer.is_active
       }));
 
@@ -43,6 +44,7 @@ export const useOffersDatabase = () => {
         .update({
           text: offer.text,
           cover_photo_url: offer.cover_photo_url || null,
+          contact_link: offer.contact_link || null,
           is_active: offer.is_active
         })
         .eq('id', offer.id);

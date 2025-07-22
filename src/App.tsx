@@ -15,6 +15,10 @@ import Settings from "./pages/Settings";
 import Billing from "./pages/Billing";
 import { FacebookPixelProvider } from "@/components/FacebookPixelProvider";
 import NotFound from "./pages/NotFound";
+import ApiDirectory from "./pages/ApiDirectory";
+import AimeoMarkdowns from "./pages/AimeoMarkdowns";
+import AiMe from "./pages/AiMe";
+import AiMeWaitlist from "./pages/AiMeWaitlist";
 
 const queryClient = new QueryClient();
 
@@ -26,7 +30,8 @@ const App = () => (
       <BrowserRouter>
         <FacebookPixelProvider>
           <Routes>
-            <Route path="/" element={<EcomLanding />} />
+            <Route path="/" element={<AiMeWaitlist />} />
+            <Route path="/ecom" element={<EcomLanding />} />
             <Route path="/landing" element={<Landing />} />
             <Route path="/search" element={<AISearch />} />
             <Route path="/ai-search" element={<AISearch />} />
@@ -35,6 +40,12 @@ const App = () => (
             <Route path="/settings" element={<Settings />} />
             <Route path="/billing" element={<Billing />} />
             <Route path="/profile/:id" element={<ProfileView />} />
+            {/* Sitemap handled by edge function directly */}
+            <Route path="/api-directory" element={<ApiDirectory />} />
+            <Route path="/aimeo-markdowns" element={<AimeoMarkdowns />} />
+            <Route path="/ai-summaries" element={<AimeoMarkdowns />} /> {/* Legacy redirect */}
+            <Route path="/ai-me" element={<AiMe />} />
+            <Route path="/ai-me-waitlist" element={<AiMeWaitlist />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </FacebookPixelProvider>

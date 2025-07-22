@@ -12,9 +12,12 @@ import { EcomFeatures } from "@/components/ecom/EcomFeatures";
 import { EcomCTA } from "@/components/ecom/EcomCTA";
 import { EcomFAQ } from "@/components/ecom/EcomFAQ";
 import { LandingFooter } from "@/components/landing/LandingFooter";
+import { useCrawlerDetection } from "@/hooks/useCrawlerDetection";
+import { SEOContent } from "@/components/SEOContent";
 
 const EcomLanding = () => {
   const navigate = useNavigate();
+  const { isCrawler, crawlerType } = useCrawlerDetection();
   
   const handlePreviewApp = () => {
     navigate('/ai-search');
@@ -28,6 +31,9 @@ const EcomLanding = () => {
 
   return (
     <ResponsiveLayout className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30">
+      {/* SEO Content for AI Crawlers */}
+      {isCrawler && <SEOContent crawlerType={crawlerType} />}
+      
       <EcomHeader />
       <main className="flex-1">
         <EcomHero onJoinWaitlist={handleJoinWaitlist} />

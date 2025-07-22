@@ -1,25 +1,26 @@
+
 import { useState, useCallback } from "react";
 import { ProfileWelcomeCard } from "@/components/profile/ProfileWelcomeCard";
-import { ProfileCompletionCard } from "@/components/profile/ProfileCompletionCard";
-import { ProfileGuidanceTooltips } from "@/components/profile/ProfileGuidanceTooltips";
 import { AISummary } from "@/components/profile/AISummary";
 import { AimeoMarkdown } from "@/components/profile/AimeoMarkdown";
 import { ProfileShowcaseCard } from "@/components/profile/ProfileShowcaseCard";
 import { ProfileHeader } from "@/components/profile/dashboard/ProfileHeader";
 import { ProfileStats } from "@/components/profile/dashboard/ProfileStats";
-import { LinksAndPortfolio } from "@/components/profile/LinksAndPortfolio";
+import { SocialLinks } from "@/components/profile/SocialLinks";
+
 import { useProfileData } from "@/hooks/useProfileData";
 import { useProfileCompletion } from "@/hooks/useProfileCompletion";
+import { useAutoLinkCreation } from "@/hooks/useAutoLinkCreation";
 
 const MyProfile = () => {
   const [showProfileCompletion, setShowProfileCompletion] = useState(false);
+  const [hasProfileChanges, setHasProfileChanges] = useState(false);
   
   // Use existing profile data hook
   const { 
     profile, 
     setProfile, 
     generatingAI,
-    calculatePoints, 
     generateAISummary 
   } = useProfileData();
 
@@ -37,6 +38,9 @@ const MyProfile = () => {
 
   const isProfileSaved = !!(profile as any).id;
   const profileId = (profile as any).id;
+
+  // Auto-create source link from AI-ME flow
+  useAutoLinkCreation({ profileId, isProfileSaved });
 
   const mockStats = {
     totalProducts: (profile as any).products?.length || 0,
@@ -74,56 +78,54 @@ const MyProfile = () => {
           profileId={profileId}
         />
 
-        {/* Collapsible Profile Completion Section */}
-        {showProfileCompletion && (
-          <div className="w-full mb-6 animate-fade-in">
-            <ProfileCompletionCard onSectionClick={handleSectionClick} />
-          </div>
-        )}
 
         {/* Profile Showcase Section */}
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
           {/* Professional Profile Component */}
-          <div className="w-full">
-            <AISummary 
-              profile={profile}
-              onUpdate={handleProfileUpdate}
-              onEditProfile={() => {}} // Removed old dialog functionality
-              isProfileSaved={isProfileSaved}
-              profileId={profileId}
-              onGenerateAI={handleGenerateAI}
-              generatingAI={generatingAI}
-            />
+          <div className="w-full space-y-6">
+            <div className="h-[600px]">
+              <AISummary 
+                profile={profile}
+                onUpdate={handleProfileUpdate}
+                onEditProfile={() => {}} // Removed old dialog functionality
+                isProfileSaved={isProfileSaved}
+                profileId={profileId}
+                onGenerateAI={handleGenerateAI}
+                generatingAI={generatingAI}
+                onHasChanges={setHasProfileChanges}
+              />
+            </div>
           </div>
 
           {/* Aimeo Markdown Component */}
-          <div className="w-full">
-            <AimeoMarkdown profile={profile} profileId={profileId} />
+          <div className="w-full space-y-6">
+            <div className="h-[600px]">
+              <AimeoMarkdown profile={profile} profileId={profileId} />
+            </div>
           </div>
 
           {/* Beautiful Profile Showcase Card */}
-          <div className="w-full">
+          <div className="w-full h-[600px] space-y-6">
             <ProfileShowcaseCard 
               profile={profile}
-              points={calculatePoints()}
               mockStats={mockStats}
               onUpdate={handleProfileUpdate}
+              onGenerateAI={handleGenerateAI}
+              generatingAI={generatingAI}
+              hasProfileChanges={hasProfileChanges}
             />
+            
+            {/* Social Links Section - Standalone */}
+            <div className="w-full">
+              <SocialLinks 
+                profile={profile}
+                onUpdate={handleProfileUpdate}
+                isProfileSaved={isProfileSaved}
+                profileId={profileId}
+              />
+            </div>
           </div>
         </div>
-
-        {/* Links and Portfolio Section */}
-        <div className="max-w-4xl mx-auto mb-8">
-          <LinksAndPortfolio 
-            profile={profile}
-            onUpdate={handleProfileUpdate}
-            isProfileSaved={isProfileSaved}
-            profileId={profileId}
-          />
-        </div>
-
-        {/* Guidance Tooltips for New Users */}
-        <ProfileGuidanceTooltips currentSection={null} />
       </div>
     </div>
   );

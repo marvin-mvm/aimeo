@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Trash2, Plus, MessageCircleQuestion, Image, Save } from "lucide-react";
+import { Trash2, Plus, MessageCircleQuestion, Image, Save, ExternalLink } from "lucide-react";
 import { ProfileData } from "@/types/profile";
 import { Ask } from "@/types/ask";
 import { useState, useEffect, useRef } from "react";
@@ -69,6 +69,7 @@ export const AskManagement = ({
         id: crypto.randomUUID(),
         text: '',
         cover_photo_url: '',
+        contact_link: '',
         is_active: true
       };
       
@@ -115,6 +116,7 @@ export const AskManagement = ({
       id: crypto.randomUUID(),
       text: '',
       cover_photo_url: '',
+      contact_link: '',
       is_active: true
     };
     
@@ -302,6 +304,20 @@ export const AskManagement = ({
                 <Image className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
               </div>
             </div>
+
+            <div className="space-y-2">
+              <Label htmlFor={`ask-contact-${ask.id}`}>Form or Contact Link</Label>
+              <div className="relative">
+                <Input
+                  id={`ask-contact-${ask.id}`}
+                  value={ask.contact_link || ''}
+                  onChange={(e) => updateAsk(ask.id, 'contact_link', e.target.value)}
+                  placeholder="https://example.com/contact"
+                  className="pr-10"
+                />
+                <ExternalLink className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+              </div>
+            </div>
           </div>
         ))}
         
@@ -356,6 +372,20 @@ export const AskManagement = ({
                   className="pr-10"
                 />
                 <Image className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor={`ask-contact-${pendingAsk.id}`}>Form or Contact Link</Label>
+              <div className="relative">
+                <Input
+                  id={`ask-contact-${pendingAsk.id}`}
+                  value={pendingAsk.contact_link || ''}
+                  onChange={(e) => updateAsk(pendingAsk.id, 'contact_link', e.target.value)}
+                  placeholder="https://example.com/contact"
+                  className="pr-10"
+                />
+                <ExternalLink className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
               </div>
             </div>
           </div>

@@ -43,7 +43,6 @@ export const ProfileCreation = () => {
       <BasicInfo 
         profile={profile} 
         onUpdate={handleProfileUpdate} 
-        points={calculatePoints()} 
         isProfileSaved={isProfileSaved}
         profileId={profileId}
       />
