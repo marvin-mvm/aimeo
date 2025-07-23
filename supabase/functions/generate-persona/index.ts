@@ -1,5 +1,6 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1'
 import "https://deno.land/x/xhr@0.1.0/mod.ts"
 
 const corsHeaders = {
@@ -25,6 +26,60 @@ serve(async (req) => {
   }
 
   try {
+    // Get user from authorization header for credit validation
+    const authHeader = req.headers.get('authorization');
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: 'Missing authorization header' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseServiceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    
+    const supabase = createClient(supabaseUrl, supabaseServiceRoleKey, {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false
+      }
+    });
+
+    const token = authHeader.replace('Bearer ', '');
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    
+    if (authError || !user) {
+      return new Response(
+        JSON.stringify({ error: 'Invalid token' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Consume credits for persona generation
+    console.log(`Consuming 1 credit for persona generation by user: ${user.id}`);
+    const { data: result, error: consumeError } = await supabase
+      .rpc('consume_credits', {
+        p_user_id: user.id,
+        p_credits_to_consume: 1,
+        p_action_type: 'ai_persona',
+        p_action_metadata: { feature: 'persona_generation' }
+      });
+
+    if (consumeError) {
+      console.error('Error consuming credits:', consumeError);
+      return new Response(
+        JSON.stringify({ error: 'Failed to consume credits' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (!result) {
+      return new Response(
+        JSON.stringify({ error: 'Insufficient credits', success: false }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     const { name, surname, linkType, scrapedData }: PersonaRequest = await req.json()
     
     // Build full name for display and logging

@@ -1,8 +1,10 @@
-import { useState, useEffect } from "react";
+
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Message } from "@/types/chat";
 import { SearchType } from "./SearchTypeToggle";
+import { useCredits } from "@/hooks/useCredits";
 
 interface SearchMessagesProps {
   initialMessage?: string;
@@ -22,30 +24,43 @@ export const useSearchMessages = ({ initialMessage, initialSearchType, onMessage
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [currentSearchType, setCurrentSearchType] = useState<SearchType>('persona');
+  const [initialMessageProcessed, setInitialMessageProcessed] = useState(false);
   const { toast } = useToast();
+  const { consumeCredits, hasCredits, loading: creditsLoading } = useCredits();
 
-  // Handle initial message from chat box
-  useEffect(() => {
-    if (initialMessage && initialMessage.trim()) {
-      setInput(initialMessage);
-      if (initialSearchType) {
-        setCurrentSearchType(initialSearchType);
-      }
-      // Auto-send the message after a short delay to allow UI to update
-      setTimeout(() => {
-        handleSendMessage(initialMessage, initialSearchType);
-        onMessageProcessed?.();
-      }, 100);
-    }
-  }, [initialMessage, initialSearchType]);
-
-  const handleSendMessage = async (messageToSend?: string, searchType?: SearchType) => {
+  const handleSendMessage = useCallback(async (messageToSend?: string, searchType?: SearchType) => {
     const currentInput = messageToSend || input;
     const searchTypeToUse = searchType || currentSearchType;
     
-    if (!currentInput.trim()) return;
+    console.log('handleSendMessage called with:', { currentInput, searchTypeToUse, creditsLoading, hasCredits: hasCredits(1) });
+    
+    if (!currentInput.trim()) {
+      console.log('Empty input, returning early');
+      return;
+    }
 
-    // All search types are now supported
+    // Wait for credits to load, then check if user has enough credits for search
+    if (creditsLoading) {
+      console.log('Credits still loading, showing toast');
+      toast({
+        title: "Loading Credits",
+        description: "Please wait while we check your credit balance...",
+        variant: "default",
+      });
+      return;
+    }
+    
+    if (!hasCredits(1)) {
+      console.log('Insufficient credits, showing error toast');
+      toast({
+        title: "Insufficient Credits",
+        description: "You need 1 credit to perform a search. Credits reset monthly.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    console.log('Credits check passed, proceeding with search');
 
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -57,6 +72,25 @@ export const useSearchMessages = ({ initialMessage, initialSearchType, onMessage
     setMessages(prev => [...prev, userMessage]);
     setInput("");
     setIsLoading(true);
+
+    console.log('Attempting to consume credits...');
+    // Consume credits first
+    const creditsConsumed = await consumeCredits({
+      action_type: 'search',
+      credits_to_consume: 1,
+      action_metadata: { 
+        query: currentInput, 
+        search_type: searchTypeToUse 
+      }
+    });
+
+    if (!creditsConsumed) {
+      console.log('Failed to consume credits');
+      setIsLoading(false);
+      return; // Error already shown by useCredits hook
+    }
+
+    console.log('Credits consumed successfully, proceeding with search');
 
     // Add loading message with appropriate text based on search type
     const loadingMessage: Message = {
@@ -148,7 +182,7 @@ export const useSearchMessages = ({ initialMessage, initialSearchType, onMessage
         }
       }
 
-const aiMessage: Message = {
+      const aiMessage: Message = {
         id: (Date.now() + 1).toString(),
         type: 'ai',
         content: responseContent,
@@ -191,7 +225,27 @@ const aiMessage: Message = {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [input, currentSearchType, creditsLoading, hasCredits, consumeCredits, toast]);
+
+  // Handle initial message from chat box
+  useEffect(() => {
+    if (initialMessage && initialMessage.trim() && !creditsLoading && !initialMessageProcessed) {
+      console.log('useEffect: Initial message detected and credits loaded:', initialMessage);
+      setInitialMessageProcessed(true);
+      setInput(initialMessage);
+      if (initialSearchType) {
+        setCurrentSearchType(initialSearchType);
+      }
+      // Auto-send the message after a short delay to allow UI to update
+      setTimeout(async () => {
+        console.log('useEffect: Triggering handleSendMessage');
+        await handleSendMessage(initialMessage, initialSearchType);
+        // Only call onMessageProcessed after the search completes
+        console.log('useEffect: Search completed, calling onMessageProcessed');
+        onMessageProcessed?.();
+      }, 100);
+    }
+  }, [initialMessage, initialSearchType, creditsLoading, initialMessageProcessed]);
 
   return {
     messages,

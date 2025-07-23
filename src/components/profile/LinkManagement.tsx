@@ -1,10 +1,13 @@
 
+import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ProfileData } from "@/types/profile";
 import { LinkItem } from "./LinkItem";
 import { LinkManagementHeader } from "./LinkManagementHeader";
 import { LinkManagementActions } from "./LinkManagementActions";
 import { useLinkManagementLogic } from "@/hooks/useLinkManagementLogic";
+import { useTierRestrictions } from "@/hooks/useTierRestrictions";
+import { UpgradePrompt } from "@/components/ui/upgrade-prompt";
 
 interface LinkManagementProps {
   profile: ProfileData;
@@ -19,24 +22,32 @@ export const LinkManagement = ({ profile, onUpdate, isProfileSaved = false, prof
     onUpdate,
     profileId
   });
+  const { getLinksRestriction, isFreeUser } = useTierRestrictions(profile);
 
-  const canAddMore = links.length < 3;
+  // For free users, always ensure there's exactly one link slot
+  const currentLink = links[0] || null;
 
   const onCheckLink = async (linkId: string) => {
     await handleCheckLink(linkId);
   };
 
-  const onAddLink = async () => {
-    await addLink();
-  };
-
-  const onRemoveLink = async (linkId: string) => {
-    await removeLink(linkId);
-  };
-
   const onUpdateLink = async (id: string, field: keyof import("@/types/link").Link, value: string) => {
     await updateLink(id, field, value);
   };
+
+  // For free users, ensure there's always one link slot available
+  const ensureLinkSlot = async () => {
+    if (!currentLink) {
+      await addLink();
+    }
+  };
+
+  // Initialize link slot for free users
+  React.useEffect(() => {
+    if (isFreeUser && !currentLink) {
+      ensureLinkSlot();
+    }
+  }, [isFreeUser, currentLink]);
 
   return (
     <Card>
@@ -47,26 +58,48 @@ export const LinkManagement = ({ profile, onUpdate, isProfileSaved = false, prof
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-sm text-gray-600">
-          Add links to your professional profiles from platforms like Upwork, Fiverr, Amazon, etc. 
-          Click "Analyze Link" to analyze the content for your AI persona.
+          Your Shopify, WooCommerce, Bio Site, Company Profile Site, or any website with your domain. 
+          Not applicable for links from platform like Amazon, Shopee, Upwork, etc.
         </p>
         
-        {links.map((link, index) => (
-          <LinkItem
-            key={link.id}
-            link={link}
-            index={index}
-            onUpdate={onUpdateLink}
-            onRemove={onRemoveLink}
-            onCheck={onCheckLink}
-            isLoading={isAnalyzing(link.id)}
-          />
-        ))}
-        
-        <LinkManagementActions 
-          canAddMore={canAddMore}
-          onAddLink={onAddLink}
-        />
+        {isFreeUser ? (
+          // Free users get a single link interface
+          currentLink ? (
+            <LinkItem
+              key={currentLink.id}
+              link={currentLink}
+              index={0}
+              onUpdate={onUpdateLink}
+              onRemove={() => {}} // Free users can't remove their single link
+              onCheck={onCheckLink}
+              isLoading={isAnalyzing(currentLink.id)}
+              profile={profile}
+            />
+          ) : (
+            <div className="text-sm text-gray-500">Loading link interface...</div>
+          )
+        ) : (
+          // Paid users get the full multiple links interface
+          <>
+            {links.map((link, index) => (
+              <LinkItem
+                key={link.id}
+                link={link}
+                index={index}
+                onUpdate={onUpdateLink}
+                onRemove={async (linkId: string) => await removeLink(linkId)}
+                onCheck={onCheckLink}
+                isLoading={isAnalyzing(link.id)}
+                profile={profile}
+              />
+            ))}
+            
+            <LinkManagementActions 
+              canAddMore={getLinksRestriction().isAllowed}
+              onAddLink={addLink}
+            />
+          </>
+        )}
       </CardContent>
     </Card>
   );

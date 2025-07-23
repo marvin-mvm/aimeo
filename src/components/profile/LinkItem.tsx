@@ -9,6 +9,9 @@ import { Link } from "@/types/link";
 import { LinkStatusDisplay } from "./LinkStatusDisplay";
 import { LinkAnalysisConfirmDialog } from "./LinkAnalysisConfirmDialog";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
+import { useTierRestrictions } from "@/hooks/useTierRestrictions";
+import { ProfileData } from "@/types/profile";
+import { UpgradePrompt } from "@/components/ui/upgrade-prompt";
 
 interface LinkItemProps {
   link: Link;
@@ -17,12 +20,14 @@ interface LinkItemProps {
   onRemove: (id: string) => void;
   onCheck: (id: string) => void;
   isLoading: boolean;
+  profile?: ProfileData;
 }
 
-export const LinkItem = ({ link, index, onUpdate, onRemove, onCheck, isLoading }: LinkItemProps) => {
+export const LinkItem = ({ link, index, onUpdate, onRemove, onCheck, isLoading, profile }: LinkItemProps) => {
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [isProcessingLocally, setIsProcessingLocally] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const { getAnalyzedLinksRestriction, isFreeUser } = useTierRestrictions(profile);
 
   const isLinkAnalyzed = (link: Link): boolean => {
     return link.scraping_status === 'completed' && !!(link.scraped_content && link.scraped_at);
@@ -73,6 +78,15 @@ export const LinkItem = ({ link, index, onUpdate, onRemove, onCheck, isLoading }
     if (!link.url || link.url.trim() === '') {
       return;
     }
+
+    // Check tier restrictions for link analysis
+    const restriction = getAnalyzedLinksRestriction();
+    const isCurrentLinkAnalyzed = isLinkAnalyzed(link);
+    
+    // Allow re-analysis of the current link, but check restrictions for new analysis
+    if (!isCurrentLinkAnalyzed && !restriction.isAllowed) {
+      return; // Don't show dialog, let the UI show upgrade prompt
+    }
     
     // Show confirmation dialog
     setShowConfirmDialog(true);
@@ -99,6 +113,10 @@ export const LinkItem = ({ link, index, onUpdate, onRemove, onCheck, isLoading }
     }
   };
 
+  const restriction = getAnalyzedLinksRestriction();
+  const isCurrentLinkAnalyzed = isLinkAnalyzed(link);
+  const canAnalyze = isCurrentLinkAnalyzed || restriction.isAllowed;
+  
   const isButtonDisabled = isLoading || !link.url || link.url.trim() === '' || isLinkProcessing(link) || isProcessingLocally;
 
   return (
@@ -106,14 +124,16 @@ export const LinkItem = ({ link, index, onUpdate, onRemove, onCheck, isLoading }
       <div className="p-4 border rounded-lg space-y-4">
         <div className="flex items-center justify-between">
           <h4 className="font-medium">Link {index + 1}</h4>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setShowDeleteDialog(true)}
-            className="text-red-600 hover:text-red-700 hover:bg-red-50"
-          >
-            <Trash2 className="w-4 h-4" />
-          </Button>
+          {!isFreeUser && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowDeleteDialog(true)}
+              className="text-red-600 hover:text-red-700 hover:bg-red-50"
+            >
+              <Trash2 className="w-4 h-4" />
+            </Button>
+          )}
         </div>
 
         <div className="space-y-2">
@@ -181,16 +201,20 @@ export const LinkItem = ({ link, index, onUpdate, onRemove, onCheck, isLoading }
         </div>
 
         <div className="flex gap-2">
-          <Button
-            variant={getButtonVariant()}
-            size="sm"
-            onClick={handleCheckClick}
-            disabled={isButtonDisabled}
-            className="flex items-center gap-2"
-          >
-            {getButtonIcon()}
-            {getButtonText()}
-          </Button>
+          {canAnalyze ? (
+            <Button
+              variant={getButtonVariant()}
+              size="sm"
+              onClick={handleCheckClick}
+              disabled={isButtonDisabled}
+              className="flex items-center gap-2"
+            >
+              {getButtonIcon()}
+              {getButtonText()}
+            </Button>
+          ) : (
+            <UpgradePrompt reason={restriction.upgradeReason} compact />
+          )}
         </div>
         
         <LinkStatusDisplay link={link} />

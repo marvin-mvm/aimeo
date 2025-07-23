@@ -93,6 +93,7 @@ export interface ProfileData {
   services?: Service[];
   offers?: Offer[];
   asks?: Ask[];
+  faq?: string;
   aiSummary: string;
   lastAIGeneratedAt?: string;
 }

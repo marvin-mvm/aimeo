@@ -10,6 +10,8 @@ import { useToast } from "@/hooks/use-toast";
 import { ProjectManagementHeader } from "./project/ProjectManagementHeader";
 import { ProjectCard } from "./project/ProjectCard";
 import { AddProjectButton } from "./project/AddProjectButton";
+import { useTierRestrictions } from "@/hooks/useTierRestrictions";
+import { UpgradePrompt } from "@/components/ui/upgrade-prompt";
 
 interface ProjectManagementProps {
   profile: ProfileData;
@@ -45,6 +47,7 @@ export const ProjectManagement = ({
   const originalProjectsRef = useRef<any[]>([]);
   const { saveProjectsToDatabase } = useProjectsDatabase();
   const { toast } = useToast();
+  const { getProjectsRestriction } = useTierRestrictions(profile);
 
   // Initialize the original projects reference
   useEffect(() => {
@@ -55,7 +58,8 @@ export const ProjectManagement = ({
 
   // Auto-trigger add project when entering from "+Add Project" button
   useEffect(() => {
-    if (autoAddProject && !pendingProject && projects.length < 5) {
+    const restriction = getProjectsRestriction();
+    if (autoAddProject && !pendingProject && restriction.isAllowed) {
       console.log('Auto-triggering new project creation');
       const newProject: Project = {
         id: crypto.randomUUID(),
@@ -115,7 +119,8 @@ export const ProjectManagement = ({
   };
 
   const addProject = () => {
-    if (projects.length >= 5) return; // Limit to 5 projects
+    const restriction = getProjectsRestriction();
+    if (!restriction.isAllowed) return;
     
     const newProject: Project = {
       id: crypto.randomUUID(),
@@ -297,18 +302,14 @@ export const ProjectManagement = ({
           </div>
         )}
 
-        {(projects.length + (pendingProject ? 1 : 0)) < 5 && !pendingProject && (
-          <AddProjectButton
-            projectCount={projects.length}
-            onAdd={addProject}
-          />
-        )}
-
-        {(projects.length + (pendingProject ? 1 : 0)) >= 5 && (
-          <p className="text-sm text-gray-500 text-center">
-            Maximum of 5 projects allowed
-          </p>
-        )}
+        {(() => {
+          const restriction = getProjectsRestriction();
+          if (!restriction.isAllowed && !pendingProject) {
+            return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+          }
+          
+          return null; // Free users can't add projects
+        })()}
       </CardContent>
     </Card>
   );

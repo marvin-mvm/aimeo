@@ -10,6 +10,8 @@ import { useState, useEffect, useRef } from "react";
 import { useAsksDatabase } from "@/hooks/useAsksDatabase";
 import { useToast } from "@/hooks/use-toast";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
+import { useTierRestrictions } from "@/hooks/useTierRestrictions";
+import { UpgradePrompt } from "@/components/ui/upgrade-prompt";
 
 interface AskManagementProps {
   profile: ProfileData;
@@ -46,6 +48,7 @@ export const AskManagement = ({
   const originalAsksRef = useRef<any[]>([]);
   const { saveAsksToDatabase } = useAsksDatabase();
   const { toast } = useToast();
+  const { getAsksRestriction } = useTierRestrictions(profile);
 
   // Initialize and detect changes
   useEffect(() => {
@@ -63,7 +66,8 @@ export const AskManagement = ({
 
   // Auto-trigger add ask when entering from "+Add Ask" button
   useEffect(() => {
-    if (autoAddAsk && !pendingAsk && asks.length < 3) {
+    const restriction = getAsksRestriction();
+    if (autoAddAsk && !pendingAsk && restriction.isAllowed) {
       console.log('Auto-triggering new ask creation');
       const newAsk: Ask = {
         id: crypto.randomUUID(),
@@ -110,7 +114,8 @@ export const AskManagement = ({
   };
 
   const addAsk = () => {
-    if (asks.length >= 3) return; // Limit to 3 asks
+    const restriction = getAsksRestriction();
+    if (!restriction.isAllowed) return;
     
     const newAsk: Ask = {
       id: crypto.randomUUID(),
@@ -391,22 +396,14 @@ export const AskManagement = ({
           </div>
         )}
 
-        {(asks.length + (pendingAsk ? 1 : 0)) < 3 && !pendingAsk && !autoAddAsk && (
-          <Button
-            variant="outline"
-            onClick={addAsk}
-            className="w-full"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Add Ask
-          </Button>
-        )}
-
-        {(asks.length + (pendingAsk ? 1 : 0)) >= 3 && (
-          <p className="text-sm text-gray-500 text-center">
-            Maximum of 3 asks allowed
-          </p>
-        )}
+        {(() => {
+          const restriction = getAsksRestriction();
+          if (!restriction.isAllowed && !pendingAsk && !autoAddAsk) {
+            return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+          }
+          
+          return null; // Free users can't add asks
+        })()}
       </CardContent>
       
       <DeleteConfirmDialog

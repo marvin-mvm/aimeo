@@ -55,6 +55,33 @@ export type Database = {
           },
         ]
       }
+      credit_transactions: {
+        Row: {
+          action_metadata: Json | null
+          action_type: string
+          created_at: string
+          credits_used: number
+          id: string
+          user_id: string
+        }
+        Insert: {
+          action_metadata?: Json | null
+          action_type: string
+          created_at?: string
+          credits_used: number
+          id?: string
+          user_id: string
+        }
+        Update: {
+          action_metadata?: Json | null
+          action_type?: string
+          created_at?: string
+          credits_used?: number
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       links: {
         Row: {
           content_analysis: Json | null
@@ -250,6 +277,7 @@ export type Database = {
           bio: string | null
           country: string | null
           created_at: string
+          faq: string | null
           id: string
           name: string
           nickname: string | null
@@ -265,6 +293,7 @@ export type Database = {
           bio?: string | null
           country?: string | null
           created_at?: string
+          faq?: string | null
           id?: string
           name: string
           nickname?: string | null
@@ -280,6 +309,7 @@ export type Database = {
           bio?: string | null
           country?: string | null
           created_at?: string
+          faq?: string | null
           id?: string
           name?: string
           nickname?: string | null
@@ -426,6 +456,69 @@ export type Database = {
           },
         ]
       }
+      user_credits: {
+        Row: {
+          additional_credits_remaining: number
+          additional_credits_reset_date: string | null
+          additional_credits_total: number
+          base_credits_remaining: number
+          base_credits_reset_date: string
+          base_credits_total: number
+          created_at: string
+          credits_remaining: number
+          credits_reset_date: string
+          id: string
+          last_payment_date: string | null
+          paypal_subscription_id: string | null
+          subscription_start_date: string | null
+          subscription_status: string | null
+          tier: string
+          total_credits: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          additional_credits_remaining?: number
+          additional_credits_reset_date?: string | null
+          additional_credits_total?: number
+          base_credits_remaining?: number
+          base_credits_reset_date?: string
+          base_credits_total?: number
+          created_at?: string
+          credits_remaining?: number
+          credits_reset_date?: string
+          id?: string
+          last_payment_date?: string | null
+          paypal_subscription_id?: string | null
+          subscription_start_date?: string | null
+          subscription_status?: string | null
+          tier?: string
+          total_credits?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          additional_credits_remaining?: number
+          additional_credits_reset_date?: string | null
+          additional_credits_total?: number
+          base_credits_remaining?: number
+          base_credits_reset_date?: string
+          base_credits_total?: number
+          created_at?: string
+          credits_remaining?: number
+          credits_reset_date?: string
+          id?: string
+          last_payment_date?: string | null
+          paypal_subscription_id?: string | null
+          subscription_start_date?: string | null
+          subscription_status?: string | null
+          tier?: string
+          total_credits?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       work_platform_links: {
         Row: {
           created_at: string
@@ -461,9 +554,30 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      consume_credits: {
+        Args: {
+          p_user_id: string
+          p_credits_to_consume: number
+          p_action_type: string
+          p_action_metadata?: Json
+        }
+        Returns: boolean
+      }
       generate_profile_slug: {
         Args: { p_name: string; p_id: string }
         Returns: string
+      }
+      reset_monthly_credits: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      update_subscription_status: {
+        Args: { p_user_id: string; p_status: string; p_payment_date?: string }
+        Returns: boolean
+      }
+      upgrade_to_starter_tier: {
+        Args: { p_user_id: string; p_paypal_subscription_id: string }
+        Returns: boolean
       }
     }
     Enums: {

@@ -2,13 +2,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Save, Plus } from "lucide-react";
+import { Save } from "lucide-react";
 import { ProfileData } from "@/types/profile";
-import { Link } from "@/types/link";
 import { useState, useEffect, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { LinkManagementModal } from "./LinkManagementModal";
+import { LinkManagement } from "./LinkManagement";
 
 interface AISummaryProps {
   profile: ProfileData;
@@ -33,15 +32,10 @@ export const AISummary = ({
 }: AISummaryProps) => {
   const [hasChanges, setHasChanges] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [showLinkModal, setShowLinkModal] = useState(false);
+  
   const originalProfileRef = useRef<any>(null);
   const { toast } = useToast();
   
-  // Get links from profile
-  const links = (profile as any).links || [];
-  
-  // Link analysis state
-  const [analyzingLinks, setAnalyzingLinks] = useState<Set<string>>(new Set());
 
   // Initialize the original profile reference
   useEffect(() => {
@@ -71,14 +65,9 @@ export const AISummary = ({
 
     const hasChanged = JSON.stringify(currentData) !== JSON.stringify(originalProfileRef.current);
     
-    // Also consider newly analyzed links as changes
-    const hasNewAnalyzedLinks = links.some((link: any) => 
-      link.scraping_status === 'completed' && link.scraped_at
-    );
-    
-    setHasChanges(hasChanged || hasNewAnalyzedLinks);
-    onHasChanges?.(hasChanged || hasNewAnalyzedLinks);
-  }, [profile.name, profile.surname, profile.age, profile.country, links, onHasChanges]);
+    setHasChanges(hasChanged);
+    onHasChanges?.(hasChanged);
+  }, [profile.name, profile.surname, profile.age, profile.country, onHasChanges]);
 
   const handleSave = async () => {
     if (!isProfileSaved || !profileId) {
@@ -135,132 +124,6 @@ export const AISummary = ({
     }
   };
 
-  const addLink = () => {
-    if (links.length >= 3) return;
-    
-    const newLink: Link = {
-      id: crypto.randomUUID(),
-      url: '',
-      title: '',
-      description: 'Personal portfolio website',
-      scraped_content: '',
-      content_analysis: null,
-      content_summary: '',
-      scraped_at: '',
-      scraping_status: 'pending',
-      error_message: ''
-    };
-    
-    const updatedLinks = [...links, newLink];
-    onUpdate({ links: updatedLinks });
-  };
-
-  const removeLink = (linkId: string) => {
-    const updatedLinks = links.filter((link: Link) => link.id !== linkId);
-    onUpdate({ links: updatedLinks });
-  };
-
-  const updateLink = (linkId: string, field: keyof Link, value: string) => {
-    const updatedLinks = links.map((link: Link) => 
-      link.id === linkId ? { ...link, [field]: value } : link
-    );
-    onUpdate({ links: updatedLinks });
-  };
-
-  const handleOpenLinkModal = () => {
-    setShowLinkModal(true);
-  };
-
-  const isAnalyzing = (linkId: string) => analyzingLinks.has(linkId);
-
-  const analyzeLink = async (linkId: string) => {
-    const link = links.find((l: Link) => l.id === linkId);
-    if (!link) return;
-
-    if (analyzingLinks.has(linkId)) return;
-
-    setAnalyzingLinks(prev => new Set(prev).add(linkId));
-
-    try {
-      // Update link status to processing
-      updateLink(linkId, 'scraping_status', 'processing');
-
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) throw new Error('Not authenticated');
-
-      const { data: profileData } = await supabase
-        .from('profiles')
-        .select('id')
-        .eq('user_id', session.user.id)
-        .single();
-
-      if (!profileData) throw new Error('Profile not found');
-
-      const { data, error } = await supabase.functions.invoke('analyze-content', {
-        body: {
-          profileId: profileData.id,
-          links: [{
-            id: linkId,
-            url: link.url,
-            title: link.title,
-            description: link.description
-          }]
-        }
-      });
-
-      if (error) throw error;
-
-      // Fetch updated link data
-      const { data: updatedLinkData, error: linkError } = await supabase
-        .from('links')
-        .select('*')
-        .eq('id', linkId)
-        .single();
-
-      if (linkError) throw linkError;
-
-      const updatedLink: Link = {
-        id: updatedLinkData.id,
-        url: updatedLinkData.url,
-        title: updatedLinkData.title || '',
-        description: updatedLinkData.description || '',
-        scraped_content: updatedLinkData.scraped_content || '',
-        content_analysis: updatedLinkData.content_analysis,
-        content_summary: updatedLinkData.content_summary,
-        scraped_at: updatedLinkData.scraped_at || '',
-        scraping_status: (updatedLinkData.scraping_status as 'pending' | 'processing' | 'completed' | 'failed') || 'pending',
-        error_message: updatedLinkData.error_message
-      };
-
-      // Update the link in the links array
-      const updatedLinks = links.map((l: Link) => 
-        l.id === linkId ? updatedLink : l
-      );
-      onUpdate({ links: updatedLinks });
-
-      toast({
-        title: "Link Analyzed",
-        description: "Successfully analyzed the content from your link!",
-      });
-
-    } catch (error: any) {
-      console.error('Error analyzing link:', error);
-      updateLink(linkId, 'scraping_status', 'failed');
-      updateLink(linkId, 'error_message', error.message || 'Failed to analyze link');
-
-      toast({
-        title: "Error",
-        description: "Failed to analyze the link. Please try again.",
-        variant: "destructive"
-      });
-    } finally {
-      setAnalyzingLinks(prev => {
-        const newSet = new Set(prev);
-        newSet.delete(linkId);
-        return newSet;
-      });
-    }
-  };
 
   return (
     <>
@@ -318,29 +181,14 @@ export const AISummary = ({
             </div>
           </div>
 
-          {/* Verify Link Section */}
-          <div className="space-y-4 pt-4 border-t">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="font-medium text-base">Verify Link</h3>
-                  <span className="text-sm text-muted-foreground">
-                    {links.length}/3 links
-                  </span>
-                </div>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  Your Shopify, WooCommerce, Bio Site, Company Profile Site, or any website with your domain. Not applicable for links from platform like Amazon, Shopee, Upwork, etc.
-                </p>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleOpenLinkModal}
-                className="ml-2"
-              >
-                <Plus className="w-4 h-4" />
-              </Button>
-            </div>
+          {/* Professional Links Section */}
+          <div className="pt-4 border-t">
+            <LinkManagement 
+              profile={profile}
+              onUpdate={onUpdate}
+              isProfileSaved={isProfileSaved}
+              profileId={profileId}
+            />
           </div>
           
           {/* Show regenerate prompt if there are changes and AI summary exists */}
@@ -388,16 +236,6 @@ export const AISummary = ({
         </CardContent>
       </Card>
 
-      <LinkManagementModal
-        open={showLinkModal}
-        onOpenChange={setShowLinkModal}
-        links={links}
-        onAddLink={addLink}
-        onUpdateLink={updateLink}
-        onRemoveLink={removeLink}
-        onAnalyzeLink={analyzeLink}
-        isAnalyzing={isAnalyzing}
-      />
     </>
   );
 };

@@ -3,16 +3,20 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Package, Plus, Edit, ExternalLink } from "lucide-react";
-import { Product } from "@/types/profile";
+import { Product, ProfileData } from "@/types/profile";
+import { useTierRestrictions } from "@/hooks/useTierRestrictions";
+import { UpgradePrompt } from "@/components/ui/upgrade-prompt";
 
 interface ProfileProductsDisplayProps {
   products: Product[];
   onEdit: (productId: string) => void;
   onAddProduct: () => void;
+  profile?: ProfileData;
 }
 
-export const ProfileProductsDisplay = ({ products, onEdit, onAddProduct }: ProfileProductsDisplayProps) => {
+export const ProfileProductsDisplay = ({ products, onEdit, onAddProduct, profile }: ProfileProductsDisplayProps) => {
   const activeProducts = products?.filter(product => product.is_active !== false) || [];
+  const { getProductsRestriction } = useTierRestrictions(profile);
   
   const formatPrice = (price?: number, currency?: string) => {
     if (!price) return null;
@@ -85,17 +89,24 @@ export const ProfileProductsDisplay = ({ products, onEdit, onAddProduct }: Profi
             ))}
             
             {/* Add Product button below products */}
-            {activeProducts.length < 5 && (
-              <Button 
-                onClick={onAddProduct} 
-                variant="outline" 
-                size="sm"
-                className="w-full mt-4"
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Add Product
-              </Button>
-            )}
+            {(() => {
+              const restriction = getProductsRestriction();
+              if (!restriction.isAllowed) {
+                return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+              }
+              
+              return (
+                <Button 
+                  onClick={onAddProduct} 
+                  variant="outline" 
+                  size="sm"
+                  className="w-full mt-4"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Product ({restriction.remainingCount} remaining)
+                </Button>
+              );
+            })()}
           </div>
         ) : (
           <div className="text-center py-6">
@@ -103,10 +114,19 @@ export const ProfileProductsDisplay = ({ products, onEdit, onAddProduct }: Profi
             <p className="text-gray-500 text-sm mb-3">
               No products or services yet
             </p>
-            <Button onClick={onAddProduct} variant="outline" size="sm">
-              <Plus className="w-4 h-4 mr-2" />
-              Add Your First Product
-            </Button>
+            {(() => {
+              const restriction = getProductsRestriction();
+              if (!restriction.isAllowed) {
+                return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+              }
+              
+              return (
+                <Button onClick={onAddProduct} variant="outline" size="sm">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Your First Product
+                </Button>
+              );
+            })()}
           </div>
         )}
       </CardContent>

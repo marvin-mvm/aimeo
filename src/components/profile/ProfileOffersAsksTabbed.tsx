@@ -6,6 +6,8 @@ import { Handshake, MessageCircleQuestion, Plus, Edit } from "lucide-react";
 import { ProfileData } from "@/types/profile";
 import { Offer } from "@/types/offer";
 import { Ask } from "@/types/ask";
+import { useTierRestrictions } from "@/hooks/useTierRestrictions";
+import { UpgradePrompt } from "@/components/ui/upgrade-prompt";
 
 interface ProfileOffersAsksTabbedProps {
   profile: ProfileData;
@@ -22,6 +24,7 @@ export const ProfileOffersAsksTabbed = ({ profile, onEditOffers, onEditAsks, onE
   const asks = (profile as any).asks || [];
   const activeOffers = offers.filter((offer: Offer) => offer.is_active !== false && offer.text.trim());
   const activeAsks = asks.filter((ask: Ask) => ask.is_active !== false && ask.text.trim());
+  const { getOffersRestriction, getAsksRestriction } = useTierRestrictions(profile);
 
   const renderOffersList = () => (
     <div className="space-y-4">
@@ -77,10 +80,19 @@ export const ProfileOffersAsksTabbed = ({ profile, onEditOffers, onEditAsks, onE
       )}
       
       <div className="pt-4">
-        <Button onClick={onEditOffers} variant="outline" size="sm" className="w-full">
-          <Plus className="w-4 h-4 mr-2" />
-          Add Offer
-        </Button>
+        {(() => {
+          const restriction = getOffersRestriction();
+          if (!restriction.isAllowed) {
+            return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+          }
+          
+          return (
+            <Button onClick={onEditOffers} variant="outline" size="sm" className="w-full">
+              <Plus className="w-4 h-4 mr-2" />
+              Add Offer
+            </Button>
+          );
+        })()}
       </div>
     </div>
   );
@@ -139,10 +151,19 @@ export const ProfileOffersAsksTabbed = ({ profile, onEditOffers, onEditAsks, onE
       )}
       
       <div className="pt-4">
-        <Button onClick={onEditAsks} variant="outline" size="sm" className="w-full">
-          <Plus className="w-4 h-4 mr-2" />
-          Add Ask
-        </Button>
+        {(() => {
+          const restriction = getAsksRestriction();
+          if (!restriction.isAllowed) {
+            return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+          }
+          
+          return (
+            <Button onClick={onEditAsks} variant="outline" size="sm" className="w-full">
+              <Plus className="w-4 h-4 mr-2" />
+              Add Ask
+            </Button>
+          );
+        })()}
       </div>
     </div>
   );

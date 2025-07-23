@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Edit2, Save, X } from "lucide-react";
 import { ProfileData } from "@/types/profile";
+import { useTierRestrictions } from "@/hooks/useTierRestrictions";
+import { UpgradePrompt } from "@/components/ui/upgrade-prompt";
 
 interface ProfileFAQCardProps {
   profile: ProfileData;
@@ -15,11 +17,15 @@ interface ProfileFAQCardProps {
 export const ProfileFAQCard = ({ profile, onUpdate, isProfileSaved }: ProfileFAQCardProps) => {
   const [isEditing, setIsEditing] = useState(false);
   const [faqText, setFaqText] = useState((profile as any).faq || '');
+  const { getFAQRestriction } = useTierRestrictions(profile);
   
   const characterLimit = 1500;
   const remainingChars = characterLimit - faqText.length;
 
   const handleSave = () => {
+    const restriction = getFAQRestriction();
+    if (!restriction.isAllowed) return;
+    
     onUpdate({ faq: faqText } as any);
     setIsEditing(false);
   };
@@ -35,6 +41,12 @@ export const ProfileFAQCard = ({ profile, onUpdate, isProfileSaved }: ProfileFAQ
     }
   };
 
+  const handleEditClick = () => {
+    const restriction = getFAQRestriction();
+    if (!restriction.isAllowed) return;
+    setIsEditing(true);
+  };
+
   return (
     <Card className="w-full h-[600px] overflow-hidden bg-white border border-slate-200 shadow-lg">
       <CardHeader className="bg-gradient-to-r from-slate-50 to-blue-50 border-b border-slate-200">
@@ -48,14 +60,23 @@ export const ProfileFAQCard = ({ profile, onUpdate, isProfileSaved }: ProfileFAQ
             </div>
           </div>
           {!isEditing ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setIsEditing(true)}
-              className="text-slate-600 hover:text-slate-800"
-            >
-              <Edit2 className="h-4 w-4" />
-            </Button>
+            (() => {
+              const restriction = getFAQRestriction();
+              if (!restriction.isAllowed) {
+                return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+              }
+              
+              return (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleEditClick}
+                  className="text-slate-600 hover:text-slate-800"
+                >
+                  <Edit2 className="h-4 w-4" />
+                </Button>
+              );
+            })()
           ) : (
             <div className="flex gap-2">
               <Button

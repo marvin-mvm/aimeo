@@ -8,6 +8,8 @@ import { MobileNavigation } from './MobileNavigation';
 import { ResponsiveContainer } from './ResponsiveContainer';
 import { TabType } from '@/components/TabNavigation';
 import { useResponsive } from '@/hooks/useResponsive';
+import { CreditDisplay } from '@/components/ui/credit-display';
+import { useCredits } from '@/hooks/useCredits';
 
 interface ResponsiveHeaderProps {
   user: User | null;
@@ -29,6 +31,7 @@ export const ResponsiveHeader = ({
 }: ResponsiveHeaderProps) => {
   const navigate = useNavigate();
   const { isMobile } = useResponsive();
+  const { credits, loading } = useCredits();
 
   const handleLogoClick = () => {
     navigate('/');
@@ -94,6 +97,15 @@ export const ResponsiveHeader = ({
             )}
 
             {/* User Section */}
+            {user && (
+              <CreditDisplay 
+                credits={credits} 
+                loading={loading} 
+                variant="compact"
+                showTooltip={!isMobile}
+              />
+            )}
+            
             {user ? (
               <UserDropdown
                 user={user}

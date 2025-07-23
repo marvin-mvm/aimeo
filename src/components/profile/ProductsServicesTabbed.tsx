@@ -7,6 +7,8 @@ import { Package, Briefcase, Plus, Edit, ExternalLink } from "lucide-react";
 import { ProfileData } from "@/types/profile";
 import { Product } from "@/types/product";
 import { Service } from "@/types/service";
+import { useTierRestrictions } from "@/hooks/useTierRestrictions";
+import { UpgradePrompt } from "@/components/ui/upgrade-prompt";
 
 interface ProductsServicesTabbedProps {
   profile: ProfileData;
@@ -23,6 +25,7 @@ export const ProductsServicesTabbed = ({ profile, onEditProducts, onEditServices
   const services = (profile as any).services || [];
   const activeProducts = products.filter((product: Product) => product.is_active !== false && product.title.trim());
   const activeServices = services.filter((service: Service) => service.is_active !== false && service.title.trim());
+  const { getProductsRestriction, getServicesRestriction } = useTierRestrictions(profile);
   
   const formatPrice = (price?: number, currency?: string) => {
     if (!price) return null;
@@ -102,10 +105,19 @@ export const ProductsServicesTabbed = ({ profile, onEditProducts, onEditServices
       )}
       
       <div className="pt-4">
-        <Button onClick={onEditProducts} variant="outline" size="sm" className="w-full">
-          <Plus className="w-4 h-4 mr-2" />
-          Add Product
-        </Button>
+        {(() => {
+          const restriction = getProductsRestriction();
+          if (!restriction.isAllowed) {
+            return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+          }
+          
+          return (
+            <Button onClick={onEditProducts} variant="outline" size="sm" className="w-full">
+              <Plus className="w-4 h-4 mr-2" />
+              Add Product ({restriction.remainingCount} remaining)
+            </Button>
+          );
+        })()}
       </div>
     </div>
   );
@@ -182,10 +194,19 @@ export const ProductsServicesTabbed = ({ profile, onEditProducts, onEditServices
       )}
       
       <div className="pt-4">
-        <Button onClick={onEditServices} variant="outline" size="sm" className="w-full">
-          <Plus className="w-4 h-4 mr-2" />
-          Add Service
-        </Button>
+        {(() => {
+          const restriction = getServicesRestriction();
+          if (!restriction.isAllowed) {
+            return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+          }
+          
+          return (
+            <Button onClick={onEditServices} variant="outline" size="sm" className="w-full">
+              <Plus className="w-4 h-4 mr-2" />
+              Add Service ({restriction.remainingCount} remaining)
+            </Button>
+          );
+        })()}
       </div>
     </div>
   );

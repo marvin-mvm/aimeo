@@ -40,7 +40,19 @@ const MyProfile = () => {
   const profileId = (profile as any).id;
 
   // Auto-create source link from AI-ME flow
-  useAutoLinkCreation({ profileId, isProfileSaved });
+  const handleLinkCreated = useCallback((link: any) => {
+    // Add the link to the profile state so it shows up immediately
+    setProfile(prev => ({
+      ...prev,
+      links: [...(prev.links || []), link]
+    }));
+  }, [setProfile]);
+
+  useAutoLinkCreation({ 
+    profileId, 
+    isProfileSaved, 
+    onLinkCreated: handleLinkCreated 
+  });
 
   const mockStats = {
     totalProducts: (profile as any).products?.length || 0,

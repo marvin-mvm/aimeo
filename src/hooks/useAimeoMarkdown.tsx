@@ -2,19 +2,34 @@ import { useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { ProfileData } from "@/types/profile";
+import { useCredits } from "@/hooks/useCredits";
 
 export const useAimeoMarkdown = () => {
   const [generating, setGenerating] = useState(false);
   const [markdownContent, setMarkdownContent] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
+  const { consumeCredits, hasCredits } = useCredits();
 
   const generateMarkdown = async (profile: ProfileData) => {
+    if (generating) return;
+
+    // Basic validation
     if (!profile.name) {
       toast({
         title: "Missing Information",
-        description: "Please save your profile first before generating markdown.",
-        variant: "destructive"
+        description: "Please add your name before generating markdown.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Check if user has enough credits
+    if (!hasCredits(1)) {
+      toast({
+        title: "Insufficient Credits",
+        description: "You need 1 credit to generate an Aimeo Markdown. Credits reset monthly.",
+        variant: "destructive",
       });
       return;
     }
@@ -22,6 +37,17 @@ export const useAimeoMarkdown = () => {
     setGenerating(true);
 
     try {
+      // Consume credits first
+      const creditsConsumed = await consumeCredits({
+        action_type: 'ai_summary',
+        credits_to_consume: 1,
+        action_metadata: { profile_name: profile.name, type: 'markdown' }
+      });
+
+      if (!creditsConsumed) {
+        return; // Error already shown by useCredits hook
+      }
+
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
         throw new Error('Not authenticated');

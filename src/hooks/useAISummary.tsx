@@ -3,17 +3,32 @@ import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { ProfileData } from "@/types/profile";
+import { useCredits } from "@/hooks/useCredits";
 
 export const useAISummary = () => {
   const [generatingAI, setGeneratingAI] = useState(false);
   const { toast } = useToast();
+  const { consumeCredits, hasCredits, fetchCredits } = useCredits();
 
   const generateAISummary = async (profile: ProfileData, setProfile: (profile: ProfileData) => void) => {
+    if (generatingAI) return;
+
+    // Check if we have basic profile information
     if (!profile.name) {
       toast({
         title: "Missing Information",
-        description: "Please save your profile first before generating an AI summary.",
-        variant: "destructive"
+        description: "Please add your name before generating an AI summary.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Check if user has enough credits
+    if (!hasCredits(1)) {
+      toast({
+        title: "Insufficient Credits",
+        description: "You need 1 credit to generate an AI summary. Credits reset monthly.",
+        variant: "destructive",
       });
       return;
     }
@@ -21,6 +36,21 @@ export const useAISummary = () => {
     setGeneratingAI(true);
 
     try {
+      // Consume credits first
+      console.log('Attempting to consume credits for AI summary generation');
+      const creditsConsumed = await consumeCredits({
+        action_type: 'ai_summary',
+        credits_to_consume: 1,
+        action_metadata: { profile_name: profile.name }
+      });
+
+      if (!creditsConsumed) {
+        console.log('Failed to consume credits, stopping AI summary generation');
+        return; // Error already shown by useCredits hook
+      }
+
+      console.log('Credits consumed successfully, proceeding with AI summary generation');
+
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
         throw new Error('Not authenticated');
@@ -110,6 +140,9 @@ export const useAISummary = () => {
           aiSummary: summaryData.ai_summary,
           lastAIGeneratedAt: aiGeneratedTimestamp
         } as any);
+
+        // Refresh credits to show updated balance
+        await fetchCredits();
 
         toast({
           title: "Success!",

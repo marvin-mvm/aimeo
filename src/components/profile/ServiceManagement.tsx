@@ -11,6 +11,8 @@ import { useState, useEffect, useRef } from "react";
 import { useServicesDatabase } from "@/hooks/useServicesDatabase";
 import { useToast } from "@/hooks/use-toast";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
+import { useTierRestrictions } from "@/hooks/useTierRestrictions";
+import { UpgradePrompt } from "@/components/ui/upgrade-prompt";
 
 interface ServiceManagementProps {
   profile: ProfileData;
@@ -47,6 +49,7 @@ export const ServiceManagement = ({
   const originalServicesRef = useRef<any[]>([]);
   const { saveServicesToDatabase } = useServicesDatabase();
   const { toast } = useToast();
+  const { getServicesRestriction } = useTierRestrictions(profile);
 
   // Initialize the original services reference
   useEffect(() => {
@@ -57,24 +60,27 @@ export const ServiceManagement = ({
 
   // Auto-trigger add service when entering from "+Add Service" button
   useEffect(() => {
-    if (autoAddService && !pendingService && services.length < 5) {
-      console.log('Auto-triggering new service creation');
-      // Create new service inline to avoid dependency issues
-      const newService: Service = {
-        id: crypto.randomUUID(),
-        title: '',
-        description: '',
-        price: undefined,
-        currency: 'USD',
-        image_url: '',
-        external_link: '',
-        is_active: true
-      };
-      
-      setPendingService(newService);
-      setEditingMode?.(true);
+    if (autoAddService && !pendingService) {
+      const restriction = getServicesRestriction();
+      if (restriction.isAllowed) {
+        console.log('Auto-triggering new service creation');
+        // Create new service inline to avoid dependency issues
+        const newService: Service = {
+          id: crypto.randomUUID(),
+          title: '',
+          description: '',
+          price: undefined,
+          currency: 'USD',
+          image_url: '',
+          external_link: '',
+          is_active: true
+        };
+        
+        setPendingService(newService);
+        setEditingMode?.(true);
+      }
     }
-  }, [autoAddService, pendingService, services.length, setEditingMode]);
+  }, [autoAddService, pendingService, setEditingMode, getServicesRestriction]);
 
   // Detect changes
   useEffect(() => {
@@ -122,7 +128,8 @@ export const ServiceManagement = ({
   };
 
   const addService = () => {
-    if (services.length >= 5) return; // Limit to 5 services
+    const restriction = getServicesRestriction();
+    if (!restriction.isAllowed) return;
     
     const newService: Service = {
       id: crypto.randomUUID(),
@@ -464,22 +471,27 @@ export const ServiceManagement = ({
           </div>
         )}
 
-        {(services.length + (pendingService ? 1 : 0)) < 5 && !pendingService && !autoAddService && (
-          <Button
-            variant="outline"
-            onClick={addService}
-            className="w-full"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Add Service
-          </Button>
-        )}
-
-        {(services.length + (pendingService ? 1 : 0)) >= 5 && (
-          <p className="text-sm text-gray-500 text-center">
-            Maximum of 5 services allowed
-          </p>
-        )}
+        {(() => {
+          const restriction = getServicesRestriction();
+          if (!restriction.isAllowed && !pendingService && !autoAddService) {
+            return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+          }
+          
+          if (!pendingService && !autoAddService && restriction.isAllowed) {
+            return (
+              <Button
+                variant="outline"
+                onClick={addService}
+                className="w-full"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Add Service ({restriction.remainingCount} remaining)
+              </Button>
+            );
+          }
+          
+          return null;
+        })()}
       </div>
     );
   }
@@ -764,22 +776,27 @@ export const ServiceManagement = ({
           </div>
         )}
 
-        {(services.length + (pendingService ? 1 : 0)) < 5 && !pendingService && !autoAddService && (
-          <Button
-            variant="outline"
-            onClick={addService}
-            className="w-full"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Add Service
-          </Button>
-        )}
-
-        {(services.length + (pendingService ? 1 : 0)) >= 5 && (
-          <p className="text-sm text-gray-500 text-center">
-            Maximum of 5 services allowed
-          </p>
-        )}
+        {(() => {
+          const restriction = getServicesRestriction();
+          if (!restriction.isAllowed && !pendingService && !autoAddService) {
+            return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+          }
+          
+          if (!pendingService && !autoAddService && restriction.isAllowed) {
+            return (
+              <Button
+                variant="outline"
+                onClick={addService}
+                className="w-full"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Add Service ({restriction.remainingCount} remaining)
+              </Button>
+            );
+          }
+          
+          return null;
+        })()}
       </CardContent>
       
       <DeleteConfirmDialog

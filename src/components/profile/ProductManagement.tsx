@@ -12,6 +12,8 @@ import { useState, useEffect, useRef } from "react";
 import { useProductsDatabase } from "@/hooks/useProductsDatabase";
 import { useToast } from "@/hooks/use-toast";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
+import { useTierRestrictions } from "@/hooks/useTierRestrictions";
+import { UpgradePrompt } from "@/components/ui/upgrade-prompt";
 
 interface ProductManagementProps {
   profile: ProfileData;
@@ -48,6 +50,7 @@ export const ProductManagement = ({
   const originalProductsRef = useRef<any[]>([]);
   const { saveProductsToDatabase } = useProductsDatabase();
   const { toast } = useToast();
+  const { getProductsRestriction } = useTierRestrictions(profile);
 
   // Initialize the original products reference
   useEffect(() => {
@@ -58,24 +61,27 @@ export const ProductManagement = ({
 
   // Auto-trigger add product when entering from "+Add Product" button
   useEffect(() => {
-    if (autoAddProduct && !pendingProduct && products.length < 5) {
-      console.log('Auto-triggering new product creation');
-      // Create new product inline to avoid dependency issues
-      const newProduct: Product = {
-        id: crypto.randomUUID(),
-        title: '',
-        description: '',
-        price: undefined,
-        currency: 'USD',
-        image_url: '',
-        external_link: '',
-        is_active: true
-      };
-      
-      setPendingProduct(newProduct);
-      setEditingMode?.(true);
+    if (autoAddProduct && !pendingProduct) {
+      const restriction = getProductsRestriction();
+      if (restriction.isAllowed) {
+        console.log('Auto-triggering new product creation');
+        // Create new product inline to avoid dependency issues
+        const newProduct: Product = {
+          id: crypto.randomUUID(),
+          title: '',
+          description: '',
+          price: undefined,
+          currency: 'USD',
+          image_url: '',
+          external_link: '',
+          is_active: true
+        };
+        
+        setPendingProduct(newProduct);
+        setEditingMode?.(true);
+      }
     }
-  }, [autoAddProduct, pendingProduct, products.length, setEditingMode]);
+  }, [autoAddProduct, pendingProduct, setEditingMode, getProductsRestriction]);
 
   // Detect changes
   useEffect(() => {
@@ -123,7 +129,8 @@ export const ProductManagement = ({
   };
 
   const addProduct = () => {
-    if (products.length >= 5) return; // Limit to 5 products
+    const restriction = getProductsRestriction();
+    if (!restriction.isAllowed) return;
     
     const newProduct: Product = {
       id: crypto.randomUUID(),
@@ -465,22 +472,27 @@ export const ProductManagement = ({
           </div>
         )}
 
-        {(products.length + (pendingProduct ? 1 : 0)) < 5 && !pendingProduct && (
-          <Button
-            variant="outline"
-            onClick={addProduct}
-            className="w-full"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Add Product
-          </Button>
-        )}
-
-        {(products.length + (pendingProduct ? 1 : 0)) >= 5 && (
-          <p className="text-sm text-gray-500 text-center">
-            Maximum of 5 products allowed
-          </p>
-        )}
+        {(() => {
+          const restriction = getProductsRestriction();
+          if (!restriction.isAllowed && !pendingProduct) {
+            return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+          }
+          
+          if (!pendingProduct && restriction.isAllowed) {
+            return (
+              <Button
+                variant="outline"
+                onClick={addProduct}
+                className="w-full"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Add Product ({restriction.remainingCount} remaining)
+              </Button>
+            );
+          }
+          
+          return null;
+        })()}
       </div>
     );
   }
@@ -756,22 +768,27 @@ export const ProductManagement = ({
           </div>
         )}
 
-        {(products.length + (pendingProduct ? 1 : 0)) < 5 && !pendingProduct && (
-          <Button
-            variant="outline"
-            onClick={addProduct}
-            className="w-full"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Add Product
-          </Button>
-        )}
-
-        {(products.length + (pendingProduct ? 1 : 0)) >= 5 && (
-          <p className="text-sm text-gray-500 text-center">
-            Maximum of 5 products allowed
-          </p>
-        )}
+        {(() => {
+          const restriction = getProductsRestriction();
+          if (!restriction.isAllowed && !pendingProduct) {
+            return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+          }
+          
+          if (!pendingProduct && restriction.isAllowed) {
+            return (
+              <Button
+                variant="outline"
+                onClick={addProduct}
+                className="w-full"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Add Product ({restriction.remainingCount} remaining)
+              </Button>
+            );
+          }
+          
+          return null;
+        })()}
       </CardContent>
       
       <DeleteConfirmDialog

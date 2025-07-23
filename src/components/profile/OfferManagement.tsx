@@ -10,6 +10,8 @@ import { useState, useEffect, useRef } from "react";
 import { useOffersDatabase } from "@/hooks/useOffersDatabase";
 import { useToast } from "@/hooks/use-toast";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
+import { useTierRestrictions } from "@/hooks/useTierRestrictions";
+import { UpgradePrompt } from "@/components/ui/upgrade-prompt";
 
 interface OfferManagementProps {
   profile: ProfileData;
@@ -46,6 +48,7 @@ export const OfferManagement = ({
   const originalOffersRef = useRef<any[]>([]);
   const { saveOffersToDatabase } = useOffersDatabase();
   const { toast } = useToast();
+  const { getOffersRestriction } = useTierRestrictions(profile);
 
   // Initialize the original offers reference
   useEffect(() => {
@@ -56,7 +59,8 @@ export const OfferManagement = ({
 
   // Auto-trigger add offer when entering from "+Add Offer" button
   useEffect(() => {
-    if (autoAddOffer && !pendingOffer && offers.length < 3) {
+    const restriction = getOffersRestriction();
+    if (autoAddOffer && !pendingOffer && restriction.isAllowed) {
       console.log('Auto-triggering new offer creation');
       const newOffer: Offer = {
         id: crypto.randomUUID(),
@@ -117,7 +121,8 @@ export const OfferManagement = ({
   };
 
   const addOffer = () => {
-    if (offers.length >= 3) return; // Limit to 3 offers
+    const restriction = getOffersRestriction();
+    if (!restriction.isAllowed) return;
     
     const newOffer: Offer = {
       id: crypto.randomUUID(),
@@ -398,22 +403,14 @@ export const OfferManagement = ({
           </div>
         )}
 
-        {(offers.length + (pendingOffer ? 1 : 0)) < 3 && !pendingOffer && !autoAddOffer && (
-          <Button
-            variant="outline"
-            onClick={addOffer}
-            className="w-full"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Add Offer
-          </Button>
-        )}
-
-        {(offers.length + (pendingOffer ? 1 : 0)) >= 3 && (
-          <p className="text-sm text-gray-500 text-center">
-            Maximum of 3 offers allowed
-          </p>
-        )}
+        {(() => {
+          const restriction = getOffersRestriction();
+          if (!restriction.isAllowed && !pendingOffer && !autoAddOffer) {
+            return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+          }
+          
+          return null; // Free users can't add offers
+        })()}
       </CardContent>
       
       <DeleteConfirmDialog

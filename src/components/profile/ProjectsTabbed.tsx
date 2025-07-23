@@ -4,6 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { FolderOpen, Plus, Edit, ExternalLink } from "lucide-react";
 import { ProfileData } from "@/types/profile";
 import { Project } from "@/types/profile";
+import { useTierRestrictions } from "@/hooks/useTierRestrictions";
+import { UpgradePrompt } from "@/components/ui/upgrade-prompt";
 
 interface ProjectsTabbedProps {
   profile: ProfileData;
@@ -14,6 +16,7 @@ interface ProjectsTabbedProps {
 export const ProjectsTabbed = ({ profile, onEditProjects, onEditProject }: ProjectsTabbedProps) => {
   const projects = (profile as any).projects || [];
   const activeProjects = projects.filter((project: Project) => project.title.trim());
+  const { getProjectsRestriction } = useTierRestrictions(profile);
 
   const renderProjectsList = () => (
     <div className="space-y-4">
@@ -76,10 +79,19 @@ export const ProjectsTabbed = ({ profile, onEditProjects, onEditProject }: Proje
       )}
       
       <div className="pt-4">
-        <Button onClick={onEditProjects} variant="outline" size="sm" className="w-full">
-          <Plus className="w-4 h-4 mr-2" />
-          Add Project
-        </Button>
+        {(() => {
+          const restriction = getProjectsRestriction();
+          if (!restriction.isAllowed) {
+            return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+          }
+          
+          return (
+            <Button onClick={onEditProjects} variant="outline" size="sm" className="w-full">
+              <Plus className="w-4 h-4 mr-2" />
+              Add Project
+            </Button>
+          );
+        })()}
       </div>
     </div>
   );
