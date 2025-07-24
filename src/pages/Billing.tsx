@@ -1,11 +1,29 @@
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, CreditCard, Download, Star } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useCredits } from "@/hooks/useCredits";
+import { SubscriptionManagement } from "@/components/ui/subscription-management";
+import { CreditDisplay } from "@/components/ui/credit-display";
+import { PayPalButton } from "@/components/ui/paypal-button";
+import { supabase } from "@/integrations/supabase/client";
 
 const Billing = () => {
   const navigate = useNavigate();
+  const { credits, loading } = useCredits();
+  
+  // Get current user
+  const [user, setUser] = useState(null);
+  
+  useEffect(() => {
+    const getCurrentUser = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      setUser(user);
+    };
+    getCurrentUser();
+  }, []);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background to-muted/20 p-6">
@@ -20,11 +38,14 @@ const Billing = () => {
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back to Dashboard
           </Button>
-          <div>
+          <div className="flex-1">
             <h1 className="text-3xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
               Billing & Subscription
             </h1>
             <p className="text-muted-foreground mt-1">Manage your subscription and billing information</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <CreditDisplay credits={credits} loading={loading} />
           </div>
         </div>
 
@@ -37,27 +58,49 @@ const Billing = () => {
                 Current Plan
               </span>
               <Badge className="bg-primary/10 text-primary">
-                Free Plan
+                {credits?.tier === 'starter' ? 'Starter Plan' : 'Free Plan'}
               </Badge>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <p className="text-sm font-medium">Free Tier</p>
+              <p className="text-sm font-medium">
+                {credits?.tier === 'starter' ? 'Starter Tier' : 'Free Tier'}
+              </p>
               <p className="text-sm text-muted-foreground">
-                Basic features with limited access
+                {credits?.tier === 'starter' 
+                  ? 'Advanced features with generous limits' 
+                  : 'Basic features with limited access'
+                }
               </p>
               <ul className="text-sm text-muted-foreground space-y-1">
-                <li>• Basic profile creation</li>
-                <li>• Limited AI summaries</li>
-                <li>• Basic portfolio links</li>
+                {credits?.tier === 'starter' ? (
+                  <>
+                    <li>• 30 Products & 20 Services</li>
+                    <li>• 5 Offers & Asks</li>
+                    <li>• 110 AI Credits/month</li>
+                    <li>• FAQ Section</li>
+                  </>
+                ) : (
+                  <>
+                    <li>• 3 Products & Services</li>
+                    <li>• 1 Professional Link</li>
+                    <li>• 10 AI Credits/month</li>
+                    <li>• Basic Profile</li>
+                  </>
+                )}
               </ul>
             </div>
-            <Button className="bg-gradient-to-r from-primary to-primary/80">
-              Upgrade to Premium
-            </Button>
+            {credits?.tier === 'free' && (
+              <Button className="bg-gradient-to-r from-primary to-primary/80">
+                Upgrade to Starter
+              </Button>
+            )}
           </CardContent>
         </Card>
+
+        {/* Subscription Management */}
+        <SubscriptionManagement credits={credits} />
 
         {/* Billing Information */}
         <Card>
@@ -99,59 +142,44 @@ const Billing = () => {
         </Card>
 
         {/* Upgrade Options */}
-        <div className="grid md:grid-cols-2 gap-6">
-          <Card className="border-2 border-primary/20">
-            <CardHeader>
+        {credits?.tier === 'free' && (
+          <Card className="border-2 border-primary/20 relative">
+            <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
+              <Badge className="bg-gradient-to-r from-purple-600 to-pink-600 text-white px-3 py-1">
+                50% OFF Launch Sale
+              </Badge>
+            </div>
+            <CardHeader className="pt-6">
               <CardTitle className="text-center">
                 <div className="flex items-center justify-center gap-2">
                   <Star className="h-5 w-5 text-primary" />
-                  Premium
+                  Starter
                 </div>
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="text-center">
-                <div className="text-3xl font-bold">$9.99</div>
+                <div className="text-3xl font-bold">$7</div>
                 <div className="text-sm text-muted-foreground">per month</div>
+                <div className="text-xs text-muted-foreground">Regular price $14/month</div>
               </div>
               <ul className="text-sm space-y-2">
-                <li>• Unlimited AI summaries</li>
-                <li>• Advanced portfolio features</li>
-                <li>• Priority support</li>
-                <li>• Custom branding</li>
+                <li>• 30 Products</li>
+                <li>• 20 Services</li>
+                <li>• 5 Offers & Asks</li>
+                <li>• 30 Projects</li>
+                <li>• 110 AI Credits/month</li>
+                <li>• FAQ Section</li>
+                <li>• Priority Support</li>
               </ul>
-              <Button className="w-full bg-gradient-to-r from-primary to-primary/80">
-                Upgrade Now
-              </Button>
+              <PayPalButton 
+                tier="starter" 
+                userId={user?.id}
+                onSuccess={() => window.location.reload()}
+              />
             </CardContent>
           </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-center">
-                <div className="flex items-center justify-center gap-2">
-                  <Star className="h-5 w-5 text-orange-500" />
-                  Enterprise
-                </div>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="text-center">
-                <div className="text-3xl font-bold">$29.99</div>
-                <div className="text-sm text-muted-foreground">per month</div>
-              </div>
-              <ul className="text-sm space-y-2">
-                <li>• Everything in Premium</li>
-                <li>• Team collaboration</li>
-                <li>• Advanced analytics</li>
-                <li>• White-label solutions</li>
-              </ul>
-              <Button variant="outline" className="w-full">
-                Contact Sales
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
+        )}
       </div>
     </div>
   );

@@ -64,3 +64,12 @@ verify_jwt = false
 
 [functions.generate-persona]
 verify_jwt = false
+
+[functions.paypal-webhook]
+verify_jwt = false
+
+[functions.create-paypal-order]
+verify_jwt = false
+
+[functions.cancel-paypal-subscription]
+verify_jwt = false

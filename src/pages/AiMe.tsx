@@ -555,9 +555,9 @@ const AiMe = () => {
             </div>
             
             <div className="grid lg:grid-cols-2 gap-8 max-w-4xl mx-auto">
-              <Card className="bg-gradient-to-br from-white to-slate-50/50 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
+                <Card className="bg-gradient-to-br from-white to-slate-50/50 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
                 <CardContent className="p-8">
-                  <h3 className="text-2xl font-bold text-slate-900 mb-2">Free Tier</h3>
+                  <h3 className="text-2xl font-bold text-slate-900 mb-2">Free</h3>
                   <div className="text-3xl font-bold text-slate-900 mb-6">$0<span className="text-lg font-normal text-slate-600">/month</span></div>
                   <div className="space-y-3 mb-8">
                     <div className="flex items-center space-x-2">
@@ -581,7 +581,13 @@ const AiMe = () => {
                       <span className="text-slate-700">Internal AI chatbot discovery</span>
                     </div>
                   </div>
-                  
+                  <Button 
+                    variant="outline" 
+                    className="w-full"
+                    onClick={() => window.open('/auth?mode=signup', '_blank')}
+                  >
+                    Sign up for free
+                  </Button>
                 </CardContent>
               </Card>
 
@@ -592,7 +598,7 @@ const AiMe = () => {
                   </Badge>
                 </div>
                 <CardContent className="p-8">
-                  <h3 className="text-2xl font-bold text-slate-900 mb-2">Premium Tier</h3>
+                  <h3 className="text-2xl font-bold text-slate-900 mb-2">Starter</h3>
                   <div className="text-3xl font-bold text-slate-900 mb-2">$7<span className="text-lg font-normal text-slate-600">/month</span></div>
                   <div className="text-sm text-slate-600 mb-6">Regular price $14/month</div>
                   <div className="space-y-3 mb-8">
@@ -617,7 +623,12 @@ const AiMe = () => {
                       <span className="text-slate-700">Priority AI visibility with future external discovery readiness</span>
                     </div>
                   </div>
-                  
+                  <Button 
+                    className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
+                    onClick={() => window.open('/billing', '_blank')}
+                  >
+                    Subscribe to Starter
+                  </Button>
                 </CardContent>
               </Card>
             </div>

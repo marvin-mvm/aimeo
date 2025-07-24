@@ -10,8 +10,7 @@ interface UpgradePromptProps {
 
 export const UpgradePrompt = ({ reason, compact = false, className = "" }: UpgradePromptProps) => {
   const handleUpgrade = () => {
-    // TODO: Navigate to billing/upgrade page
-    console.log('Navigate to upgrade page');
+    window.open('/billing', '_blank');
   };
 
   if (compact) {
@@ -42,7 +41,7 @@ export const UpgradePrompt = ({ reason, compact = false, className = "" }: Upgra
             <Crown className="h-8 w-8 text-primary" />
           </div>
         </div>
-        <h3 className="text-lg font-semibold mb-2">Upgrade to Pro</h3>
+        <h3 className="text-lg font-semibold mb-2">Upgrade to Starter</h3>
         <p className="text-muted-foreground mb-4">{reason}</p>
         <Button 
           onClick={handleUpgrade}

@@ -41,6 +41,9 @@ export const CreditDisplay = React.forwardRef<HTMLDivElement, CreditDisplayProps
     day: 'numeric'
   });
 
+  const hasAdditionalCredits = credits.additional_credits_total > 0;
+  const tierDisplayName = credits.tier === 'starter' ? 'Starter' : credits.tier === 'paid' ? 'Pro' : 'Free';
+
   const creditContent = (
     <Badge 
       variant={credits.credits_remaining <= 2 ? "destructive" : "outline"}
@@ -53,6 +56,9 @@ export const CreditDisplay = React.forwardRef<HTMLDivElement, CreditDisplayProps
         <span className="font-medium">
           {credits.credits_remaining}/{credits.total_credits}
         </span>
+      )}
+      {hasAdditionalCredits && (
+        <span className="text-xs text-primary ml-1">{tierDisplayName}</span>
       )}
     </Badge>
   );
@@ -68,10 +74,23 @@ export const CreditDisplay = React.forwardRef<HTMLDivElement, CreditDisplayProps
           {creditContent}
         </TooltipTrigger>
         <TooltipContent>
-          <div className="text-sm space-y-1">
+          <div className="text-sm space-y-2">
             <div className="font-medium">
               {credits.credits_remaining} of {credits.total_credits} credits remaining
             </div>
+            
+            {hasAdditionalCredits && (
+              <div className="space-y-1 border-t pt-2">
+                <div className="text-xs font-medium text-muted-foreground">Credit Breakdown:</div>
+                <div className="text-xs">
+                  Base: {credits.base_credits_remaining}/{credits.base_credits_total}
+                </div>
+                <div className="text-xs">
+                  {tierDisplayName}: {credits.additional_credits_remaining}/{credits.additional_credits_total}
+                </div>
+              </div>
+            )}
+            
             <div className="text-muted-foreground flex items-center gap-1">
               <Clock className="w-3 h-3" />
               Resets on {resetDate}

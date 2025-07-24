@@ -554,6 +554,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      check_subscription_status: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       consume_credits: {
         Args: {
           p_user_id: string
@@ -567,12 +571,32 @@ export type Database = {
         Args: { p_name: string; p_id: string }
         Returns: string
       }
+      get_user_credit_breakdown: {
+        Args: { p_user_id: string }
+        Returns: {
+          base_credits_remaining: number
+          base_credits_total: number
+          base_credits_reset_date: string
+          additional_credits_remaining: number
+          additional_credits_total: number
+          additional_credits_reset_date: string
+          total_available_credits: number
+          tier: string
+          subscription_status: string
+          days_until_base_reset: number
+          days_until_additional_reset: number
+        }[]
+      }
       reset_monthly_credits: {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
       update_subscription_status: {
         Args: { p_user_id: string; p_status: string; p_payment_date?: string }
+        Returns: boolean
+      }
+      upgrade_to_paid_tier: {
+        Args: { p_user_id: string; p_paypal_subscription_id: string }
         Returns: boolean
       }
       upgrade_to_starter_tier: {

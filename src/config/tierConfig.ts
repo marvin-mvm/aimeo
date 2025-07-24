@@ -78,38 +78,6 @@ export const TIER_CONFIGS: Record<string, TierConfig> = {
       'Priority Support',
     ],
   },
-  paid: {
-    name: 'paid',
-    displayName: 'Pro',
-    price: 19,
-    currency: 'USD',
-    limits: {
-      maxProducts: Infinity,
-      maxServices: Infinity,
-      maxLinks: Infinity,
-      maxAnalyzedLinks: Infinity,
-      maxOffers: Infinity,
-      maxAsks: Infinity,
-      maxProjects: Infinity,
-      canUseFAQ: true,
-      creditsPerMonth: 10,
-      additionalCreditsPerMonth: 500,
-    },
-    features: [
-      'Unlimited Products',
-      'Unlimited Services',
-      'Unlimited Professional Links',
-      'Unlimited AI-Analyzed Links',
-      'Unlimited Offers',
-      'Unlimited Asks',
-      'Unlimited Projects',
-      'Custom FAQ Section',
-      '510 AI Credits/month (10 base + 500 additional)',
-      'Advanced Analytics',
-      'Priority Support',
-      'Custom Branding',
-    ],
-  },
 };
 
 // Helper functions
@@ -135,26 +103,55 @@ export const getPaidTiers = (): TierConfig[] => {
 
 // Tier comparison helpers
 export const isUpgrade = (fromTier: string, toTier: string): boolean => {
-  const tierOrder = ['free', 'starter', 'paid'];
+  const tierOrder = ['free', 'starter'];
   const fromIndex = tierOrder.indexOf(fromTier);
   const toIndex = tierOrder.indexOf(toTier);
   return toIndex > fromIndex;
 };
 
 export const getNextTier = (currentTier: string): string | null => {
-  const tierOrder = ['free', 'starter', 'paid'];
+  const tierOrder = ['free', 'starter'];
   const currentIndex = tierOrder.indexOf(currentTier);
   return currentIndex < tierOrder.length - 1 ? tierOrder[currentIndex + 1] : null;
 };
 
-// PayPal Configuration (to be used in Phase 4)
+// PayPal Configuration
 export const PAYPAL_CONFIG = {
-  starter: {
-    planId: 'STARTER_PLAN_ID', // To be set later when PayPal integration is implemented
-    price: TIER_CONFIGS.starter.price,
+  // Environment configuration
+  environment: 'production', // Change to 'sandbox' for testing
+  
+  // Plan IDs - Create these in your PayPal dashboard for production
+  plans: {
+    starter: {
+      sandbox: 'P-STARTER-SANDBOX-PLAN-ID',
+      production: 'P-7TC32355LF948341BNCASIXA' // Update this with your actual production plan ID
+    },
+    paid: {
+      sandbox: 'P-PRO-SANDBOX-PLAN-ID', 
+      production: 'P-PRO-PRODUCTION-PLAN-ID' // Update this with your actual production plan ID
+    }
   },
-  paid: {
-    planId: 'PRO_PLAN_ID', // To be set later when PayPal integration is implemented
-    price: TIER_CONFIGS.paid.price,
-  },
+  
+  // URLs
+  urls: {
+    sandbox: {
+      oauth: 'https://api-m.sandbox.paypal.com/v1/oauth2/token',
+      subscriptions: 'https://api-m.sandbox.paypal.com/v1/billing/subscriptions'
+    },
+    production: {
+      oauth: 'https://api-m.paypal.com/v1/oauth2/token',
+      subscriptions: 'https://api-m.paypal.com/v1/billing/subscriptions'
+    }
+  }
+};
+
+// Helper functions
+export const getPayPalPlanId = (tier: 'starter' | 'paid'): string => {
+  const env = PAYPAL_CONFIG.environment;
+  return PAYPAL_CONFIG.plans[tier][env];
+};
+
+export const getPayPalUrls = () => {
+  const env = PAYPAL_CONFIG.environment;
+  return PAYPAL_CONFIG.urls[env];
 };

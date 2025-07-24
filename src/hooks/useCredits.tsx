@@ -15,6 +15,7 @@ export interface UserCredits {
   additional_credits_total: number;
   additional_credits_reset_date: string | null;
   subscription_status: string;
+  paypal_subscription_id?: string;
 }
 
 export interface ConsumeCreditsOptions {
@@ -173,7 +174,8 @@ export const useCredits = () => {
         additional_credits_remaining: data.additional_credits_remaining || 0,
         additional_credits_total: data.additional_credits_total || 0,
         additional_credits_reset_date: data.additional_credits_reset_date || null,
-        subscription_status: data.subscription_status || 'inactive'
+        subscription_status: data.subscription_status || 'inactive',
+        paypal_subscription_id: data.paypal_subscription_id
       });
 
       return true;
