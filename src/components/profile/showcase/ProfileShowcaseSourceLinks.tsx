@@ -1,4 +1,4 @@
-import { Link, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { ProfileData } from "@/types/profile";
 
 interface ProfileShowcaseSourceLinksProps {
@@ -14,15 +14,8 @@ export const ProfileShowcaseSourceLinks = ({ profile }: ProfileShowcaseSourceLin
   }
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center gap-2">
-        <Link className="w-3 h-3 text-muted-foreground" />
-        <span className="text-xs text-muted-foreground font-medium">
-          Sources used for AI Persona:
-        </span>
-      </div>
-      <div className="space-y-1">
-        {analyzedLinks.slice(0, 3).map((link) => (
+    <div className="space-y-1">
+      {analyzedLinks.slice(0, 3).map((link) => (
           <a
             key={link.id}
             href={link.url}
@@ -35,13 +28,12 @@ export const ProfileShowcaseSourceLinks = ({ profile }: ProfileShowcaseSourceLin
               {link.title || new URL(link.url).hostname}
             </span>
           </a>
-        ))}
-        {analyzedLinks.length > 3 && (
-          <p className="text-xs text-muted-foreground">
-            +{analyzedLinks.length - 3} more sources
-          </p>
-        )}
-      </div>
+      ))}
+      {analyzedLinks.length > 3 && (
+        <p className="text-xs text-muted-foreground">
+          +{analyzedLinks.length - 3} more sources
+        </p>
+      )}
     </div>
   );
 };

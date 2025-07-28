@@ -60,13 +60,13 @@ const getOrCreateUserCredits = async (supabase: any, userId: string) => {
       .insert({
         user_id: userId,
         tier: 'free',
-        base_credits_remaining: 10,
-        base_credits_total: 10,
+        base_credits_remaining: 50, // Updated from 10 to 50
+        base_credits_total: 50, // Updated from 10 to 50
         base_credits_reset_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
         additional_credits_remaining: 0,
         additional_credits_total: 0,
-        credits_remaining: 10, // Legacy field for backward compatibility
-        total_credits: 10, // Legacy field for backward compatibility
+        credits_remaining: 50, // Updated legacy field for backward compatibility
+        total_credits: 50, // Updated legacy field for backward compatibility
         credits_reset_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
         subscription_status: 'inactive'
       })
@@ -140,11 +140,24 @@ serve(async (req) => {
       
       const credits = await getOrCreateUserCredits(supabase, user.id);
 
+      // Validate tier consistency before returning
+      let finalTier = credits.tier;
+      if (credits.subscription_status === 'active' && credits.additional_credits_total > 0 && credits.tier !== 'starter') {
+        console.log(`Tier inconsistency detected: subscription active but tier is ${credits.tier}, correcting to starter`);
+        finalTier = 'starter';
+        
+        // Update the database
+        await supabase
+          .from('user_credits')
+          .update({ tier: 'starter', updated_at: new Date().toISOString() })
+          .eq('user_id', user.id);
+      }
+
       const response: GetCreditsResponse = {
         credits_remaining: credits.credits_remaining,
         total_credits: credits.total_credits,
         credits_reset_date: credits.credits_reset_date,
-        tier: credits.tier,
+        tier: finalTier,
         base_credits_remaining: credits.base_credits_remaining,
         base_credits_total: credits.base_credits_total,
         base_credits_reset_date: credits.base_credits_reset_date,

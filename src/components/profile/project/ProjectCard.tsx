@@ -44,6 +44,9 @@ export const ProjectCard = ({
             onChange={(e) => onUpdate(project.id, 'title', e.target.value)}
             placeholder="e.g., Personal Website"
           />
+          <div className="text-sm text-muted-foreground text-right">
+            {project.title.length}/80
+          </div>
         </div>
 
         <div className="space-y-2">
@@ -56,9 +59,28 @@ export const ProjectCard = ({
               placeholder="https://example.com/project"
               className="pr-10"
             />
-            <ExternalLink className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+            {project.url && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="absolute right-1 top-1/2 transform -translate-y-1/2 h-8 w-8 p-0 hover:text-indigo-700"
+                onClick={() => window.open(project.url, '_blank')}
+              >
+                <ExternalLink className="w-4 h-4" />
+              </Button>
+            )}
           </div>
         </div>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor={`project-image-${project.id}`}>Image URL</Label>
+        <Input
+          id={`project-image-${project.id}`}
+          value={project.image_url || ''}
+          onChange={(e) => onUpdate(project.id, 'image_url', e.target.value)}
+          placeholder="https://example.com/project-image.jpg"
+        />
       </div>
 
       <div className="space-y-2">
@@ -70,6 +92,9 @@ export const ProjectCard = ({
           placeholder="Brief description of your project..."
           rows={3}
         />
+        <div className="text-sm text-muted-foreground text-right">
+          {(project.description || '').length}/500
+        </div>
       </div>
 
       <DeleteConfirmDialog

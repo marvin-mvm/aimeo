@@ -48,7 +48,7 @@ const AiMeWaitlist = () => {
                   Aimeo —{" "}
                   <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-pink-600 tracking-tight font-bold">AI's Source</span> of{" "}
                   <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600 tracking-tight font-bold">Truth</span> About{" "}
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-600 to-orange-600 tracking-tight font-bold">You</span>
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-600 to-indigo-600 tracking-tight font-bold">You</span>
                   <br />
                   <span className="text-slate-500 text-lg sm:text-3xl">Control your AI persona in the age of AI.</span>
                 </h1>
@@ -122,7 +122,7 @@ const AiMeWaitlist = () => {
         {/* Problem Section */}
         <section id="problem" className="py-16 sm:py-24 bg-gradient-to-br from-slate-50 via-white to-red-50/30 relative overflow-hidden">
           <div className="absolute inset-0 opacity-5">
-            <div className="absolute top-10 left-1/4 w-96 h-96 bg-gradient-to-br from-red-400/30 to-orange-400/30 rounded-full blur-3xl"></div>
+            <div className="absolute top-10 left-1/4 w-96 h-96 bg-gradient-to-br from-red-400/30 to-indigo-400/30 rounded-full blur-3xl"></div>
           </div>
           
           <ResponsiveContainer className="relative z-10">
@@ -350,7 +350,7 @@ const AiMeWaitlist = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl mx-auto">
                 <div className="group relative overflow-hidden rounded-xl bg-gradient-to-br from-blue-50/50 via-blue-50/30 to-blue-100/40 p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1 border border-blue-200/30">
                   <div className="flex items-start space-x-4">
-                    <div className="flex-shrink-0 w-10 h-10 bg-gradient-to-br from-orange-500 to-orange-600 rounded-lg flex items-center justify-center shadow-sm">
+                    <div className="flex-shrink-0 w-10 h-10 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-lg flex items-center justify-center shadow-sm">
                       <Search className="w-5 h-5 text-white" />
                     </div>
                     <div className="flex-1 min-w-0">
@@ -456,8 +456,8 @@ const AiMeWaitlist = () => {
                   {/* Item 5 */}
                   <CarouselItem className="pl-2 md:pl-4 md:basis-1/3">
                     <div className="text-center space-y-6 group py-4">
-                      <div className="mx-auto w-16 h-16 bg-gradient-to-br from-orange-100 to-orange-200 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-lg overflow-visible">
-                        <Search className="w-8 h-8 text-orange-600 stroke-[1.5]" />
+                      <div className="mx-auto w-16 h-16 bg-gradient-to-br from-indigo-100 to-indigo-200 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-lg overflow-visible">
+                        <Search className="w-8 h-8 text-indigo-600 stroke-[1.5]" />
                       </div>
                       <div className="space-y-4">
                         <h3 className="text-xl font-bold text-slate-900 leading-tight">Built for future AI discovery beyond traditional SEO</h3>
@@ -513,7 +513,7 @@ const AiMeWaitlist = () => {
               </ResponsiveParagraph>
             </div>
             
-            <div className="grid lg:grid-cols-2 gap-8 max-w-4xl mx-auto">
+            <div className="grid lg:grid-cols-1 gap-8 max-w-2xl mx-auto">
               <Card className="bg-gradient-to-br from-white to-slate-50/50 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
                 <CardContent className="p-8">
                   <h3 className="text-2xl font-bold text-slate-900 mb-2">Free</h3>
@@ -544,41 +544,6 @@ const AiMeWaitlist = () => {
                 </CardContent>
               </Card>
 
-              <Card className="bg-gradient-to-br from-purple-50/60 via-pink-50/40 to-purple-100/60 hover:shadow-lg transition-all duration-300 hover:-translate-y-1 relative border-purple-200/50">
-                <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">
-                  <Badge className="bg-gradient-to-r from-purple-600 to-pink-600 text-white text-sm sm:text-base px-4 py-1 sm:px-6 sm:py-2 shadow-lg whitespace-nowrap">
-                    50% OFF Launch Sale
-                  </Badge>
-                </div>
-                <CardContent className="p-8">
-                  <h3 className="text-2xl font-bold text-slate-900 mb-2">Pro</h3>
-                  <div className="text-3xl font-bold text-slate-900 mb-2">$7<span className="text-lg font-normal text-slate-600">/month</span></div>
-                  <div className="text-sm text-slate-600 mb-6">Regular price $14/month</div>
-                  <div className="space-y-3 mb-8">
-                    <div className="flex items-center space-x-2">
-                      <CheckCircle className="w-4 h-4 text-green-600" />
-                      <span className="text-slate-700">Everything in Free, plus Products, Services, Asks, Offers, and Projects listings</span>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <CheckCircle className="w-4 h-4 text-green-600" />
-                      <span className="text-slate-700">All your listings searchable inside Aimeo AI</span>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <CheckCircle className="w-4 h-4 text-green-600" />
-                      <span className="text-slate-700">Future OAuth Verification</span>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <CheckCircle className="w-4 h-4 text-green-600" />
-                      <span className="text-slate-700">Rich markdown + schema for AI optimization</span>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <CheckCircle className="w-4 h-4 text-green-600" />
-                      <span className="text-slate-700">Priority AI visibility with future external discovery readiness</span>
-                    </div>
-                  </div>
-                  
-                </CardContent>
-              </Card>
             </div>
           </ResponsiveContainer>
         </section>
@@ -686,14 +651,14 @@ const AiMeWaitlist = () => {
               <Card className="bg-gradient-to-br from-white to-slate-50/50 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
                 <CardContent className="p-6">
                   <div className="flex items-center gap-3 mb-4">
-                    <div className="w-8 h-8 bg-orange-600 rounded-full flex items-center justify-center">
+                    <div className="w-8 h-8 bg-indigo-600 rounded-full flex items-center justify-center">
                       <Building2 className="w-4 h-4 text-white" />
                     </div>
                     <h3 className="text-lg font-bold text-slate-900">Phase 4</h3>
                   </div>
                   <div className="space-y-2">
                     <div className="flex items-start space-x-3">
-                      <div className="w-4 h-4 rounded-full border-2 border-orange-600 mt-0.5 flex-shrink-0"></div>
+                      <div className="w-4 h-4 rounded-full border-2 border-indigo-600 mt-0.5 flex-shrink-0"></div>
                       <span className="text-slate-700 text-sm font-medium leading-relaxed">B2B and Pro Tools for recruitment, lead generation, and AI data feeds.</span>
                     </div>
                   </div>

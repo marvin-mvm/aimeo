@@ -71,7 +71,7 @@ export const MainContent = ({
             </TabsContent>
 
 
-            <TabsContent value="profiles" className="space-y-8">
+            <TabsContent value="profile" className="space-y-8">
               <ResponsiveSection className="text-center">
                 <ResponsiveHeading level={2} gradient>
                   Featured Profiles

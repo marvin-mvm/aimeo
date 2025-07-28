@@ -6,8 +6,7 @@ import { Button } from "@/components/ui/button";
 interface SocialLink {
   id: string;
   url: string;
-  title?: string;
-  description?: string;
+  platform: string;
 }
 
 interface PublicSocialLinksSectionProps {
@@ -15,7 +14,11 @@ interface PublicSocialLinksSectionProps {
 }
 
 export const PublicSocialLinksSection = ({ socialLinks }: PublicSocialLinksSectionProps) => {
+  console.log('PublicSocialLinksSection received socialLinks:', socialLinks);
+  console.log('Social links count in component:', socialLinks?.length);
+  
   if (!socialLinks || socialLinks.length === 0) {
+    console.log('No social links to display - returning null');
     return null;
   }
 
@@ -26,8 +29,8 @@ export const PublicSocialLinksSection = ({ socialLinks }: PublicSocialLinksSecti
           <Link2 className="w-5 h-5 text-teal-600" />
         </div>
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">Links & Portfolio</h2>
-          <p className="text-gray-600 text-sm">{socialLinks.length} link{socialLinks.length !== 1 ? 's' : ''} shared</p>
+          <h2 className="text-2xl font-bold text-gray-900">Social Links</h2>
+          <p className="text-gray-600 text-sm">{socialLinks.length} social link{socialLinks.length !== 1 ? 's' : ''} shared</p>
         </div>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -44,13 +47,24 @@ interface PublicSocialLinkCardProps {
 }
 
 const PublicSocialLinkCard = ({ link }: PublicSocialLinkCardProps) => {
-  const getDomainFromUrl = (url: string) => {
-    try {
-      const domain = new URL(url).hostname.replace('www.', '');
-      return domain.charAt(0).toUpperCase() + domain.slice(1);
-    } catch {
-      return 'Link';
-    }
+  const getPlatformDisplayName = (platform: string) => {
+    // Handle common platform variations
+    const platformMap: { [key: string]: string } = {
+      'twitter/x': 'Twitter/X',
+      'twitter': 'Twitter/X',
+      'x': 'Twitter/X',
+      'linkedin': 'LinkedIn',
+      'facebook': 'Facebook',
+      'instagram': 'Instagram',
+      'youtube': 'YouTube',
+      'tiktok': 'TikTok',
+      'discord': 'Discord',
+      'telegram': 'Telegram',
+      'whatsapp': 'WhatsApp',
+      'snapchat': 'Snapchat'
+    };
+    
+    return platformMap[platform.toLowerCase()] || platform;
   };
 
   return (
@@ -60,31 +74,29 @@ const PublicSocialLinkCard = ({ link }: PublicSocialLinkCardProps) => {
           <div className="flex items-center gap-2">
             <Link2 className="w-4 h-4 text-teal-500" />
             <h4 className="font-bold text-lg text-gray-900 line-clamp-2 leading-tight">
-              {link.title || getDomainFromUrl(link.url)}
+              {getPlatformDisplayName(link.platform)}
             </h4>
           </div>
           <Badge variant="outline" className="w-fit text-xs">
-            {getDomainFromUrl(link.url)}
+            Social Platform
           </Badge>
         </div>
         
-        {link.description && (
-          <p className="text-gray-600 text-sm flex-1 line-clamp-3 leading-relaxed">
-            {link.description}
-          </p>
-        )}
+        <p className="text-gray-600 text-sm flex-1 line-clamp-3 leading-relaxed">
+          Connect with me on {getPlatformDisplayName(link.platform)}
+        </p>
         
         <div className="pt-2">
           <Button 
             variant="outline" 
             size="sm" 
-            className="w-full group-hover:bg-teal-50 group-hover:border-teal-200 transition-colors"
+            className="w-full group-hover:bg-teal-50 group-hover:border-teal-200 hover:text-indigo-700 transition-colors"
             onClick={(e) => {
               e.stopPropagation();
               window.open(link.url, '_blank');
             }}
           >
-            Visit Link
+            Visit Profile
           </Button>
         </div>
       </CardContent>

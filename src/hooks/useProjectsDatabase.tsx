@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 
 export const useProjectsDatabase = () => {
@@ -27,7 +26,8 @@ export const useProjectsDatabase = () => {
         profile_id: profileId,
         title: project.title,
         description: project.description || null,
-        image_url: project.url || null
+        url: project.url || null,
+        image_url: project.image_url || null
       }));
 
       const { error: projectsError } = await supabase
@@ -44,7 +44,8 @@ export const useProjectsDatabase = () => {
         .update({
           title: project.title,
           description: project.description || null,
-          image_url: project.url || null
+          url: project.url || null,
+          image_url: project.image_url || null
         })
         .eq('id', project.id);
 
@@ -100,7 +101,8 @@ export const useProjectsDatabase = () => {
       profile_id: profileId,
       title: project.title,
       description: project.description || null,
-      image_url: project.url || null
+      url: project.url || null,
+      image_url: project.image_url || null
     };
 
     // Only include ID if it's not a temporary ID
@@ -128,7 +130,8 @@ export const useProjectsDatabase = () => {
       .update({
         title: project.title,
         description: project.description || null,
-        image_url: project.url || null
+        url: project.url || null,
+        image_url: project.image_url || null
       })
       .eq('id', project.id)
       .eq('profile_id', profileId);

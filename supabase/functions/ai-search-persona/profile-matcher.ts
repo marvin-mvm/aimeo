@@ -20,10 +20,10 @@ export class ProfileMatcher {
     // Filter profiles that match the IDs
     const matchedProfiles = allProfiles.filter(profile => matchedIds.includes(profile.id));
 
-    // Convert to MatchedProfile format with proper counts
+    // Convert to MatchedProfile format with proper counts and links
     const validProfiles: MatchedProfile[] = await Promise.all(
       matchedProfiles.map(async (profile) => {
-        // Count projects and social links for this profile
+        // Count projects and get actual links for this profile
         const [projectsResponse, linksResponse] = await Promise.all([
           this.supabase
             .from('projects')
@@ -31,8 +31,9 @@ export class ProfileMatcher {
             .eq('profile_id', profile.id),
           this.supabase
             .from('links')
-            .select('id', { count: 'exact' })
+            .select('id, url, title, content_summary')
             .eq('profile_id', profile.id)
+            .limit(5) // Limit to first 5 links to avoid large payloads
         ]);
 
         return {
@@ -46,7 +47,8 @@ export class ProfileMatcher {
           ai_summary: profile.ai_summary,
           created_at: profile.created_at,
           project_count: projectsResponse.count || 0,
-          social_links_count: linksResponse.count || 0
+          social_links_count: linksResponse.data?.length || 0,
+          links: linksResponse.data || []
         };
       })
     );

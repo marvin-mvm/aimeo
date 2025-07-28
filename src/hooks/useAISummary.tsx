@@ -8,7 +8,7 @@ import { useCredits } from "@/hooks/useCredits";
 export const useAISummary = () => {
   const [generatingAI, setGeneratingAI] = useState(false);
   const { toast } = useToast();
-  const { consumeCredits, hasCredits, fetchCredits } = useCredits();
+  const { consumeCredits, hasCredits, refreshCredits } = useCredits();
 
   const generateAISummary = async (profile: ProfileData, setProfile: (profile: ProfileData) => void) => {
     if (generatingAI) return;
@@ -109,7 +109,7 @@ export const useAISummary = () => {
             country: profile.country,
             workDescription: profile.workDescription // Include workDescription
           },
-          maxCharacters: 230 // Limit AI summary to 230 characters
+          maxCharacters: 300 // Limit AI summary to 300 characters
         }
       });
 
@@ -142,11 +142,11 @@ export const useAISummary = () => {
         } as any);
 
         // Refresh credits to show updated balance
-        await fetchCredits();
+        await refreshCredits();
 
         toast({
-          title: "Success!",
-          description: "Your AI-powered persona has been generated successfully.",
+          title: "AI Persona Generated",
+          description: `Created ${summaryData.ai_summary.length}/300 character professional summary`,
         });
       } else {
         throw new Error('No AI summary generated');

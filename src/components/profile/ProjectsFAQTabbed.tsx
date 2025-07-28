@@ -122,16 +122,26 @@ export const ProjectsFAQTabbed = ({
           ))}
         </div>
       ) : (
-        <div className="text-center py-6">
-          <FolderOpen className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-          <p className="text-gray-500 text-sm mb-3">No projects yet</p>
-        </div>
+        (() => {
+          const restriction = getProjectsRestriction();
+          // For free users who can't add projects, don't show empty state message
+          if (!restriction.isAllowed) {
+            return null;
+          }
+          
+          return (
+            <div className="text-center py-6">
+              <FolderOpen className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+              <p className="text-gray-500 text-sm mb-3">No projects yet</p>
+            </div>
+          );
+        })()
       )}
       
       {(() => {
         const restriction = getProjectsRestriction();
         if (!restriction.isAllowed) {
-          return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+          return <UpgradePrompt reason={restriction.upgradeReason} />;
         }
         
         return (

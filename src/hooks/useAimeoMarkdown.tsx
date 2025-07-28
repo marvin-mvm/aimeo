@@ -9,7 +9,7 @@ export const useAimeoMarkdown = () => {
   const [markdownContent, setMarkdownContent] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
-  const { consumeCredits, hasCredits } = useCredits();
+  const { consumeCredits, hasCredits, refreshCredits } = useCredits();
 
   const generateMarkdown = async (profile: ProfileData) => {
     if (generating) return;
@@ -91,6 +91,9 @@ export const useAimeoMarkdown = () => {
 
       if (markdownData?.markdown_content) {
         setMarkdownContent(markdownData.markdown_content);
+        
+        // Refresh credits to show updated balance
+        await refreshCredits();
         
         toast({
           title: "Success!",

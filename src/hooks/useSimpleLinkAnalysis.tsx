@@ -85,19 +85,29 @@ export const useSimpleLinkAnalysis = ({ onLinkUpdate }: UseSimpleLinkAnalysisPro
 
       console.log('Content analysis completed:', data);
 
-      // Fetch the updated link data from the database
-      const { data: updatedLinkData, error: linkError } = await supabase
+      // The edge function updates the database, so we need to fetch the fresh data
+      // Wait a moment for the database to be updated
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      // Fetch the updated link from the database to get the complete data
+      const { data: updatedLinkData, error: fetchError } = await supabase
         .from('links')
         .select('*')
         .eq('id', linkId)
         .single();
 
-      if (linkError) {
-        console.error('Error fetching updated link:', linkError);
-        throw linkError;
+      if (fetchError) {
+        console.error('Error fetching updated link:', fetchError);
+        throw fetchError;
       }
 
-      // Create the updated link object
+      if (!updatedLinkData) {
+        throw new Error('Link not found after analysis');
+      }
+
+      console.log('Fetched updated link from database:', updatedLinkData);
+
+      // Create the updated link object with the fresh data from database
       const updatedLink: Link = {
         id: updatedLinkData.id,
         url: updatedLinkData.url,
@@ -106,9 +116,8 @@ export const useSimpleLinkAnalysis = ({ onLinkUpdate }: UseSimpleLinkAnalysisPro
         scraped_content: updatedLinkData.scraped_content || '',
         content_analysis: updatedLinkData.content_analysis,
         content_summary: updatedLinkData.content_summary,
-        scraped_at: updatedLinkData.scraped_at || '',
-        scraping_status: (updatedLinkData.scraping_status || 'pending') as 'pending' | 'processing' | 'completed' | 'failed',
-        error_message: updatedLinkData.error_message
+        scraped_at: updatedLinkData.scraped_at,
+        scraping_status: updatedLinkData.scraping_status as 'pending' | 'processing' | 'completed' | 'failed'
       };
 
       onLinkUpdate(updatedLink);

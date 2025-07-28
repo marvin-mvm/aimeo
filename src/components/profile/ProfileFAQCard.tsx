@@ -63,7 +63,7 @@ export const ProfileFAQCard = ({ profile, onUpdate, isProfileSaved }: ProfileFAQ
             (() => {
               const restriction = getFAQRestriction();
               if (!restriction.isAllowed) {
-                return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+                return <UpgradePrompt reason={restriction.upgradeReason} />;
               }
               
               return (

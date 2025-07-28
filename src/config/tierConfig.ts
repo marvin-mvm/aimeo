@@ -38,43 +38,43 @@ export const TIER_CONFIGS: Record<string, TierConfig> = {
       maxAsks: 0,
       maxProjects: 0,
       canUseFAQ: false,
-      creditsPerMonth: 10,
+      creditsPerMonth: 50,
     },
     features: [
       '3 Products',
       '3 Services', 
       '1 Professional Link',
-      '10 AI Credits/month',
+      '50 AI Credits/month',
       'Basic Profile',
     ],
   },
   starter: {
     name: 'starter',
     displayName: 'Starter',
-    price: 7,
+    price: 5,
     currency: 'USD',
     limits: {
       maxProducts: 30,
       maxServices: 20,
-      maxLinks: Infinity, // Unlimited links
+      maxLinks: 2, // Starter tier gets 2 links
       maxAnalyzedLinks: 2,
       maxOffers: 5,
       maxAsks: 5,
       maxProjects: 30,
       canUseFAQ: true,
-      creditsPerMonth: 10,
-      additionalCreditsPerMonth: 100,
+      creditsPerMonth: 50,
+      additionalCreditsPerMonth: 500,
     },
     features: [
       '30 Products',
       '20 Services',
-      'Unlimited Professional Links',
+      '2 Professional Links',
       '2 AI-Analyzed Links',
       '5 Offers',
       '5 Asks',
       '30 Projects',
       'Custom FAQ Section',
-      '110 AI Credits/month (10 base + 100 additional)',
+      '550 AI Credits/month (50 base + 500 additional)',
       'Priority Support',
     ],
   },
@@ -123,13 +123,9 @@ export const PAYPAL_CONFIG = {
   // Plan IDs - Create these in your PayPal dashboard for production
   plans: {
     starter: {
-      sandbox: 'P-STARTER-SANDBOX-PLAN-ID',
+      sandbox: 'P-4C906605C1883390DNCDNENA',
       production: 'P-7TC32355LF948341BNCASIXA' // Update this with your actual production plan ID
     },
-    paid: {
-      sandbox: 'P-PRO-SANDBOX-PLAN-ID', 
-      production: 'P-PRO-PRODUCTION-PLAN-ID' // Update this with your actual production plan ID
-    }
   },
   
   // URLs
@@ -146,7 +142,7 @@ export const PAYPAL_CONFIG = {
 };
 
 // Helper functions
-export const getPayPalPlanId = (tier: 'starter' | 'paid'): string => {
+export const getPayPalPlanId = (tier: 'starter'): string => {
   const env = PAYPAL_CONFIG.environment;
   return PAYPAL_CONFIG.plans[tier][env];
 };

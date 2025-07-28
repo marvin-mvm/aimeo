@@ -31,6 +31,7 @@ export interface Project {
   title: string;
   description?: string;
   url?: string;
+  image_url?: string;
 }
 
 export interface Product {
@@ -78,6 +79,8 @@ export interface Service {
 }
 
 export interface ProfileData {
+  id?: string;
+  user_id?: string;
   name: string;
   surname: string;
   age: number;
@@ -86,6 +89,7 @@ export interface ProfileData {
   bio?: string;
   avatar_url?: string;
   socialLinks: SocialLink[];
+  social_links?: SocialLink[];
   workPlatformLinks: WorkPlatformLink[];
   links?: Link[];
   projects?: Project[];
@@ -95,5 +99,6 @@ export interface ProfileData {
   asks?: Ask[];
   faq?: string;
   aiSummary: string;
+  ai_summary?: string;
   lastAIGeneratedAt?: string;
 }

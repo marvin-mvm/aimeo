@@ -179,6 +179,14 @@ export const ProjectManagement = ({
   };
 
   const updateProject = (id: string, field: keyof Project, value: string) => {
+    // Apply character limits
+    if (field === 'title' && value.length > 80) {
+      value = value.substring(0, 80);
+    }
+    if (field === 'description' && value.length > 500) {
+      value = value.substring(0, 500);
+    }
+    
     // Check if updating pending project
     if (pendingProject?.id === id) {
       setPendingProject({ ...pendingProject, [field]: value });
@@ -276,6 +284,9 @@ export const ProjectManagement = ({
                   onChange={(e) => updateProject(pendingProject.id, 'title', e.target.value)}
                   placeholder="e.g., E-commerce Website Redesign"
                 />
+                <div className="text-sm text-muted-foreground text-right">
+                  {pendingProject.title.length}/80
+                </div>
               </div>
 
               <div className="space-y-2">
@@ -287,6 +298,9 @@ export const ProjectManagement = ({
                   placeholder="Brief description of your project..."
                   rows={3}
                 />
+                <div className="text-sm text-muted-foreground text-right">
+                  {(pendingProject.description || '').length}/500
+                </div>
               </div>
 
               <div className="space-y-2">
@@ -305,7 +319,7 @@ export const ProjectManagement = ({
         {(() => {
           const restriction = getProjectsRestriction();
           if (!restriction.isAllowed && !pendingProject) {
-            return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+            return <UpgradePrompt reason={restriction.upgradeReason} />;
           }
           
           return null; // Free users can't add projects

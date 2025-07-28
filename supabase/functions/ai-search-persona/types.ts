@@ -27,6 +27,12 @@ export interface MatchedProfile {
   created_at: string;
   project_count: number;
   social_links_count: number;
+  links?: Array<{
+    id: string;
+    url: string;
+    title: string | null;
+    content_summary: string | null;
+  }>;
 }
 
 export interface SearchResponse {

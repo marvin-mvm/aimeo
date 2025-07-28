@@ -79,7 +79,7 @@ export const ProfileCard = ({ profile, onViewProfile }: ProfileCardProps) => {
             <div className="flex-1 space-y-1 sm:space-y-2 min-w-0">
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-foreground truncate">{getDisplayName(profile)}</h3>
+                  <h3 className="text-base sm:text-lg md:text-xl font-bold text-foreground truncate">{getDisplayName(profile)}</h3>
                   <ExternalLink 
                     className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-muted-foreground hover:text-foreground transition-colors cursor-pointer flex-shrink-0" 
                     onClick={() => onViewProfile(profile.slug || profile.id)}
@@ -109,7 +109,7 @@ export const ProfileCard = ({ profile, onViewProfile }: ProfileCardProps) => {
             <div className="space-y-2 sm:space-y-3 flex-1">
               <div className="bg-slate-50 p-4 sm:p-5 rounded-lg border border-slate-200 shadow-sm">
                 <ResponsiveParagraph className="text-xs sm:text-sm text-slate-700 leading-relaxed tracking-tight">
-                  {profile.ai_summary.length > 230 ? `${profile.ai_summary.substring(0, 230)}...` : profile.ai_summary}
+                  {profile.ai_summary.length > 180 ? `${profile.ai_summary.substring(0, 180)}...` : profile.ai_summary}
                 </ResponsiveParagraph>
               </div>
             </div>

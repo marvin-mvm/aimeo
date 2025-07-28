@@ -34,7 +34,7 @@ export const PublicServiceCard = ({ service, profile, onViewProfile }: PublicSer
   };
 
   return (
-    <Card className="group w-full bg-white shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] h-full flex flex-col">
+    <Card className="group w-full bg-white shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] h-full min-h-[320px] flex flex-col">
       <CardContent className="p-4 flex flex-col h-full">
         {service.image_url && (
           <div className="aspect-video w-full bg-gray-100 rounded-md overflow-hidden mb-4 flex-shrink-0">
@@ -73,7 +73,7 @@ export const PublicServiceCard = ({ service, profile, onViewProfile }: PublicSer
               <Button 
                 variant="outline" 
                 size="sm" 
-                className="flex-1 group-hover:bg-purple-50 group-hover:border-purple-200 transition-colors"
+                className="flex-1 group-hover:bg-purple-50 group-hover:border-purple-200 hover:text-indigo-700 transition-colors"
                 onClick={(e) => {
                   e.stopPropagation();
                   window.open(service.external_link, '_blank');
@@ -86,7 +86,7 @@ export const PublicServiceCard = ({ service, profile, onViewProfile }: PublicSer
               <Button 
                 variant="outline" 
                 size="sm" 
-                className="flex-1 group-hover:bg-gray-50 group-hover:border-gray-200 transition-colors"
+                className="flex-1 group-hover:bg-gray-50 group-hover:border-gray-200 hover:text-indigo-700 transition-colors"
                 onClick={(e) => {
                   e.stopPropagation();
                   onViewProfile(profile.id);

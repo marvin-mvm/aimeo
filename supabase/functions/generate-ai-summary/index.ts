@@ -19,7 +19,7 @@ serve(async (req) => {
   }
 
   try {
-    const { profileId, profile, maxCharacters = 500, generateMarkdown = false }: SummaryRequest = await req.json()
+    const { profileId, profile, maxCharacters = 300, generateMarkdown = false }: SummaryRequest = await req.json()
     
     console.log(`Generating ${generateMarkdown ? 'markdown' : 'AI'} summary for profile:`, profileId)
 
@@ -75,27 +75,50 @@ serve(async (req) => {
         }
       )
     } else {
-      // Original AI summary generation
+      // Get user's auth session for tier info
+      const supabase = createClient(
+        Deno.env.get('SUPABASE_URL') ?? '',
+        Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+      );
+
+      // Get user_id from profile
+      const { data: profileRecord } = await supabase
+        .from('profiles')
+        .select('user_id')
+        .eq('id', profileId)
+        .single();
+
+      const { data: userData } = await supabase
+        .from('user_credits')
+        .select('tier')
+        .eq('user_id', profileRecord?.user_id)
+        .single();
+
+      // Original AI summary generation with tier-based link limits
       const [links, projects] = await Promise.all([
         dataFetcher.fetchAnalyzedLinks(profileId),
         dataFetcher.fetchProjects(profileId)
       ])
 
-      // Build context and generate AI summary
-      const contextInfo = contextBuilder.buildContextInfo(profile, projects, links)
-      const aiPrompt = contextBuilder.buildAIPrompt(contextInfo, links.length, maxCharacters)
-      const aiSummary = await aiService.generateSummary(aiPrompt)
+      // Apply tier restrictions
+      const tierLimits = { free: 1, starter: 2 };
+      const maxLinks = tierLimits[userData?.tier || 'free'] || 1;
+      const limitedLinks = links.slice(0, maxLinks);
+
+      // Build context and generate AI summary with new format
+      const contextInfo = contextBuilder.buildNewFormatContext(profile, projects, limitedLinks);
+      const aiSummary = await aiService.generateSummary(contextInfo)
 
       // Update profile with AI summary
       await dataFetcher.updateProfileSummary(profileId, aiSummary)
 
-      console.log(`AI summary generated successfully using content from ${links.length} analyzed sources`)
+      console.log(`AI summary generated successfully using content from ${limitedLinks.length}/${links.length} analyzed sources (tier: ${userData?.tier || 'free'})`)
 
       return new Response(
         JSON.stringify({ 
           success: true,
           ai_summary: aiSummary,
-          sources_analyzed: links.length,
+          sources_analyzed: limitedLinks.length,
           character_count: aiSummary.length
         }),
         { 

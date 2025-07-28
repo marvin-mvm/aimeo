@@ -19,25 +19,27 @@ export const SearchTypeToggle = ({ activeType, onTypeChange }: SearchTypeToggleP
   ];
 
   return (
-    <div className="flex gap-2 mb-4">
-      {buttons.map((button) => (
-        <Button
-          key={button.id}
-          variant={activeType === button.id ? "default" : "secondary"}
-          size="sm"
-          onClick={() => onTypeChange(button.id)}
-          className={`
-            transition-all duration-200 text-sm px-3 py-1.5 rounded-full
-            ${activeType === button.id 
-              ? 'bg-white text-slate-800 shadow-md hover:bg-gray-100' 
-              : 'bg-slate-700/50 text-slate-300 hover:bg-slate-600/50 border-slate-600/50'
-            }
-          `}
-          disabled={false}
-        >
-          {button.label}
-        </Button>
-      ))}
+    <div className="mb-4 -mx-1">
+      <div className="flex gap-2 overflow-x-auto pb-1 px-1 md:overflow-visible [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+        {buttons.map((button) => (
+          <Button
+            key={button.id}
+            variant={activeType === button.id ? "default" : "secondary"}
+            size="sm"
+            onClick={() => onTypeChange(button.id)}
+            className={`
+              transition-all duration-200 text-xs px-2 py-1 rounded-full whitespace-nowrap flex-shrink-0 h-7
+              ${activeType === button.id 
+                ? 'bg-white text-slate-800 shadow-md hover:bg-gray-100' 
+                : 'bg-slate-700/50 text-slate-300 hover:bg-slate-600/50 border-slate-600/50'
+              }
+            `}
+            disabled={false}
+          >
+            {button.label}
+          </Button>
+        ))}
+      </div>
     </div>
   );
 };

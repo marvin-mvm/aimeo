@@ -10,42 +10,41 @@ export class GroqService {
     }
   }
 
-  async findRelevantProfiles(query: string, profiles: any[]): Promise<string[]> {
+  async findRelevantProducts(query: string, products: any[]): Promise<string[]> {
     console.log('=== GROQ SERVICE DEBUG ===');
     console.log('API Key present:', !!this.apiKey);
-    console.log('Profiles count:', profiles.length);
+    console.log('Products count:', products.length);
     console.log('Query:', query);
 
-    if (profiles.length === 0) {
-      console.log('No profiles to analyze, returning empty array');
+    if (products.length === 0) {
+      console.log('No products to analyze, returning empty array');
       return [];
     }
 
-    const prompt = `You are an AI assistant helping to match user queries with professionals who offer products.
+    const prompt = `You are an AI assistant that helps match user queries to relevant products offered by professionals. 
 
-QUERY: "${query}"
+User query: "${query}"
 
-PROFILES WITH PRODUCTS TO ANALYZE:
-${profiles.slice(0, 20).map(p => `ID: ${p.id}
-Name: ${p.name} ${p.surname || ''}
-Bio: ${p.bio}
-Country: ${p.country || 'Not specified'}
-AI Summary: ${p.ai_summary}
-PRODUCTS OFFERED: ${p.product_summaries.join('; ')}
-Content Summaries: ${p.content_summaries.join('; ')}
----`).join('\n')}
+Available products:
+${products.map((product, index) => `${index + 1}. Product ID: ${product.product_id}
+Title: ${product.product_title}
+Description: ${product.product_description}
+Price: ${product.product_price}
+Seller: ${product.profile_name} ${product.profile_surname}
+Seller Bio: ${product.profile_bio}
+Seller Country: ${product.profile_country}
+Seller Summary: ${product.profile_ai_summary}
+`).join('\n')}
 
-Based on the query, identify which profiles offer the most relevant products. Focus on:
-- Products that match the query
-- Price ranges if mentioned in the query
-- Product categories and specializations
-- Geographic relevance if important
-- Quality and professionalism indicators
+Instructions:
+1. Analyze the user query and find individual products that best match what the user is looking for
+2. Consider product titles, descriptions, pricing, and seller backgrounds
+3. Return ONLY the product IDs that are most relevant to the query
+4. Return a maximum of 10 product IDs
+5. If no products match well, return an empty list
+6. Your response must be a JSON array of product ID strings only, no other text
 
-Return ONLY a JSON array of profile IDs that offer matching products, ordered by relevance (most relevant first).
-Maximum 3 results. ONLY include profiles that are highly relevant - if no profiles offer truly relevant products, return an empty array.
-
-Example response format: ["id1", "id2", "id3"]`;
+Example: ["product-uuid1", "product-uuid2", "product-uuid3"]`;
 
     const requestBody = {
       model: 'llama3-70b-8192',

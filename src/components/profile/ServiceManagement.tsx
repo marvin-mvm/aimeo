@@ -192,6 +192,14 @@ export const ServiceManagement = ({
   };
 
   const updateService = (id: string, field: keyof Service, value: string | number | boolean) => {
+    // Apply character limits
+    if (field === 'title' && typeof value === 'string' && value.length > 80) {
+      value = value.substring(0, 80);
+    }
+    if (field === 'description' && typeof value === 'string' && value.length > 500) {
+      value = value.substring(0, 500);
+    }
+    
     // Check if updating pending service
     if (pendingService?.id === id) {
       setPendingService({ ...pendingService, [field]: value });
@@ -290,6 +298,9 @@ export const ServiceManagement = ({
                   onChange={(e) => updateService(service.id, 'title', e.target.value)}
                   placeholder="e.g., Consulting Services"
                 />
+                <div className="text-sm text-muted-foreground text-right">
+                  {service.title.length}/80
+                </div>
               </div>
 
               <div className="space-y-2">
@@ -316,6 +327,9 @@ export const ServiceManagement = ({
                 placeholder="Brief description of your service..."
                 rows={3}
               />
+              <div className="text-sm text-muted-foreground text-right">
+                {(service.description || '').length}/500
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -397,6 +411,9 @@ export const ServiceManagement = ({
                   onChange={(e) => updateService(pendingService.id, 'title', e.target.value)}
                   placeholder="e.g., Consulting Services"
                 />
+                <div className="text-sm text-muted-foreground text-right">
+                  {pendingService.title.length}/80
+                </div>
               </div>
 
               <div className="space-y-2">
@@ -423,6 +440,9 @@ export const ServiceManagement = ({
                 placeholder="Brief description of your service..."
                 rows={3}
               />
+              <div className="text-sm text-muted-foreground text-right">
+                {(pendingService.description || '').length}/500
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -474,7 +494,7 @@ export const ServiceManagement = ({
         {(() => {
           const restriction = getServicesRestriction();
           if (!restriction.isAllowed && !pendingService && !autoAddService) {
-            return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+            return <UpgradePrompt reason={restriction.upgradeReason} />;
           }
           
           if (!pendingService && !autoAddService && restriction.isAllowed) {
@@ -595,6 +615,9 @@ export const ServiceManagement = ({
                   onChange={(e) => updateService(service.id, 'title', e.target.value)}
                   placeholder="e.g., Consulting Services"
                 />
+                <div className="text-sm text-muted-foreground text-right">
+                  {service.title.length}/80
+                </div>
               </div>
 
               <div className="space-y-2">
@@ -621,6 +644,9 @@ export const ServiceManagement = ({
                 placeholder="Brief description of your service..."
                 rows={3}
               />
+              <div className="text-sm text-muted-foreground text-right">
+                {(service.description || '').length}/500
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -702,6 +728,9 @@ export const ServiceManagement = ({
                   onChange={(e) => updateService(pendingService.id, 'title', e.target.value)}
                   placeholder="e.g., Consulting Services"
                 />
+                <div className="text-sm text-muted-foreground text-right">
+                  {pendingService.title.length}/80
+                </div>
               </div>
 
               <div className="space-y-2">
@@ -728,6 +757,9 @@ export const ServiceManagement = ({
                 placeholder="Brief description of your service..."
                 rows={3}
               />
+              <div className="text-sm text-muted-foreground text-right">
+                {(pendingService.description || '').length}/500
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -779,7 +811,7 @@ export const ServiceManagement = ({
         {(() => {
           const restriction = getServicesRestriction();
           if (!restriction.isAllowed && !pendingService && !autoAddService) {
-            return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+            return <UpgradePrompt reason={restriction.upgradeReason} />;
           }
           
           if (!pendingService && !autoAddService && restriction.isAllowed) {

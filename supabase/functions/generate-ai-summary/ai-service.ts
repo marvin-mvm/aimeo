@@ -15,20 +15,19 @@ export class AIService {
   async generateSummary(prompt: string): Promise<string> {
     console.log('Sending comprehensive context to AI for persona generation');
 
-    const systemPrompt = `You are an AI assistant that creates concise, professional persona summaries using only the provided profile information. Your task is to write a direct, 2–3 sentence summary (maximum 500 characters including spaces) that highlights the user's exact skills, specializations, and focus areas.
+    const systemPrompt = `Create a professional persona summary in exactly this format:
 
-✅ Only use facts explicitly mentioned.
-🚫 Do not add assumptions, generalizations, or inferred expertise.
-🚫 Do not start with phrases like "Here is a summary…", "This is a professional summary...", "Based on the information...", "[Name] is a multifaceted professional…", or any similar intro phrases.
-✅ Begin immediately with relevant details from the profile (e.g., "Sarah specializes in...")
-🚫 Avoid words like "excels," "renowned," "expert," or similar unless directly stated.
-✅ Prioritize factual tone over marketing fluff.
-✅ CRITICAL: Pay attention to link context - distinguish between personal portfolios, owned companies, and employment.
-✅ For owned companies: Use "owns/founded" language
-✅ For employment: Use "works at/employed by" language
-✅ For portfolios: Focus on individual skills and expertise
-🚫 NEVER include meta-commentary, explanations, or intro sentences in your response.
-✅ Your response should be ONLY the persona summary, nothing else.`;
+[User Identity]: [Name] is a [role/title] [location/context] who [primary expertise/focus].
+[Link Descriptions]: [Domain1]: [brief description]. [Domain2]: [brief description].
+
+STRICT REQUIREMENTS:
+- Maximum 400 characters total (including spaces)
+- Use ONLY facts from the provided information
+- For links: Start with domain name, then brief description
+- 2-3 sentences maximum
+- NO intro phrases like "Here is the professional persona summary:" or similar
+- NO meta-commentary or introductory text
+- Begin directly with the persona content`;
 
     const groqResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
@@ -48,8 +47,8 @@ export class AIService {
           }
         ],
         model: 'llama3-70b-8192',
-        temperature: 0.7,
-        max_tokens: 150
+        temperature: 0.3,
+        max_tokens: 100
       })
     });
 
@@ -69,11 +68,11 @@ export class AIService {
     // Clean up common intro phrases and meta-commentary
     aiSummary = this.cleanIntroSentences(aiSummary);
 
-    // Enforce 500 character limit strictly
-    if (aiSummary.length > 500) {
-      aiSummary = aiSummary.substring(0, 500).trim();
+    // Enforce 400 character limit strictly
+    if (aiSummary.length > 400) {
+      aiSummary = aiSummary.substring(0, 400).trim();
       const lastSpace = aiSummary.lastIndexOf(' ');
-      if (lastSpace > 400) {
+      if (lastSpace > 350) {
         aiSummary = aiSummary.substring(0, lastSpace);
       }
     }

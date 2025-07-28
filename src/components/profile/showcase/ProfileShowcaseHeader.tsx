@@ -1,9 +1,9 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { MapPin, ThumbsUp } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { ProfileData } from "@/types/profile";
 import { EditableProfilePhoto } from "../EditableProfilePhoto";
+import { ProfileShowcaseSourceLinks } from "./ProfileShowcaseSourceLinks";
 
 interface ProfileShowcaseHeaderProps {
   profile: ProfileData;
@@ -52,14 +52,7 @@ export const ProfileShowcaseHeader = ({ profile, onUpdate }: ProfileShowcaseHead
             </div>
           )}
         </div>
-        
-        <div className="flex items-center gap-2">
-          <Badge variant="secondary" className="bg-slate-100 text-slate-700 border-slate-200 px-2 py-0.5">
-            <span className="text-xs font-medium mr-1">Aimeo Likes</span>
-            <ThumbsUp className="h-3 w-3 text-blue-600 mr-1" />
-            <span className="text-xs font-semibold">247</span>
-          </Badge>
-        </div>
+        <ProfileShowcaseSourceLinks profile={profile} />
       </div>
     </div>
   );

@@ -19,13 +19,18 @@ export const MobileNavigation = ({
   const [isOpen, setIsOpen] = useState(false);
 
   const handleTabClick = (tab: TabType) => {
-    onTabChange(tab);
+    if (tab === 'profile') {
+      // Handle profile navigation with authentication check
+      onCreateProfileClick(); // This already has the auth logic
+    } else {
+      onTabChange(tab);
+    }
     setIsOpen(false);
   };
 
   const navigationItems = [
     { id: 'search', label: 'AI Search', tab: 'search' as TabType },
-    { id: 'profiles', label: 'Browse Profiles', tab: 'profiles' as TabType },
+    { id: 'chats', label: 'Chats', tab: 'search' as TabType },
   ];
 
   return (

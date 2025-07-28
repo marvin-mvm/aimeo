@@ -47,22 +47,27 @@ serve(async (req) => {
     console.log(`Prepared ${profilesForAnalysis.length} profiles for analysis`);
 
     // Find relevant profiles using Groq AI with offers-focused prompt
-    const offersQuery = `Find professionals who are making offers that match: ${query}. Focus on their offers, services they're providing, and what they're willing to give or help with.`
+    const offersQuery = `Find individual offers that match: ${query}. Focus on what people are offering or willing to provide.`
     console.log('Sending query to Groq:', offersQuery);
     
-    const matchedProfileIds = await groqService.findRelevantProfiles(offersQuery, profilesForAnalysis)
-    console.log('Groq returned profile IDs:', matchedProfileIds);
+    let matchedOfferIds = []
+    try {
+      matchedOfferIds = await groqService.findRelevantOffers(offersQuery, profilesForAnalysis)
+      console.log('Groq returned offer IDs:', matchedOfferIds);
+    } catch (groqError) {
+      console.error('Groq service error:', groqError.message);
+      matchedOfferIds = []
+    }
 
-    // Get detailed matched profiles with counts
-    console.log('Getting matched profiles with details...');
-    const validProfiles = await offersMatcher.getMatchedProfiles(matchedProfileIds, profiles)
-    console.log(`Returning ${validProfiles.length} matched offer providers from ${profiles.length} total profiles`);
+    console.log('Getting matched offers with details...');
+    const matchedOffers = await offersMatcher.getMatchedOffers(matchedOfferIds, profiles)
+    console.log(`Returning ${matchedOffers.length} matched offers from ${profiles.length} total profiles`);
 
-    const response: SearchResponse = { matches: validProfiles }
+    const response: SearchResponse = { matches: matchedOffers }
 
     console.log('=== OFFERS SEARCH RESPONSE ===');
-    console.log('Response matches count:', validProfiles.length);
-    console.log('Sample response (first 2 matches):', validProfiles.slice(0, 2));
+    console.log('Response matches count:', matchedOffers.length);
+    console.log('Sample response (first 2 matches):', matchedOffers.slice(0, 2));
 
     return new Response(
       JSON.stringify(response),
@@ -76,7 +81,7 @@ serve(async (req) => {
     console.error('Error stack:', error.stack);
     
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: error.message, matches: [] }),
       { 
         status: 500, 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' } 

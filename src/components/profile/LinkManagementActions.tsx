@@ -5,9 +5,11 @@ import { Plus } from "lucide-react";
 interface LinkManagementActionsProps {
   canAddMore: boolean;
   onAddLink: () => void;
+  maxLinks?: number;
+  currentCount?: number;
 }
 
-export const LinkManagementActions = ({ canAddMore, onAddLink }: LinkManagementActionsProps) => {
+export const LinkManagementActions = ({ canAddMore, onAddLink, maxLinks, currentCount }: LinkManagementActionsProps) => {
   if (canAddMore) {
     return (
       <Button
@@ -22,9 +24,13 @@ export const LinkManagementActions = ({ canAddMore, onAddLink }: LinkManagementA
     );
   }
 
+  const limitText = maxLinks !== undefined && currentCount !== undefined 
+    ? `Maximum of ${maxLinks} professional links reached`
+    : 'Maximum professional links reached';
+
   return (
     <p className="text-sm text-gray-500 text-center">
-      Maximum of 3 professional links reached
+      {limitText}
     </p>
   );
 };

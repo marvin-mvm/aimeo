@@ -5,15 +5,30 @@ import { useToast } from "@/hooks/use-toast";
 import { Message } from "@/types/chat";
 import { SearchType } from "./SearchTypeToggle";
 import { useCredits } from "@/hooks/useCredits";
+import { useConversationMessages } from "@/hooks/useConversationMessages";
 
 interface SearchMessagesProps {
   initialMessage?: string;
   initialSearchType?: SearchType;
   onMessageProcessed?: () => void;
+  conversationId?: string;
+  onAutoCreateConversation?: (query: string, searchType: SearchType) => Promise<string | undefined>;
 }
 
-export const useSearchMessages = ({ initialMessage, initialSearchType, onMessageProcessed }: SearchMessagesProps = {}) => {
-  const [messages, setMessages] = useState<Message[]>([
+export const useSearchMessages = ({ initialMessage, initialSearchType, onMessageProcessed, conversationId, onAutoCreateConversation }: SearchMessagesProps = {}) => {
+  const { toast } = useToast();
+  const { consumeCredits, hasCredits, loading: creditsLoading, refreshCredits } = useCredits();
+  
+  // Conversation message management
+  const {
+    messages: conversationMessages,
+    loading: conversationLoading,
+    saveMessage,
+    clearMessages
+  } = useConversationMessages(conversationId);
+
+  // Local state for new conversations
+  const [localMessages, setLocalMessages] = useState<Message[]>([
     {
       id: '1',
       type: 'ai',
@@ -21,12 +36,20 @@ export const useSearchMessages = ({ initialMessage, initialSearchType, onMessage
       timestamp: new Date()
     }
   ]);
+  
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [currentSearchType, setCurrentSearchType] = useState<SearchType>('persona');
   const [initialMessageProcessed, setInitialMessageProcessed] = useState(false);
-  const { toast } = useToast();
-  const { consumeCredits, hasCredits, loading: creditsLoading } = useCredits();
+  const [activeConversationId, setActiveConversationId] = useState<string | undefined>(conversationId);
+
+  // Track conversation ID changes
+  useEffect(() => {
+    setActiveConversationId(conversationId);
+  }, [conversationId]);
+
+  // Use conversation messages if we have a conversation, otherwise use local messages
+  const messages = activeConversationId ? conversationMessages : localMessages;
 
   const handleSendMessage = useCallback(async (messageToSend?: string, searchType?: SearchType) => {
     const currentInput = messageToSend || input;
@@ -37,6 +60,16 @@ export const useSearchMessages = ({ initialMessage, initialSearchType, onMessage
     if (!currentInput.trim()) {
       console.log('Empty input, returning early');
       return;
+    }
+
+    // Auto-create conversation if user is authenticated and no conversation exists
+    let currentActiveConversationId = activeConversationId;
+    if (!currentActiveConversationId && onAutoCreateConversation) {
+      console.log('Auto-creating conversation for first message:', currentInput);
+      currentActiveConversationId = await onAutoCreateConversation(currentInput, searchTypeToUse);
+      if (currentActiveConversationId) {
+        setActiveConversationId(currentActiveConversationId);
+      }
     }
 
     // Wait for credits to load, then check if user has enough credits for search
@@ -69,7 +102,13 @@ export const useSearchMessages = ({ initialMessage, initialSearchType, onMessage
       timestamp: new Date()
     };
 
-    setMessages(prev => [...prev, userMessage]);
+    // Update messages based on whether we have a conversation or not
+    if (currentActiveConversationId) {
+      await saveMessage(currentActiveConversationId, currentInput, 'user', searchTypeToUse);
+    } else {
+      setLocalMessages(prev => [...prev, userMessage]);
+    }
+    
     setInput("");
     setIsLoading(true);
 
@@ -104,7 +143,12 @@ export const useSearchMessages = ({ initialMessage, initialSearchType, onMessage
       timestamp: new Date(),
       isLoading: true
     };
-    setMessages(prev => [...prev, loadingMessage]);
+    // Add loading message
+    if (currentActiveConversationId) {
+      await saveMessage(currentActiveConversationId, 'Searching...', 'assistant', searchTypeToUse, { isLoading: true });
+    } else {
+      setLocalMessages(prev => [...prev, loadingMessage]);
+    }
 
     try {
       console.log('Sending search request for:', currentInput, 'Type:', searchTypeToUse);
@@ -144,6 +188,8 @@ export const useSearchMessages = ({ initialMessage, initialSearchType, onMessage
       const profiles = response.data?.matches || [];
       
       let responseContent = '';
+      const searchTypeLabel = searchTypeToUse === 'persona' ? 'profiles' : searchTypeToUse;
+      
       if (profiles.length === 0) {
         if (searchTypeToUse === 'products') {
           responseContent = `I searched through all available products but couldn't find any that closely match "${currentInput}". This could mean:\n\n• No products with matching descriptions are currently in our database\n• Try using different keywords or broader terms\n• The search might be too specific\n\nTry searching for broader terms like "web development", "design services", or "consulting".`;
@@ -157,29 +203,9 @@ export const useSearchMessages = ({ initialMessage, initialSearchType, onMessage
           responseContent = `I searched through all available profiles but couldn't find any that closely match "${currentInput}". This could mean:\n\n• No professionals with matching skills are currently in our database\n• Try using different keywords or broader terms\n• The search might be too specific\n\nTry searching for broader terms like "designer", "developer", "content creator", or "consultant".`;
         }
       } else if (profiles.length === 1) {
-        if (searchTypeToUse === 'products') {
-          responseContent = `I found 1 professional offering products matching "${currentInput}". Here's the result:`;
-        } else if (searchTypeToUse === 'services') {
-          responseContent = `I found 1 professional offering services matching "${currentInput}". Here's the result:`;
-        } else if (searchTypeToUse === 'offers') {
-          responseContent = `I found 1 professional making offers matching "${currentInput}". Here's the result:`;
-        } else if (searchTypeToUse === 'asks') {
-          responseContent = `I found 1 professional making asks matching "${currentInput}". Here's the result:`;
-        } else {
-          responseContent = `I found 1 professional matching "${currentInput}". Here's the result:`;
-        }
+        responseContent = `I found 1 ${searchTypeLabel === 'profiles' ? 'profile' : searchTypeLabel === 'services' ? 'service' : searchTypeLabel === 'products' ? 'product' : searchTypeLabel.slice(0, -1)} matching "${currentInput}". Here's the result:`;
       } else {
-        if (searchTypeToUse === 'products') {
-          responseContent = `I found ${profiles.length} professionals offering products matching "${currentInput}". Here are the results:`;
-        } else if (searchTypeToUse === 'services') {
-          responseContent = `I found ${profiles.length} professionals offering services matching "${currentInput}". Here are the results:`;
-        } else if (searchTypeToUse === 'offers') {
-          responseContent = `I found ${profiles.length} professionals making offers matching "${currentInput}". Here are the results:`;
-        } else if (searchTypeToUse === 'asks') {
-          responseContent = `I found ${profiles.length} professionals making asks matching "${currentInput}". Here are the results:`;
-        } else {
-          responseContent = `I found ${profiles.length} professionals matching "${currentInput}". Here are the results ranked by relevance and profile completeness:`;
-        }
+        responseContent = `I found ${profiles.length} ${searchTypeLabel} matching "${currentInput}". Here are the results:`;
       }
 
       const aiMessage: Message = {
@@ -187,12 +213,32 @@ export const useSearchMessages = ({ initialMessage, initialSearchType, onMessage
         type: 'ai',
         content: responseContent,
         timestamp: new Date(),
-        profiles: profiles,
+        ...(searchTypeToUse === 'asks' ? { asks: profiles } : 
+            searchTypeToUse === 'offers' ? { offers: profiles } :
+            searchTypeToUse === 'services' ? { services: profiles } :
+            searchTypeToUse === 'products' ? { products: profiles } :
+            { profiles: profiles }),
         searchType: searchTypeToUse // Add search type to message for proper rendering
       };
 
       // Remove loading message and add the actual response
-      setMessages(prev => prev.filter(msg => !msg.isLoading).concat([aiMessage]));
+      // Save the AI response to conversation or local state
+      if (currentActiveConversationId) {
+        // Save the appropriate data type based on search type
+        const messageData = searchTypeToUse === 'asks' ? { asks: profiles } : 
+                           searchTypeToUse === 'offers' ? { offers: profiles } :
+                           searchTypeToUse === 'services' ? { services: profiles } :
+                           searchTypeToUse === 'products' ? { products: profiles } :
+                           { profiles: profiles };
+        await saveMessage(currentActiveConversationId, responseContent, 'assistant', searchTypeToUse, messageData);
+      } else {
+        setLocalMessages(prev => prev.filter(msg => !msg.isLoading).concat([aiMessage]));
+      }
+      
+      // Refresh credits after successful search to ensure UI is updated
+      setTimeout(() => {
+        refreshCredits();
+      }, 100);
 
     } catch (error: any) {
       console.error('Error searching:', error);
@@ -215,7 +261,12 @@ export const useSearchMessages = ({ initialMessage, initialSearchType, onMessage
       };
 
       // Remove loading message and add error message
-      setMessages(prev => prev.filter(msg => !msg.isLoading).concat([errorAiMessage]));
+      // Save error message to conversation or local state  
+      if (currentActiveConversationId) {
+        await saveMessage(currentActiveConversationId, errorMessage, 'assistant', searchTypeToUse);
+      } else {
+        setLocalMessages(prev => prev.filter(msg => !msg.isLoading).concat([errorAiMessage]));
+      }
       
       toast({
         title: "Search Error",
@@ -225,7 +276,7 @@ export const useSearchMessages = ({ initialMessage, initialSearchType, onMessage
     } finally {
       setIsLoading(false);
     }
-  }, [input, currentSearchType, creditsLoading, hasCredits, consumeCredits, toast]);
+  }, [input, currentSearchType, creditsLoading, hasCredits, consumeCredits, refreshCredits, toast, activeConversationId, saveMessage, onAutoCreateConversation]);
 
   // Handle initial message from chat box
   useEffect(() => {
@@ -245,7 +296,7 @@ export const useSearchMessages = ({ initialMessage, initialSearchType, onMessage
         onMessageProcessed?.();
       }, 100);
     }
-  }, [initialMessage, initialSearchType, creditsLoading, initialMessageProcessed]);
+  }, [initialMessage, initialSearchType, creditsLoading, initialMessageProcessed, handleSendMessage, onMessageProcessed]);
 
   return {
     messages,

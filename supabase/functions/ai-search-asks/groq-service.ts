@@ -11,7 +11,7 @@ export class GroqService {
     }
   }
 
-  async findRelevantProfiles(query: string, profiles: ProfileForAnalysis[]): Promise<string[]> {
+  async findRelevantAsks(query: string, profiles: ProfileForAnalysis[]): Promise<string[]> {
     console.log(`Analyzing ${profiles.length} profiles for query: "${query}"`);
     
     if (profiles.length === 0) {
@@ -19,38 +19,46 @@ export class GroqService {
       return [];
     }
 
-    // Create a comprehensive prompt for ask-focused search
-    const profilesData = profiles.map(profile => {
-      const profileInfo = [
-        `ID: ${profile.id}`,
-        `Name: ${profile.name} ${profile.surname || ''}`.trim(),
-        profile.ask_summaries.length > 0 ? `Asks: ${profile.ask_summaries.join('; ')}` : 'Asks: None',
-        profile.bio ? `Bio: ${profile.bio}` : '',
-        profile.country ? `Country: ${profile.country}` : '',
-        profile.ai_summary ? `AI Summary: ${profile.ai_summary}` : '',
-        profile.content_summaries.length > 0 ? `Content: ${profile.content_summaries.slice(0, 2).join('; ')}` : ''
-      ].filter(Boolean).join('\n');
-      
-      return `Profile ${profile.id}:\n${profileInfo}`;
+    // Create a comprehensive prompt for ask-focused search that returns individual ask IDs
+    const allAsks = profiles.flatMap(profile => 
+      profile.ask_summaries.map((askText, index) => ({
+        profile_id: profile.id,
+        ask_index: index,
+        ask_text: askText,
+        profile_name: `${profile.name} ${profile.surname || ''}`.trim(),
+        profile_country: profile.country,
+        profile_bio: profile.bio
+      }))
+    );
+
+    if (allAsks.length === 0) {
+      console.log('No asks found in profiles');
+      return [];
+    }
+
+    const asksData = allAsks.map((ask, globalIndex) => {
+      return `Ask ${globalIndex + 1}:
+ID: ${ask.profile_id}_${ask.ask_index}
+Text: ${ask.ask_text}
+Posted by: ${ask.profile_name}${ask.profile_country ? ` (${ask.profile_country})` : ''}`;
     }).join('\n\n');
 
-const prompt = `You are a professional matching system. Analyze these profiles and find the ones that best match the search query focusing on their ASKS.
+const prompt = `You are a professional matching system. Analyze these individual asks and find the ones that best match the search query.
 
 Search Query: "${query}"
 
-Profiles:
-${profilesData}
+Available Asks:
+${asksData}
 
 Instructions:
-1. Focus EXCLUSIVELY on the "Asks" section of each profile - this is what they're actively looking for or need help with
-2. IGNORE bio, AI summary, name, country, and all other profile information unless the search query EXPLICITLY mentions them
-3. When searching for a person's name, ONLY match profiles where that person's name appears in the "Asks" text itself
-4. Return the profile IDs that have asks most relevant to the query
-5. ONLY include profiles that are highly relevant - if no profiles match well, return an empty array
-6. Maximum 3 profile IDs
+1. Focus EXCLUSIVELY on the "Text" field of each ask - this is what people are actively looking for or need help with
+2. Match asks based on their content relevance to the query
+3. Return the ask IDs that are most relevant to the query
+4. ONLY include asks that are highly relevant - if no asks match well, return an empty array
+5. Maximum 5 ask IDs
 
-CRITICAL: Return ONLY a JSON array of profile IDs, with no explanations before or after. Your entire response must be a valid JSON array.
-Example valid response: ["id1", "id2", "id3"]
+CRITICAL: Return ONLY a JSON array of ask IDs, with no explanations before or after. Your entire response must be a valid JSON array.
+Example valid response: ["profile1_0", "profile2_1", "profile3_0"]
 Example empty response: []
 
 DO NOT add any explanatory text before or after the JSON array.`;
@@ -107,20 +115,20 @@ DO NOT add any explanatory text before or after the JSON array.`;
         const jsonContent = jsonMatch ? jsonMatch[0] : content.trim();
         
         console.log('Extracted JSON content:', jsonContent);
-        const profileIds = JSON.parse(jsonContent);
-        console.log('Parsed profile IDs from Groq:', profileIds);
+        const askIds = JSON.parse(jsonContent);
+        console.log('Parsed ask IDs from Groq:', askIds);
         
-        if (!Array.isArray(profileIds)) {
-          console.error('Groq response is not an array:', profileIds);
+        if (!Array.isArray(askIds)) {
+          console.error('Groq response is not an array:', askIds);
           return [];
         }
 
-        // Filter to only valid profile IDs that exist in our profiles
-        const validIds = profileIds.filter(id => 
-          typeof id === 'string' && profiles.some(p => p.id === id)
-        ).slice(0, 3);
+        // Filter to only valid ask IDs
+        const validIds = askIds.filter(id => 
+          typeof id === 'string' && allAsks.some((_, index) => `${allAsks[index].profile_id}_${allAsks[index].ask_index}` === id)
+        ).slice(0, 5);
         
-        console.log('Valid profile IDs after filtering:', validIds);
+        console.log('Valid ask IDs after filtering:', validIds);
         return validIds;
       } catch (parseError) {
         console.error('Failed to parse Groq JSON response:', parseError);

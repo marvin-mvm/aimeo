@@ -23,6 +23,7 @@ export const LinkManagement = ({ profile, onUpdate, isProfileSaved = false, prof
     profileId
   });
   const { getLinksRestriction, isFreeUser } = useTierRestrictions(profile);
+  const linksRestriction = getLinksRestriction();
 
   // For free users, always ensure there's exactly one link slot
   const currentLink = links[0] || null;
@@ -33,6 +34,12 @@ export const LinkManagement = ({ profile, onUpdate, isProfileSaved = false, prof
 
   const onUpdateLink = async (id: string, field: keyof import("@/types/link").Link, value: string) => {
     await updateLink(id, field, value);
+  };
+
+  const onAddLink = async () => {
+    if (linksRestriction.isAllowed) {
+      await addLink();
+    }
   };
 
   // For free users, ensure there's always one link slot available
@@ -53,7 +60,10 @@ export const LinkManagement = ({ profile, onUpdate, isProfileSaved = false, prof
     <Card>
       <CardHeader>
         <CardTitle>
-          <LinkManagementHeader links={links} />
+          <LinkManagementHeader 
+            links={links} 
+            maxLinks={linksRestriction.remainingCount + links.length}
+          />
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -95,8 +105,10 @@ export const LinkManagement = ({ profile, onUpdate, isProfileSaved = false, prof
             ))}
             
             <LinkManagementActions 
-              canAddMore={getLinksRestriction().isAllowed}
-              onAddLink={addLink}
+              canAddMore={linksRestriction.isAllowed}
+              onAddLink={onAddLink}
+              maxLinks={linksRestriction.remainingCount + links.length}
+              currentCount={links.length}
             />
           </>
         )}

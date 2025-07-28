@@ -82,7 +82,7 @@ export const useLinkOperations = () => {
         .from('profiles')
         .select('id')
         .eq('user_id', session.user.id)
-        .single();
+        .maybeSingle();
 
       if (!profileData) {
         throw new Error('Profile not found');
@@ -110,33 +110,25 @@ export const useLinkOperations = () => {
 
       console.log('Content analysis completed:', data);
 
-      // Fetch the updated link data from the database
-      const { data: updatedLinkData, error: linkError } = await supabase
-        .from('links')
-        .select('*')
-        .eq('id', linkId)
-        .single();
-
-      if (linkError) {
-        console.error('Error fetching updated link:', linkError);
-        throw linkError;
+      // Find the result for this specific link
+      const linkResult = data?.results?.find((result: any) => result.linkId === linkId);
+      
+      if (!linkResult || !linkResult.success) {
+        throw new Error(linkResult?.error || 'Analysis failed');
       }
 
-      console.log('Updated link data from database:', updatedLinkData);
-
-      // Create the updated link object with all the new data
+      // Create the updated link object using the data returned from the edge function
       const updatedLink: Link = {
-        id: updatedLinkData.id,
-        url: updatedLinkData.url,
-        title: updatedLinkData.title || '',
-        description: updatedLinkData.description || '',
-        scraped_content: updatedLinkData.scraped_content || '',
-        content_analysis: updatedLinkData.content_analysis,
-        content_summary: updatedLinkData.content_summary,
-        scraped_at: updatedLinkData.scraped_at || '',
-        scraping_status: (updatedLinkData.scraping_status || 'pending') as 'pending' | 'processing' | 'completed' | 'failed',
-        error_message: updatedLinkData.error_message
+        ...link,
+        scraping_status: 'completed' as const,
+        scraped_content: linkResult.linkData?.scraped_content || '',
+        content_analysis: linkResult.linkData?.content_analysis || null,
+        content_summary: linkResult.linkData?.content_summary || '',
+        scraped_at: linkResult.linkData?.scraped_at || new Date().toISOString(),
+        error_message: null
       };
+
+      console.log('Created updated link object from edge function response:', updatedLink);
 
       // Update the specific link with the new data and force a re-render
       const updatedLinks = links.map((l: Link) => {

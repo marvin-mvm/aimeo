@@ -119,7 +119,7 @@ const AiMe = () => {
                   Aimeo —{" "}
                   <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-pink-600 tracking-tight font-bold">AI's Source</span> of{" "}
                   <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600 tracking-tight font-bold">Truth</span> About{" "}
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-600 to-orange-600 tracking-tight font-bold">You</span>
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-600 to-indigo-600 tracking-tight font-bold">You</span>
                   <br />
                   <span className="text-slate-500 text-lg sm:text-3xl">Control your AI persona in the age of AI.</span>
                 </h1>
@@ -183,7 +183,7 @@ const AiMe = () => {
         {/* Problem Section */}
         <section id="problem" className="py-16 sm:py-24 bg-gradient-to-br from-slate-50 via-white to-red-50/30 relative overflow-hidden">
           <div className="absolute inset-0 opacity-5">
-            <div className="absolute top-10 left-1/4 w-96 h-96 bg-gradient-to-br from-red-400/30 to-orange-400/30 rounded-full blur-3xl"></div>
+            <div className="absolute top-10 left-1/4 w-96 h-96 bg-gradient-to-br from-red-400/30 to-indigo-400/30 rounded-full blur-3xl"></div>
           </div>
           
           <ResponsiveContainer className="relative z-10">
@@ -497,8 +497,8 @@ const AiMe = () => {
                   {/* Item 5 */}
                   <CarouselItem className="pl-2 md:pl-4 md:basis-1/3">
                     <div className="text-center space-y-6 group py-4">
-                      <div className="mx-auto w-16 h-16 bg-gradient-to-br from-orange-100 to-orange-200 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-lg overflow-visible">
-                        <Search className="w-8 h-8 text-orange-600 stroke-[1.5]" />
+                      <div className="mx-auto w-16 h-16 bg-gradient-to-br from-indigo-100 to-indigo-200 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-lg overflow-visible">
+                        <Search className="w-8 h-8 text-indigo-600 stroke-[1.5]" />
                       </div>
                       <div className="space-y-4">
                         <h3 className="text-xl font-bold text-slate-900 leading-tight">Built for future AI discovery beyond traditional SEO</h3>
@@ -738,14 +738,14 @@ const AiMe = () => {
               <Card className="bg-gradient-to-br from-white to-slate-50/50 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
                 <CardContent className="p-6">
                   <div className="flex items-center gap-3 mb-4">
-                    <div className="w-8 h-8 bg-orange-600 rounded-full flex items-center justify-center">
+                    <div className="w-8 h-8 bg-indigo-600 rounded-full flex items-center justify-center">
                       <Building2 className="w-4 h-4 text-white" />
                     </div>
                     <h3 className="text-lg font-bold text-slate-900">Phase 4</h3>
                   </div>
                   <div className="space-y-2">
                     <div className="flex items-start space-x-3">
-                      <div className="w-4 h-4 rounded-full border-2 border-orange-600 mt-0.5 flex-shrink-0"></div>
+                      <div className="w-4 h-4 rounded-full border-2 border-indigo-600 mt-0.5 flex-shrink-0"></div>
                       <span className="text-slate-700 text-sm font-medium leading-relaxed">B2B and Pro Tools for recruitment, lead generation, and AI data feeds.</span>
                     </div>
                   </div>

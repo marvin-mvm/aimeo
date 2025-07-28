@@ -43,27 +43,31 @@ export class ServicesFetcher {
     return profiles || [];
   }
 
-  prepareProfilesForAnalysis(profiles: any[]) {
-    return profiles
+  prepareServicesForAnalysis(profiles: any[]) {
+    const allServices: any[] = [];
+    
+    profiles
       .filter(profile => profile.services && profile.services.length > 0)
-      .map(profile => {
+      .forEach(profile => {
         const activeServices = profile.services.filter((service: any) => service.is_active);
         
-        const serviceSummaries = activeServices.map((service: any) => 
-          `${service.title} - ${service.description || ''} (${service.price ? `${service.price} ${service.currency || 'USD'}` : 'Price not specified'})`
-        );
-        
-        return {
-          id: profile.id,
-          name: profile.name,
-          surname: profile.surname || '',
-          bio: profile.bio || '',
-          country: profile.country || 'Not specified',
-          age: profile.age || 'Not specified',
-          ai_summary: profile.ai_summary || '',
-          service_summaries: serviceSummaries,
-          content_summaries: [] // Can be populated if needed
-        };
+        activeServices.forEach((service: any) => {
+          allServices.push({
+            service_id: service.id,
+            service_title: service.title,
+            service_description: service.description || '',
+            service_price: service.price ? `${service.price} ${service.currency || 'USD'}` : 'Price not specified',
+            profile_id: profile.id,
+            profile_name: profile.name,
+            profile_surname: profile.surname || '',
+            profile_bio: profile.bio || '',
+            profile_country: profile.country || 'Not specified',
+            profile_age: profile.age || 'Not specified',
+            profile_ai_summary: profile.ai_summary || ''
+          });
+        });
       });
+    
+    return allServices;
   }
 }

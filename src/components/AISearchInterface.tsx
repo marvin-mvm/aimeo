@@ -1,12 +1,13 @@
 
 import { SearchContainer } from "./search/SearchContainer";
 import { SearchType } from "./search/SearchTypeToggle";
+import { TabType } from "./TabNavigation";
 
 interface AISearchInterfaceProps {
   initialMessage?: string;
   initialSearchType?: SearchType;
   onMessageProcessed?: () => void;
-  onTabChange?: (tab: 'search' | 'create' | 'profiles') => void;
+  onTabChange?: (tab: TabType) => void;
 }
 
 export const AISearchInterface = ({ 

@@ -8,17 +8,21 @@ import { useFacebookPixel } from "@/hooks/useFacebookPixel";
 import Landing from "./pages/Landing";
 import EcomLanding from "./pages/EcomLanding";
 import AISearch from "./pages/AISearch";
+import Search from "./pages/Search";
 import Auth from "./pages/Auth";
 import ProfileView from "./pages/ProfileView";
 import MyProfile from "./pages/MyProfile";
 import Settings from "./pages/Settings";
 import Billing from "./pages/Billing";
+import Credits from "./pages/Credits";
 import { FacebookPixelProvider } from "@/components/FacebookPixelProvider";
+import { TierProvider } from "@/contexts/TierContext";
 import NotFound from "./pages/NotFound";
 import ApiDirectory from "./pages/ApiDirectory";
 import AimeoMarkdowns from "./pages/AimeoMarkdowns";
 import AiMe from "./pages/AiMe";
 import AiMeWaitlist from "./pages/AiMeWaitlist";
+import AimeoLanding from "./pages/AimeoLanding";
 
 const queryClient = new QueryClient();
 
@@ -29,15 +33,17 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <FacebookPixelProvider>
-          <Routes>
+          <TierProvider>
+            <Routes>
             <Route path="/" element={<AiMeWaitlist />} />
             <Route path="/ecom" element={<EcomLanding />} />
             <Route path="/landing" element={<Landing />} />
-            <Route path="/search" element={<AISearch />} />
+            <Route path="/search" element={<Search />} />
             <Route path="/ai-search" element={<AISearch />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/myprofile" element={<MyProfile />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/credits" element={<Credits />} />
             <Route path="/billing" element={<Billing />} />
             <Route path="/profile/:id" element={<ProfileView />} />
             {/* Sitemap handled by edge function directly */}
@@ -46,8 +52,10 @@ const App = () => (
             <Route path="/ai-summaries" element={<AimeoMarkdowns />} /> {/* Legacy redirect */}
             <Route path="/ai-me" element={<AiMe />} />
             <Route path="/ai-me-waitlist" element={<AiMeWaitlist />} />
+            <Route path="/aimeo" element={<AimeoLanding />} />
             <Route path="*" element={<NotFound />} />
-          </Routes>
+            </Routes>
+          </TierProvider>
         </FacebookPixelProvider>
       </BrowserRouter>
     </TooltipProvider>

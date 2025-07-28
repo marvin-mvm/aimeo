@@ -1,18 +1,24 @@
 
 import { useState, useCallback } from "react";
-import { ProfileWelcomeCard } from "@/components/profile/ProfileWelcomeCard";
+import { useNavigate } from "react-router-dom";
+
 import { AISummary } from "@/components/profile/AISummary";
 import { AimeoMarkdown } from "@/components/profile/AimeoMarkdown";
 import { ProfileShowcaseCard } from "@/components/profile/ProfileShowcaseCard";
-import { ProfileHeader } from "@/components/profile/dashboard/ProfileHeader";
+import { ChatbotCreditNotification } from "@/components/profile/ChatbotCreditNotification";
+
 import { ProfileStats } from "@/components/profile/dashboard/ProfileStats";
-import { SocialLinks } from "@/components/profile/SocialLinks";
+import Header from "@/components/Header";
+import { TabType } from "@/components/TabNavigation";
 
 import { useProfileData } from "@/hooks/useProfileData";
 import { useProfileCompletion } from "@/hooks/useProfileCompletion";
 import { useAutoLinkCreation } from "@/hooks/useAutoLinkCreation";
+import { useUserProfile } from "@/hooks/useUserProfile";
+import { useChatbotCreditNotifications } from "@/hooks/useChatbotCreditNotifications";
 
 const MyProfile = () => {
+  const navigate = useNavigate();
   const [showProfileCompletion, setShowProfileCompletion] = useState(false);
   const [hasProfileChanges, setHasProfileChanges] = useState(false);
   
@@ -27,6 +33,22 @@ const MyProfile = () => {
   // Use profile completion hook
   const profileCompletion = useProfileCompletion();
   const { isNewUser, percentage } = profileCompletion;
+
+  // Get user profile for header
+  const { user, userProfile } = useUserProfile();
+  
+  // Enable chatbot credit notifications
+  useChatbotCreditNotifications();
+
+  const handleCreateProfileClick = () => {
+    // Already on the profile page
+  };
+
+  const handleTabChange = (tab: TabType) => {
+    if (tab === 'search') {
+      navigate('/ai-search');
+    }
+  };
 
   const handleProfileUpdate = useCallback((updates: Partial<typeof profile>) => {
     setProfile(prev => ({ ...prev, ...updates }));
@@ -70,13 +92,28 @@ const MyProfile = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 p-6 text-[85%]">
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header */}
-        <ProfileHeader />
+    <div className="min-h-screen bg-[hsl(var(--tt-background))]">
+      <Header
+        user={user}
+        userProfile={userProfile}
+        activeTab="profile"
+        onTabChange={handleTabChange}
+        onCreateProfileClick={handleCreateProfileClick}
+      />
+      <div className="p-6">
+        <div className="max-w-7xl mx-auto space-y-6">
+          {/* Page Header */}
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold text-[hsl(var(--tt-primary-dark))] tracking-tight">
+                My Dashboard
+              </h1>
+              <p className="text-[hsl(var(--tt-muted-text))] mt-1">Manage your professional persona and offerings</p>
+            </div>
+          </div>
 
-        {/* Welcome Card for New Users */}
-        {isNewUser && <ProfileWelcomeCard />}
+          {/* Chatbot Credit Notification */}
+          <ChatbotCreditNotification />
 
         {/* Stats Cards */}
         <ProfileStats 
@@ -92,32 +129,23 @@ const MyProfile = () => {
 
 
         {/* Profile Showcase Section */}
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <div className="flex flex-col xl:grid xl:grid-cols-3 gap-2 xl:gap-6">
           {/* Professional Profile Component */}
-          <div className="w-full space-y-6">
-            <div className="h-[600px]">
-              <AISummary 
-                profile={profile}
-                onUpdate={handleProfileUpdate}
-                onEditProfile={() => {}} // Removed old dialog functionality
-                isProfileSaved={isProfileSaved}
-                profileId={profileId}
-                onGenerateAI={handleGenerateAI}
-                generatingAI={generatingAI}
-                onHasChanges={setHasProfileChanges}
-              />
-            </div>
+          <div className="w-full">
+            <AISummary 
+              profile={profile}
+              onUpdate={handleProfileUpdate}
+              onEditProfile={() => {}} // Removed old dialog functionality
+              isProfileSaved={isProfileSaved}
+              profileId={profileId}
+              onGenerateAI={handleGenerateAI}
+              generatingAI={generatingAI}
+              onHasChanges={setHasProfileChanges}
+            />
           </div>
 
-          {/* Aimeo Markdown Component */}
-          <div className="w-full space-y-6">
-            <div className="h-[600px]">
-              <AimeoMarkdown profile={profile} profileId={profileId} />
-            </div>
-          </div>
-
-          {/* Beautiful Profile Showcase Card */}
-          <div className="w-full h-[600px] space-y-6">
+          {/* Beautiful Profile Showcase Card - Moved to middle */}
+          <div className="w-full xl:h-[600px]">
             <ProfileShowcaseCard 
               profile={profile}
               mockStats={mockStats}
@@ -126,17 +154,16 @@ const MyProfile = () => {
               generatingAI={generatingAI}
               hasProfileChanges={hasProfileChanges}
             />
-            
-            {/* Social Links Section - Standalone */}
-            <div className="w-full">
-              <SocialLinks 
-                profile={profile}
-                onUpdate={handleProfileUpdate}
-                isProfileSaved={isProfileSaved}
-                profileId={profileId}
-              />
+          </div>
+
+          {/* Aimeo Markdown Component - Moved to right */}
+          <div className="w-full">
+            <div className="xl:h-[600px]">
+              <AimeoMarkdown profile={profile} profileId={profileId} />
             </div>
           </div>
+        </div>
+
         </div>
       </div>
     </div>

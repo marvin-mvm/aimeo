@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Loader2 } from "lucide-react";
 
 interface PayPalButtonProps {
-  tier: 'starter' | 'paid';
+  tier: 'starter';
   userId?: string;
   onSuccess?: () => void;
 }
@@ -50,36 +50,21 @@ export const PayPalButton = ({ tier, userId, onSuccess }: PayPalButtonProps) => 
     }
   };
 
-  const tierDetails = {
-    starter: { name: 'Starter Plan', price: '$7/month', credits: '100 additional credits' },
-    paid: { name: 'Pro Plan', price: '$29.99/month', credits: '500 additional credits' }
-  };
-
-  const details = tierDetails[tier];
-
   return (
-    <div className="space-y-4">
-      <div className="text-center">
-        <h3 className="text-lg font-semibold">{details.name}</h3>
-        <p className="text-2xl font-bold text-primary">{details.price}</p>
-        <p className="text-sm text-muted-foreground">{details.credits}</p>
-      </div>
-      
-      <Button
-        onClick={handlePayPalCheckout}
-        disabled={loading}
-        className="w-full bg-[#0070ba] hover:bg-[#005ea6] text-white"
-        size="lg"
-      >
-        {loading ? (
-          <>
-            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-            Processing...
-          </>
-        ) : (
-          `Subscribe with PayPal`
-        )}
-      </Button>
-    </div>
+    <Button
+      onClick={handlePayPalCheckout}
+      disabled={loading}
+      className="w-full bg-[#0070ba] hover:bg-[#005ea6] text-white"
+      size="lg"
+    >
+      {loading ? (
+        <>
+          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+          Processing...
+        </>
+      ) : (
+        `Subscribe with PayPal`
+      )}
+    </Button>
   );
 };

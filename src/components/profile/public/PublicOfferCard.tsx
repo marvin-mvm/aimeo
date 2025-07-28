@@ -25,10 +25,10 @@ interface PublicOfferCardProps {
 
 export const PublicOfferCard = ({ offer, profile, onViewProfile }: PublicOfferCardProps) => {
   return (
-    <Card className="group w-full bg-white shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] h-full flex flex-col">
+    <Card className="group w-full bg-white shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] h-full min-h-[320px] flex flex-col">
       <CardContent className="p-4 flex flex-col h-full">
         {offer.cover_photo_url && (
-          <div className="aspect-[4/3] w-full bg-gray-100 rounded-md overflow-hidden mb-4 flex-shrink-0">
+          <div className="aspect-video w-full bg-gray-100 rounded-md overflow-hidden mb-4 flex-shrink-0">
             <img 
               src={offer.cover_photo_url} 
               alt="Offer cover" 
@@ -41,42 +41,38 @@ export const PublicOfferCard = ({ offer, profile, onViewProfile }: PublicOfferCa
         )}
         
         <div className="flex flex-col flex-1 space-y-3">
-          <div className="flex items-start gap-2 flex-shrink-0">
-            <Handshake className="w-5 h-5 text-green-600 mt-1 flex-shrink-0" />
-            <div className="flex-1">
-              <Badge variant="secondary" className="bg-green-100 text-green-800 mb-2">
+          <div className="flex items-start justify-between gap-2 flex-shrink-0">
+            <div className="flex items-center gap-2">
+              <Handshake className="w-4 h-4 text-green-600" />
+              <Badge variant="secondary" className="bg-green-100 text-green-800">
                 Offer
               </Badge>
             </div>
           </div>
           
-          <p className="text-gray-800 text-sm flex-1 line-clamp-4">
+          <p className="text-gray-600 text-sm flex-1 line-clamp-3">
             {offer.text}
           </p>
 
-          <div className="flex gap-2 pt-2">
+          <div className="flex gap-2 pt-2 flex-shrink-0">
             {offer.contact_link && (
               <Button
-                asChild
                 variant="outline"
                 size="sm"
-                className="flex-1 group-hover:bg-green-50 group-hover:border-green-200 transition-colors"
+                className="flex-1 group-hover:bg-green-50 group-hover:border-green-200 hover:text-indigo-700 transition-colors"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  window.open(offer.contact_link, '_blank');
+                }}
               >
-                <a 
-                  href={offer.contact_link} 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2"
-                >
-                  Respond
-                </a>
+                Respond
               </Button>
             )}
             {profile && onViewProfile && (
               <Button 
                 variant="outline" 
                 size="sm" 
-                className="flex-1 group-hover:bg-gray-50 group-hover:border-gray-200 transition-colors"
+                className="flex-1 group-hover:bg-gray-50 group-hover:border-gray-200 hover:text-indigo-700 transition-colors"
                 onClick={(e) => {
                   e.stopPropagation();
                   onViewProfile(profile.id);

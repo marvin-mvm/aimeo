@@ -193,7 +193,7 @@ export const SlugEditor = ({ profile, profileId, isProfileSaved, compact = false
     }
   };
 
-  const profileUrl = `aimeo.me/${slug}`;
+  const profileUrl = `aimeo.ai/profile/${slug}`;
 
   const handleCopyUrl = async () => {
     if (slug) {
@@ -238,7 +238,7 @@ export const SlugEditor = ({ profile, profileId, isProfileSaved, compact = false
         <div className="space-y-2">
           <Label className="text-sm font-medium">Customize Your URL (Max 80 characters)</Label>
           <div className="flex items-center space-x-2">
-            <span className="text-sm text-muted-foreground font-mono">aimeo.me/</span>
+            <span className="text-sm text-muted-foreground font-mono">aimeo.ai/profile/</span>
             <Input
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
@@ -345,7 +345,7 @@ export const SlugEditor = ({ profile, profileId, isProfileSaved, compact = false
         <div className="space-y-2">
           <Label className="text-sm font-medium">Customize Your URL (Max 80 characters)</Label>
           <div className="flex items-center space-x-2">
-            <span className="text-sm text-muted-foreground font-mono">aimeo.me/</span>
+            <span className="text-sm text-muted-foreground font-mono">aimeo.ai/profile/</span>
             <Input
               value={slug}
               onChange={(e) => setSlug(e.target.value)}

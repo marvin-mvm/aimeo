@@ -18,6 +18,13 @@ export interface ProfileData {
   social_links: Array<{
     id: string;
     url: string;
+    platform: string;
+    title?: string;
+    description?: string;
+  }>;
+  links: Array<{
+    id: string;
+    url: string;
     title?: string;
     description?: string;
   }>;

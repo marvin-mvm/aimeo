@@ -26,8 +26,9 @@ enabled = true
 [functions.verify-social-link]
 verify_jwt = false
 
-[functions.ai-search]
-verify_jwt = false
+# Legacy function - commented out to avoid confusion
+# [functions.ai-search]
+# verify_jwt = false
 
 [functions.ai-search-persona]
 verify_jwt = false
@@ -73,3 +74,18 @@ verify_jwt = false
 
 [functions.cancel-paypal-subscription]
 verify_jwt = false
+
+[functions.personal-chatbot]
+verify_jwt = false
+
+[functions.tier-sync]
+verify_jwt = true
+
+[functions.chatbot-credit-manager]
+verify_jwt = false
+
+[functions.credit-manager]
+verify_jwt = true
+
+[functions.tier-validation]
+verify_jwt = true

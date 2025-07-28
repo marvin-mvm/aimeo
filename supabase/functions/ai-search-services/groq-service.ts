@@ -9,42 +9,41 @@ export class GroqService {
     }
   }
 
-  async findRelevantProfiles(query: string, profiles: any[]): Promise<string[]> {
+  async findRelevantServices(query: string, services: any[]): Promise<string[]> {
     console.log('=== GROQ SERVICE DEBUG ===');
     console.log('API Key present:', !!this.apiKey);
-    console.log('Profiles count:', profiles.length);
+    console.log('Services count:', services.length);
     console.log('Query:', query);
 
-    if (profiles.length === 0) {
-      console.log('No profiles to analyze, returning empty array');
+    if (services.length === 0) {
+      console.log('No services to analyze, returning empty array');
       return [];
     }
 
-    const prompt = `You are an AI assistant helping to match user queries with professionals who offer services.
+    const prompt = `You are an AI assistant that helps match user queries to relevant services offered by professionals. 
 
-QUERY: "${query}"
+User query: "${query}"
 
-PROFILES WITH SERVICES TO ANALYZE:
-${profiles.slice(0, 20).map(p => `ID: ${p.id}
-Name: ${p.name} ${p.surname || ''}
-Bio: ${p.bio}
-Country: ${p.country || 'Not specified'}
-AI Summary: ${p.ai_summary}
-SERVICES OFFERED: ${p.service_summaries.join('; ')}
-Content Summaries: ${p.content_summaries.join('; ')}
----`).join('\n')}
+Available services:
+${services.map((service, index) => `${index + 1}. Service ID: ${service.service_id}
+Title: ${service.service_title}
+Description: ${service.service_description}
+Price: ${service.service_price}
+Provider: ${service.profile_name} ${service.profile_surname}
+Provider Bio: ${service.profile_bio}
+Provider Country: ${service.profile_country}
+Provider Summary: ${service.profile_ai_summary}
+`).join('\n')}
 
-Based on the query, identify which profiles offer the most relevant services. Focus on:
-- Services that match the query
-- Price ranges if mentioned in the query
-- Service categories and specializations
-- Geographic relevance if important
-- Quality and professionalism indicators
+Instructions:
+1. Analyze the user query and find individual services that best match what the user is looking for
+2. Consider service titles, descriptions, pricing, and provider backgrounds
+3. Return ONLY the service IDs that are most relevant to the query
+4. Return a maximum of 10 service IDs
+5. If no services match well, return an empty list
+6. Your response must be a JSON array of service ID strings only, no other text
 
-Return ONLY a JSON array of profile IDs that offer matching services, ordered by relevance (most relevant first).
-Maximum 3 results. ONLY include profiles that are highly relevant - if no profiles offer truly relevant services, return an empty array.
-
-Example response format: ["id1", "id2", "id3"]`;
+Example: ["service-uuid1", "service-uuid2", "service-uuid3"]`;
 
     const requestBody = {
       model: 'llama3-70b-8192',

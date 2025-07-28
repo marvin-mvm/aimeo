@@ -16,8 +16,8 @@ export const ProfileAsksSection = ({ asks }: ProfileAsksSectionProps) => {
   return (
     <div className="bg-white rounded-lg border border-gray-200 p-6">
       <div className="flex items-center gap-3 mb-4">
-        <div className="w-8 h-8 bg-orange-100 rounded-lg flex items-center justify-center">
-          <MessageCircleQuestion className="w-4 h-4 text-orange-600" />
+        <div className="w-8 h-8 bg-indigo-100 rounded-lg flex items-center justify-center">
+          <MessageCircleQuestion className="w-4 h-4 text-indigo-600" />
         </div>
         <ResponsiveHeading level={3} className="text-lg font-semibold text-gray-900">
           {activeAsks.length === 1 ? 'Ask' : 'Asks'} ({activeAsks.length})
@@ -26,7 +26,7 @@ export const ProfileAsksSection = ({ asks }: ProfileAsksSectionProps) => {
       
       <div className="space-y-4">
         {activeAsks.map((ask) => (
-          <div key={ask.id} className="bg-orange-50 border border-orange-200 rounded-lg p-4">
+          <div key={ask.id} className="bg-indigo-50 border border-indigo-200 rounded-lg p-4">
             <p className="text-sm text-gray-800 leading-relaxed mb-3">{ask.text}</p>
             {ask.cover_photo_url && (
               <div className="mt-3">

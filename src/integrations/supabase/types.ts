@@ -55,10 +55,232 @@ export type Database = {
           },
         ]
       }
+      chatbot_credit_allocation: {
+        Row: {
+          allocated_credits: number
+          consumed_credits: number
+          created_at: string
+          id: string
+          reset_date: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          allocated_credits?: number
+          consumed_credits?: number
+          created_at?: string
+          id?: string
+          reset_date?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          allocated_credits?: number
+          consumed_credits?: number
+          created_at?: string
+          id?: string
+          reset_date?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      chatbot_rate_limits: {
+        Row: {
+          created_at: string
+          id: string
+          ip_address: unknown
+          profile_id: string
+          request_count: number
+          window_start: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          ip_address: unknown
+          profile_id: string
+          request_count?: number
+          window_start?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          ip_address?: unknown
+          profile_id?: string
+          request_count?: number
+          window_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chatbot_rate_limits_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chatbot_settings: {
+        Row: {
+          created_at: string
+          credit_protection_enabled: boolean
+          credit_protection_threshold: number
+          enabled: boolean
+          id: string
+          profile_id: string
+          rate_limit_per_hour: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          credit_protection_enabled?: boolean
+          credit_protection_threshold?: number
+          enabled?: boolean
+          id?: string
+          profile_id: string
+          rate_limit_per_hour?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          credit_protection_enabled?: boolean
+          credit_protection_threshold?: number
+          enabled?: boolean
+          id?: string
+          profile_id?: string
+          rate_limit_per_hour?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chatbot_settings_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chatbot_usage: {
+        Row: {
+          created_at: string
+          credit_consumed: boolean
+          id: string
+          ip_address: unknown | null
+          message_length: number | null
+          profile_id: string
+          rate_limited: boolean
+          response_generated: boolean
+          user_agent: string | null
+        }
+        Insert: {
+          created_at?: string
+          credit_consumed?: boolean
+          id?: string
+          ip_address?: unknown | null
+          message_length?: number | null
+          profile_id: string
+          rate_limited?: boolean
+          response_generated?: boolean
+          user_agent?: string | null
+        }
+        Update: {
+          created_at?: string
+          credit_consumed?: boolean
+          id?: string
+          ip_address?: unknown | null
+          message_length?: number | null
+          profile_id?: string
+          rate_limited?: boolean
+          response_generated?: boolean
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chatbot_usage_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversation_messages: {
+        Row: {
+          content: string
+          conversation_id: string
+          created_at: string
+          id: string
+          message_data: Json | null
+          role: string
+          search_type: string | null
+        }
+        Insert: {
+          content: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          message_data?: Json | null
+          role: string
+          search_type?: string | null
+        }
+        Update: {
+          content?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          message_data?: Json | null
+          role?: string
+          search_type?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversations: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          search_type: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          search_type?: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          search_type?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       credit_transactions: {
         Row: {
           action_metadata: Json | null
           action_type: string
+          amount_paid: number | null
           created_at: string
           credits_used: number
           id: string
@@ -67,6 +289,7 @@ export type Database = {
         Insert: {
           action_metadata?: Json | null
           action_type: string
+          amount_paid?: number | null
           created_at?: string
           credits_used: number
           id?: string
@@ -75,6 +298,7 @@ export type Database = {
         Update: {
           action_metadata?: Json | null
           action_type?: string
+          amount_paid?: number | null
           created_at?: string
           credits_used?: number
           id?: string
@@ -279,6 +503,7 @@ export type Database = {
           created_at: string
           faq: string | null
           id: string
+          menu_visibility: Json | null
           name: string
           nickname: string | null
           points: number
@@ -295,6 +520,7 @@ export type Database = {
           created_at?: string
           faq?: string | null
           id?: string
+          menu_visibility?: Json | null
           name: string
           nickname?: string | null
           points?: number
@@ -311,6 +537,7 @@ export type Database = {
           created_at?: string
           faq?: string | null
           id?: string
+          menu_visibility?: Json | null
           name?: string
           nickname?: string | null
           points?: number
@@ -330,6 +557,7 @@ export type Database = {
           profile_id: string
           title: string
           updated_at: string
+          url: string | null
         }
         Insert: {
           created_at?: string
@@ -339,6 +567,7 @@ export type Database = {
           profile_id: string
           title: string
           updated_at?: string
+          url?: string | null
         }
         Update: {
           created_at?: string
@@ -348,6 +577,7 @@ export type Database = {
           profile_id?: string
           title?: string
           updated_at?: string
+          url?: string | null
         }
         Relationships: [
           {
@@ -554,9 +784,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      check_rate_limit: {
+        Args: { client_ip: unknown; profile_uuid: string; rate_limit?: number }
+        Returns: boolean
+      }
       check_subscription_status: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      consume_chatbot_credits: {
+        Args: { p_user_id: string; p_credits_to_consume: number }
+        Returns: boolean
       }
       consume_credits: {
         Args: {
@@ -570,6 +808,30 @@ export type Database = {
       generate_profile_slug: {
         Args: { p_name: string; p_id: string }
         Returns: string
+      }
+      get_or_create_chatbot_allocation: {
+        Args: { p_user_id: string }
+        Returns: {
+          id: string
+          allocated_credits: number
+          consumed_credits: number
+          remaining_credits: number
+          reset_date: string
+        }[]
+      }
+      get_or_create_chatbot_settings: {
+        Args: { profile_uuid: string }
+        Returns: {
+          id: string
+          profile_id: string
+          user_id: string
+          enabled: boolean
+          rate_limit_per_hour: number
+          credit_protection_enabled: boolean
+          credit_protection_threshold: number
+          created_at: string
+          updated_at: string
+        }[]
       }
       get_user_credit_breakdown: {
         Args: { p_user_id: string }

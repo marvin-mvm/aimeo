@@ -4,9 +4,10 @@ import { Link } from "@/types/link";
 
 interface LinkManagementHeaderProps {
   links: Link[];
+  maxLinks?: number;
 }
 
-export const LinkManagementHeader = ({ links }: LinkManagementHeaderProps) => {
+export const LinkManagementHeader = ({ links, maxLinks }: LinkManagementHeaderProps) => {
   // Calculate link status counts
   const analyzedCount = links.filter((link: Link) => 
     link.scraping_status === 'completed' && link.scraped_content
@@ -22,7 +23,7 @@ export const LinkManagementHeader = ({ links }: LinkManagementHeaderProps) => {
     <div className="flex items-center justify-between">
       <span>Your Professional Links</span>
       <div className="flex items-center space-x-4 text-sm text-gray-500">
-        <span>{links.length}/3 links</span>
+        <span>{links.length}/{maxLinks || 3} links</span>
         {analyzedCount > 0 && (
           <div className="flex items-center space-x-1 text-green-600">
             <CheckCircle className="w-4 h-4" />

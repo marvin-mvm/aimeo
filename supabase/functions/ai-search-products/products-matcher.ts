@@ -12,66 +12,109 @@ export class ProductsMatcher {
     );
   }
 
-  async getMatchedProfiles(matchedIds: string[]) {
-    if (matchedIds.length === 0) {
+  // Helper function to validate and format UUID
+  private formatUUID(id: string): string | null {
+    // Remove any whitespace and common prefixes/suffixes
+    let cleanId = id.trim();
+    
+    // Extract UUID pattern using regex - look for 32 hex characters with optional hyphens
+    const uuidPattern = /([0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12})/i;
+    const match = cleanId.match(uuidPattern);
+    
+    if (!match) {
+      console.error('No valid UUID pattern found in:', id);
+      return null;
+    }
+    
+    // Get the matched UUID and remove all hyphens
+    const extractedUuid = match[1].replace(/-/g, '');
+    
+    // Validate it's exactly 32 hex characters
+    if (extractedUuid.length !== 32 || !/^[0-9a-f]+$/i.test(extractedUuid)) {
+      console.error('Invalid UUID format after extraction:', id, 'extracted:', extractedUuid, 'length:', extractedUuid.length);
+      return null;
+    }
+    
+    // Format as proper UUID: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+    return `${extractedUuid.slice(0, 8)}-${extractedUuid.slice(8, 12)}-${extractedUuid.slice(12, 16)}-${extractedUuid.slice(16, 20)}-${extractedUuid.slice(20, 32)}`;
+  }
+
+  async getMatchedProducts(matchedProductIds: string[]) {
+    if (!matchedProductIds || matchedProductIds.length === 0) {
       return [];
     }
 
-    console.log('Getting matched profiles for IDs:', matchedIds);
+    console.log('Getting matched products for IDs:', matchedProductIds);
 
-    const { data: profiles, error } = await this.supabase
-      .from('profiles')
+    // Format all UUIDs properly and filter out invalid ones
+    const formattedIds = matchedProductIds
+      .map(id => this.formatUUID(id))
+      .filter(id => id !== null);
+    console.log('Original IDs:', matchedProductIds);
+    console.log('Formatted UUIDs:', formattedIds);
+    
+    if (formattedIds.length === 0) {
+      console.log('No valid UUIDs found after formatting');
+      return [];
+    }
+
+    const { data: products, error } = await this.supabase
+      .from('products')
       .select(`
         id,
-        name,
-        surname,
-        bio,
-        country,
-        age,
-        points,
-        ai_summary,
-        created_at,
-        products!inner (
+        title,
+        description,
+        price,
+        currency,
+        image_url,
+        external_link,
+        is_active,
+        profile_id,
+        profiles!inner (
           id,
-          title,
-          description,
-          price,
-          currency,
-          image_url,
-          external_link,
-          is_active
+          name,
+          surname,
+          bio,
+          country,
+          age,
+          points,
+          ai_summary,
+          created_at
         )
       `)
-      .in('id', matchedIds)
-      .eq('products.is_active', true);
+      .in('id', formattedIds)
+      .eq('is_active', true);
 
     if (error) {
-      console.error('Error fetching matched profiles with products:', error);
+      console.error('Error fetching matched products:', error);
       throw error;
     }
 
-    console.log('Found profiles with products:', profiles?.length || 0);
+    console.log('Found products:', products?.length || 0);
 
     // Count projects and social links for each profile
-    const profilesWithCounts = await Promise.all((profiles || []).map(async (profile) => {
+    const productsWithCounts = await Promise.all((products || []).map(async (product) => {
       const [projectsResult, socialLinksResult] = await Promise.all([
         this.supabase
           .from('projects')
           .select('id', { count: 'exact' })
-          .eq('profile_id', profile.id),
+          .eq('profile_id', product.profile_id),
         this.supabase
           .from('social_links')
           .select('id', { count: 'exact' })
-          .eq('profile_id', profile.id)
+          .eq('profile_id', product.profile_id)
       ]);
 
       return {
-        ...profile,
-        project_count: projectsResult.count || 0,
-        social_links_count: socialLinksResult.count || 0
+        ...product,
+        profile: {
+          ...product.profiles,
+          project_count: projectsResult.count || 0,
+          social_links_count: socialLinksResult.count || 0
+        }
       };
     }));
 
-    return profilesWithCounts;
+    return productsWithCounts;
   }
 }

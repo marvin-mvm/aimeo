@@ -2,6 +2,50 @@
 import { LinkData, ProjectData, ContentAnalysis, SummaryRequest, ProductData, OfferData, AskData, SocialLinkData, WorkLinkData, ServiceData } from './types.ts'
 
 export class ContextBuilder {
+  
+  buildNewFormatContext(
+    profile: any,
+    projects: ProjectData[],
+    links: LinkData[]
+  ): string {
+    let context = `PROFILE DATA:
+Name: ${profile.name}${profile.surname ? ` ${profile.surname}` : ''}`;
+
+    if (profile.country && profile.country.trim() !== '') {
+      context += `\nLocation: ${profile.country}`;
+    }
+
+    if (profile.workDescription && profile.workDescription.trim() !== '') {
+      context += `\nRole/Work: ${profile.workDescription}`;
+    }
+
+    if (links.length > 0) {
+      context += `\n\nLINKS ANALYZED:`;
+      links.forEach((link, index) => {
+        const domain = this.extractDomain(link.url);
+        const summary = this.truncateText(link.content_summary || '', 80);
+        context += `\n${index + 1}. ${domain}: ${summary}`;
+      });
+    }
+
+    return context;
+  }
+
+  private extractDomain(url: string): string {
+    try {
+      const domain = new URL(url).hostname.replace('www.', '');
+      return domain;
+    } catch {
+      return 'website';
+    }
+  }
+
+  private truncateText(text: string, maxLength: number): string {
+    if (text.length <= maxLength) {
+      return text;
+    }
+    return text.substring(0, maxLength - 3) + '...';
+  }
   buildContextInfo(
     profile: SummaryRequest['profile'],
     projects: ProjectData[],
@@ -404,7 +448,7 @@ The markdown should be comprehensive, well-organized, and optimized for AI searc
       : contentAnalysis;
   }
 
-  buildAIPrompt(contextInfo: string, linksCount: number, maxCharacters: number = 500): string {
+  buildAIPrompt(contextInfo: string, linksCount: number, maxCharacters: number = 400): string {
     return `
 Based on the comprehensive analysis below, create a professional AI-powered persona summary that synthesizes ALL the provided information into a cohesive professional identity.
 

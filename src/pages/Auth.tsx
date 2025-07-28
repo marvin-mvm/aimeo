@@ -178,6 +178,7 @@ const Auth = () => {
             
             <Button 
               type="submit" 
+              variant="theme"
               className="w-full" 
               disabled={loading}
             >

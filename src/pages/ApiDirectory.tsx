@@ -168,11 +168,11 @@ const ApiDirectory = () => {
                 <p className="text-sm text-muted-foreground">
                   Returns comprehensive markdown documentation for all public profiles, optimized for LLM consumption and AI training datasets.
                 </p>
-                <div className="bg-orange-50 border border-orange-200 rounded p-3">
-                  <div className="text-xs text-orange-600 mb-2">
+                <div className="bg-indigo-50 border border-indigo-200 rounded p-3">
+                  <div className="text-xs text-indigo-600 mb-2">
                     <strong>Rate Limit:</strong> 20 requests per minute per IP address
                   </div>
-                  <div className="text-xs text-orange-600">
+                  <div className="text-xs text-indigo-600">
                     <strong>Response Format:</strong> HTML with embedded structured data
                   </div>
                 </div>
@@ -214,11 +214,11 @@ const ApiDirectory = () => {
                 <p className="text-sm text-muted-foreground">
                   Returns JSON data for professional profiles, including basic information, AI summaries, and metadata. Perfect for applications requiring structured professional data.
                 </p>
-                <div className="bg-orange-50 border border-orange-200 rounded p-3">
-                  <div className="text-xs text-orange-600 mb-2">
+                <div className="bg-indigo-50 border border-indigo-200 rounded p-3">
+                  <div className="text-xs text-indigo-600 mb-2">
                     <strong>Rate Limit:</strong> 60 requests per minute per IP address
                   </div>
-                  <div className="text-xs text-orange-600">
+                  <div className="text-xs text-indigo-600">
                     <strong>Response Format:</strong> JSON
                   </div>
                 </div>

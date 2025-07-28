@@ -1,10 +1,12 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { FolderOpen } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { FolderOpen, ExternalLink } from "lucide-react";
 
 interface Project {
   id: string;
   title: string;
   description?: string;
+  url?: string;
   image_url?: string;
 }
 
@@ -39,6 +41,20 @@ export const PublicProjectCard = ({ project }: PublicProjectCardProps) => {
             <p className="text-gray-600 text-sm flex-1 line-clamp-3">
               {project.description}
             </p>
+          )}
+
+          {project.url && (
+            <div className="pt-2 mt-auto">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="w-full hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 transition-colors"
+                onClick={() => window.open(project.url, '_blank')}
+              >
+                <ExternalLink className="w-4 h-4 mr-2" />
+                Visit Project
+              </Button>
+            </div>
           )}
         </div>
       </CardContent>

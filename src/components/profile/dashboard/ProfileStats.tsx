@@ -15,7 +15,8 @@ import {
   Edit,
   ExternalLink,
   HelpCircle,
-  Globe
+  Users,
+  Link
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ProductManagement } from "@/components/profile/ProductManagement";
@@ -27,10 +28,12 @@ import { ProfileProductsDisplay } from "@/components/profile/ProfileProductsDisp
 import { ProfileOffersAsksDisplay } from "@/components/profile/ProfileOffersAsksDisplay";
 import { ProfileProjectsFAQDisplay } from "@/components/profile/ProfileProjectsFAQDisplay";
 import { ProfileProductsServicesDisplay } from "@/components/profile/ProfileProductsServicesDisplay";
-import { ProfileCompletionDisplay } from "@/components/profile/ProfileCompletionDisplay";
+import { SocialLinksURLDisplay } from "@/components/profile/SocialLinksURLDisplay";
 import { ProfileData } from "@/types/profile";
 import { Service } from "@/types/service";
 import { useState } from "react";
+import { useTierContext } from "@/contexts/TierContext";
+import { ChatbotCreditIndicator } from "@/components/profile/ChatbotCreditIndicator";
 
 interface ProfileStatsProps {
   mockStats: {
@@ -48,7 +51,7 @@ interface ProfileStatsProps {
   profileId?: string;
 }
 
-type DropdownType = 'products-services' | 'offers-asks' | 'projects' | 'profile-completion' | null;
+type DropdownType = 'products-services' | 'offers-asks' | 'projects' | 'social-links' | null;
 
 export const ProfileStats = ({ 
   mockStats, 
@@ -60,8 +63,9 @@ export const ProfileStats = ({
   isProfileSaved = false,
   profileId
 }: ProfileStatsProps) => {
+  const { isFreeUser } = useTierContext();
   const [activeDropdown, setActiveDropdown] = useState<DropdownType>(
-    showProfileCompletion ? 'profile-completion' : null
+    showProfileCompletion ? 'social-links' : null
   );
   
   // Management mode states - these persist when switching dropdowns
@@ -77,21 +81,21 @@ export const ProfileStats = ({
     // If clicking the same dropdown, close it
     if (activeDropdown === dropdownType) {
       setActiveDropdown(null);
-      // If it's profile completion, also call the external handler
-      if (dropdownType === 'profile-completion' && showProfileCompletion) {
+      // If it's social links, also call the external handler
+      if (dropdownType === 'social-links' && showProfileCompletion) {
         onToggleProfileCompletion();
       }
     } else {
       // Close any currently open dropdown
-      if (activeDropdown === 'profile-completion' && showProfileCompletion) {
+      if (activeDropdown === 'social-links' && showProfileCompletion) {
         onToggleProfileCompletion();
       }
       
       // Open the new dropdown
       setActiveDropdown(dropdownType);
       
-      // If opening profile completion, also call the external handler
-      if (dropdownType === 'profile-completion' && !showProfileCompletion) {
+      // If opening social links, also call the external handler
+      if (dropdownType === 'social-links' && !showProfileCompletion) {
         onToggleProfileCompletion();
       }
     }
@@ -99,8 +103,8 @@ export const ProfileStats = ({
 
   // Sync external profile completion state with internal dropdown state
   const isDropdownOpen = (dropdownType: DropdownType) => {
-    if (dropdownType === 'profile-completion') {
-      return showProfileCompletion && activeDropdown === 'profile-completion';
+    if (dropdownType === 'social-links') {
+      return showProfileCompletion && activeDropdown === 'social-links';
     }
     return activeDropdown === dropdownType;
   };
@@ -124,15 +128,14 @@ export const ProfileStats = ({
                     <Briefcase className="h-3 w-3 text-blue-600" />
                   </div>
                 </div>
-                <div>
-                  <p className="text-sm text-gray-600">Products | Services</p>
-                  <p className="text-2xl font-bold text-gray-900">{mockStats.totalProducts + ((profile as any).services?.length || 0)}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm text-gray-600 hidden sm:block">Products | Services</p>
                 </div>
               </div>
               {isDropdownOpen('products-services') ? (
-                <ChevronUp className="h-4 w-4 text-gray-400" />
+                <ChevronUp className="h-4 w-4 text-gray-400 flex-shrink-0" />
               ) : (
-                <ChevronDown className="h-4 w-4 text-gray-400" />
+                <ChevronDown className="h-4 w-4 text-gray-400 flex-shrink-0" />
               )}
             </Button>
           </CardContent>
@@ -153,15 +156,21 @@ export const ProfileStats = ({
                     <MessageCircleQuestion className="h-3 w-3 text-green-600" />
                   </div>
                 </div>
-                <div>
-                  <p className="text-sm text-gray-600">Offers | Asks</p>
-                  <p className="text-2xl font-bold text-gray-900">{mockStats.totalOffers + mockStats.totalAsks}</p>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm text-gray-600 hidden sm:block">Offers | Asks</p>
+                    {isFreeUser && (
+                      <Badge variant="secondary" className="text-xs px-1.5 py-0.5 bg-primary/10 text-primary border-primary/20 hidden sm:inline-flex">
+                        premium
+                      </Badge>
+                    )}
+                  </div>
                 </div>
               </div>
               {isDropdownOpen('offers-asks') ? (
-                <ChevronUp className="h-4 w-4 text-gray-400" />
+                <ChevronUp className="h-4 w-4 text-gray-400 flex-shrink-0" />
               ) : (
-                <ChevronDown className="h-4 w-4 text-gray-400" />
+                <ChevronDown className="h-4 w-4 text-gray-400 flex-shrink-0" />
               )}
             </Button>
           </CardContent>
@@ -182,15 +191,21 @@ export const ProfileStats = ({
                     <HelpCircle className="h-3 w-3 text-purple-600" />
                   </div>
                 </div>
-                <div>
-                  <p className="text-sm text-gray-600">Projects | My FAQ</p>
-                  <p className="text-2xl font-bold text-gray-900">{mockStats.totalProjects}</p>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm text-gray-600 hidden sm:block">Projects | My FAQ</p>
+                    {isFreeUser && (
+                      <Badge variant="secondary" className="text-xs px-1.5 py-0.5 bg-primary/10 text-primary border-primary/20 hidden sm:inline-flex">
+                        premium
+                      </Badge>
+                    )}
+                  </div>
                 </div>
               </div>
               {isDropdownOpen('projects') ? (
-                <ChevronUp className="h-4 w-4 text-gray-400" />
+                <ChevronUp className="h-4 w-4 text-gray-400 flex-shrink-0" />
               ) : (
-                <ChevronDown className="h-4 w-4 text-gray-400" />
+                <ChevronDown className="h-4 w-4 text-gray-400 flex-shrink-0" />
               )}
             </Button>
           </CardContent>
@@ -202,34 +217,31 @@ export const ProfileStats = ({
             <Button
               variant="ghost"
               className="w-full h-auto p-0 justify-between hover:bg-transparent"
-              onClick={() => handleDropdownToggle('profile-completion')}
+              onClick={() => handleDropdownToggle('social-links')}
             >
               <div className="flex items-center space-x-3 text-left">
-                <div className="bg-indigo-100 p-2 rounded-lg">
-                  <div className="flex items-center space-x-1">
-                    <TrendingUp className="h-3 w-3 text-indigo-600" />
-                    <Globe className="h-3 w-3 text-indigo-600" />
-                  </div>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-600">Profile Completion | My URL</p>
-                  <div className="flex items-center space-x-2">
-                    <Progress value={percentage} className="w-16 h-2" />
-                    <Badge variant="secondary" className="text-xs">
-                      {percentage}%
-                    </Badge>
-                  </div>
+                 <div className="bg-indigo-100 p-2 rounded-lg">
+                   <div className="flex items-center space-x-1">
+                     <Users className="h-3 w-3 text-indigo-600" />
+                     <Link className="h-3 w-3 text-indigo-600" />
+                   </div>
+                 </div>
+                <div className="min-w-0 flex-1">
+                   <p className="text-sm text-gray-600 hidden sm:block">Social Links | My URL</p>
                 </div>
               </div>
-              {isDropdownOpen('profile-completion') ? (
-                <ChevronUp className="h-4 w-4 text-gray-400" />
+              {isDropdownOpen('social-links') ? (
+                <ChevronUp className="h-4 w-4 text-gray-400 flex-shrink-0" />
               ) : (
-                <ChevronDown className="h-4 w-4 text-gray-400" />
+                <ChevronDown className="h-4 w-4 text-gray-400 flex-shrink-0" />
               )}
             </Button>
           </CardContent>
         </Card>
       </div>
+
+      {/* Chatbot Credit Indicator */}
+      <ChatbotCreditIndicator />
 
       {/* Dropdown Sections */}
       {isDropdownOpen('products-services') && profile && (
@@ -296,13 +308,17 @@ export const ProfileStats = ({
         </div>
       )}
 
-      {isDropdownOpen('profile-completion') && profile && (
+      {isDropdownOpen('social-links') && profile && (
         <div className="w-full animate-fade-in">
-          <ProfileCompletionDisplay
+          <SocialLinksURLDisplay
             profile={profile}
             onUpdate={onUpdate}
             isProfileSaved={isProfileSaved}
             profileId={profileId}
+            activeTab="social"
+            onTabChange={(tab) => {
+              // Tab switching is now handled internally in SocialLinksURLDisplay
+            }}
           />
         </div>
       )}

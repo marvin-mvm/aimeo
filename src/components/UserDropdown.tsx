@@ -11,8 +11,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import { User as UserIcon } from "lucide-react";
+import { User as UserIcon, Settings, CreditCard, LogOut, Search, Briefcase, MessageCircle, Coins } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useToast } from "@/hooks/use-toast";
 
 interface UserDropdownProps {
   user: User;
@@ -22,16 +23,37 @@ interface UserDropdownProps {
 
 const UserDropdown = ({ user, userProfile, onCreateProfileClick }: UserDropdownProps) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const navigate = useNavigate();
   const isMobile = useIsMobile();
+  const { toast } = useToast();
 
   const handleSignOut = async () => {
+    setIsLoggingOut(true);
     try {
-      await supabase.auth.signOut();
-      // Force page reload to reset all state
-      window.location.href = '/';
-    } catch (error) {
-      console.error('Error signing out:', error);
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      
+      // Clear any cached data
+      localStorage.clear();
+      sessionStorage.clear();
+      
+      toast({
+        title: "Logged out successfully",
+        description: "You have been logged out of your account.",
+      });
+      
+      // Redirect to auth page
+      window.location.href = "/auth";
+    } catch (error: any) {
+      console.error("Error logging out:", error);
+      toast({
+        title: "Error",
+        description: error.message || "Failed to log out. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoggingOut(false);
     }
   };
 
@@ -49,11 +71,33 @@ const UserDropdown = ({ user, userProfile, onCreateProfileClick }: UserDropdownP
     return `Hi, ${user.email?.split('@')[0] || 'User'}`;
   };
 
-  const getPoints = () => {
-    return userProfile?.points || 0;
+  const handleSettings = () => {
+    navigate('/settings');
   };
 
-  const handlePersonaClick = async () => {
+  const handleBilling = () => {
+    navigate('/billing');
+  };
+
+  const handleCredits = () => {
+    navigate('/credits');
+  };
+
+  const handleChats = () => {
+    navigate('/search');
+  };
+
+  const handleAISearch = () => {
+    navigate('/ai-search');
+  };
+
+  const handleProfile = () => {
+    navigate('/myprofile');
+  };
+
+  const handleMyPage = async () => {
+    if (!user?.id) return;
+    
     try {
       const { data: profile, error } = await supabase
         .from('profiles')
@@ -62,14 +106,14 @@ const UserDropdown = ({ user, userProfile, onCreateProfileClick }: UserDropdownP
         .single();
 
       if (profile) {
-        // Use slug if available, fallback to ID for backward compatibility
         const identifier = profile.slug || profile.id;
         navigate(`/profile/${identifier}`);
       } else {
-        console.error('Profile not found');
+        navigate('/myprofile');
       }
     } catch (error) {
       console.error('Error navigating to profile:', error);
+      navigate('/myprofile');
     }
   };
 
@@ -97,7 +141,7 @@ const UserDropdown = ({ user, userProfile, onCreateProfileClick }: UserDropdownP
           {isMobile ? (
             <UserIcon size={18} />
           ) : (
-            <span className="text-sm text-slate-600">{getGreeting()}</span>
+            <span className="text-sm">{getGreeting()}</span>
           )}
         </Button>
       </DropdownMenuTrigger>
@@ -107,30 +151,43 @@ const UserDropdown = ({ user, userProfile, onCreateProfileClick }: UserDropdownP
             <p className="text-sm text-slate-600">{getGreeting()}</p>
           </div>
         )}
-        <DropdownMenuItem onClick={handlePersonaClick} className="cursor-pointer">
-          Persona
+        <DropdownMenuItem onClick={handleAISearch} className="cursor-pointer">
+          <Search className="mr-2 h-4 w-4" />
+          AI Search
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={onCreateProfileClick} className="cursor-pointer">
-          Create Persona
+        <DropdownMenuItem onClick={handleChats} className="cursor-pointer">
+          <MessageCircle className="mr-2 h-4 w-4" />
+          Chats
         </DropdownMenuItem>
-        <DropdownMenuItem disabled className="text-slate-400">
-          AI Credits
+        <DropdownMenuItem onClick={handleProfile} className="cursor-pointer">
+          <UserIcon className="mr-2 h-4 w-4" />
+          Profile
         </DropdownMenuItem>
-        <DropdownMenuItem disabled className="text-slate-400">
-          Posts
-        </DropdownMenuItem>
-        <DropdownMenuItem disabled className="text-slate-400">
-          Stats
-        </DropdownMenuItem>
-        <DropdownMenuItem disabled className="text-slate-400">
-          Subscriptions
-        </DropdownMenuItem>
-        <DropdownMenuItem disabled className="text-slate-400">
-          Settings
+        <DropdownMenuItem onClick={handleMyPage} className="cursor-pointer">
+          <Briefcase className="mr-2 h-4 w-4" />
+          My Page
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer">
-          Sign Out
+        <DropdownMenuItem onClick={handleCredits} className="cursor-pointer">
+          <Coins className="mr-2 h-4 w-4" />
+          Credits
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={handleSettings} className="cursor-pointer">
+          <Settings className="mr-2 h-4 w-4" />
+          Settings
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={handleBilling} className="cursor-pointer">
+          <CreditCard className="mr-2 h-4 w-4" />
+          Billing
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem 
+          onClick={handleSignOut} 
+          className="cursor-pointer text-red-600 hover:!text-white focus:text-red-600"
+          disabled={isLoggingOut}
+        >
+          <LogOut className="mr-2 h-4 w-4" />
+          {isLoggingOut ? "Logging out..." : "Log Out"}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

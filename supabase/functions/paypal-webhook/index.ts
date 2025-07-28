@@ -68,7 +68,7 @@ async function verifyPayPalSignature(
     }
 
     // Construct the expected message for signature verification
-    const expectedMessage = `${transmissionId}|${transmissionTime}|${webhookId}|${Buffer.from(requestBody).toString('base64')}`
+    const expectedMessage = `${transmissionId}|${transmissionTime}|${webhookId}|${btoa(requestBody)}`
     console.log('Expected message for signature verification constructed')
 
     // For production, implement full certificate verification here

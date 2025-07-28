@@ -193,6 +193,14 @@ export const ProductManagement = ({
   };
 
   const updateProduct = (id: string, field: keyof Product, value: string | number | boolean) => {
+    // Apply character limits
+    if (field === 'title' && typeof value === 'string' && value.length > 80) {
+      value = value.substring(0, 80);
+    }
+    if (field === 'description' && typeof value === 'string' && value.length > 500) {
+      value = value.substring(0, 500);
+    }
+    
     // Check if updating pending product
     if (pendingProduct?.id === id) {
       setPendingProduct({ ...pendingProduct, [field]: value });
@@ -291,6 +299,9 @@ export const ProductManagement = ({
                   onChange={(e) => updateProduct(product.id, 'title', e.target.value)}
                   placeholder="e.g., Web Development Course"
                 />
+                <div className="text-sm text-muted-foreground text-right">
+                  {product.title.length}/80
+                </div>
               </div>
 
               <div className="space-y-2">
@@ -317,6 +328,9 @@ export const ProductManagement = ({
                 placeholder="Brief description of your product or service..."
                 rows={3}
               />
+              <div className="text-sm text-muted-foreground text-right">
+                {(product.description || '').length}/500
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -398,6 +412,9 @@ export const ProductManagement = ({
                   onChange={(e) => updateProduct(pendingProduct.id, 'title', e.target.value)}
                   placeholder="e.g., Web Development Course"
                 />
+                <div className="text-sm text-muted-foreground text-right">
+                  {pendingProduct.title.length}/80
+                </div>
               </div>
 
               <div className="space-y-2">
@@ -424,6 +441,9 @@ export const ProductManagement = ({
                 placeholder="Brief description of your product or service..."
                 rows={3}
               />
+              <div className="text-sm text-muted-foreground text-right">
+                {(pendingProduct.description || '').length}/500
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -475,7 +495,7 @@ export const ProductManagement = ({
         {(() => {
           const restriction = getProductsRestriction();
           if (!restriction.isAllowed && !pendingProduct) {
-            return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+            return <UpgradePrompt reason={restriction.upgradeReason} />;
           }
           
           if (!pendingProduct && restriction.isAllowed) {
@@ -587,6 +607,9 @@ export const ProductManagement = ({
                   onChange={(e) => updateProduct(product.id, 'title', e.target.value)}
                   placeholder="e.g., Web Development Course"
                 />
+                <div className="text-sm text-muted-foreground text-right">
+                  {product.title.length}/80
+                </div>
               </div>
 
               <div className="space-y-2">
@@ -613,6 +636,9 @@ export const ProductManagement = ({
                 placeholder="Brief description of your product or service..."
                 rows={3}
               />
+              <div className="text-sm text-muted-foreground text-right">
+                {(product.description || '').length}/500
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -694,6 +720,9 @@ export const ProductManagement = ({
                   onChange={(e) => updateProduct(pendingProduct.id, 'title', e.target.value)}
                   placeholder="e.g., Web Development Course"
                 />
+                <div className="text-sm text-muted-foreground text-right">
+                  {pendingProduct.title.length}/80
+                </div>
               </div>
 
               <div className="space-y-2">
@@ -720,6 +749,9 @@ export const ProductManagement = ({
                 placeholder="Brief description of your product or service..."
                 rows={3}
               />
+              <div className="text-sm text-muted-foreground text-right">
+                {(pendingProduct.description || '').length}/500
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -771,7 +803,7 @@ export const ProductManagement = ({
         {(() => {
           const restriction = getProductsRestriction();
           if (!restriction.isAllowed && !pendingProduct) {
-            return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+            return <UpgradePrompt reason={restriction.upgradeReason} />;
           }
           
           if (!pendingProduct && restriction.isAllowed) {

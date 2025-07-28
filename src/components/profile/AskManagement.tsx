@@ -173,6 +173,11 @@ export const AskManagement = ({
   };
 
   const updateAsk = (id: string, field: keyof Ask, value: string | boolean) => {
+    // Apply character limits for text field (treat as title)
+    if (field === 'text' && typeof value === 'string' && value.length > 260) {
+      value = value.substring(0, 260);
+    }
+    
     // Check if updating pending ask
     if (pendingAsk?.id === id) {
       setPendingAsk({ ...pendingAsk, [field]: value });
@@ -286,13 +291,12 @@ export const AskManagement = ({
                 id={`ask-text-${ask.id}`}
                 value={ask.text}
                 onChange={(e) => updateAsk(ask.id, 'text', e.target.value)}
-                placeholder="Describe what you're looking for... (max 260 characters)"
-                maxLength={260}
+                placeholder="Describe what you're looking for..."
                 rows={4}
                 className="resize-none"
               />
-              <div className="text-xs text-gray-500 text-right">
-                {ask.text.length}/260 characters
+              <div className="text-sm text-muted-foreground text-right">
+                {ask.text.length}/260
               </div>
             </div>
 
@@ -328,7 +332,7 @@ export const AskManagement = ({
         
         {/* Display pending ask if exists */}
         {pendingAsk && (
-          <div className="p-4 border-2 border-orange-200 rounded-lg space-y-4 bg-orange-50/50">
+          <div className="p-4 border-2 border-indigo-200 rounded-lg space-y-4 bg-indigo-50/50">
             <div className="flex items-center justify-between">
               <h4 className="font-medium">New Ask</h4>
               <div className="flex items-center gap-2">
@@ -356,13 +360,12 @@ export const AskManagement = ({
                 id={`ask-text-${pendingAsk.id}`}
                 value={pendingAsk.text}
                 onChange={(e) => updateAsk(pendingAsk.id, 'text', e.target.value)}
-                placeholder="Describe what you're looking for... (max 260 characters)"
-                maxLength={260}
+                placeholder="Describe what you're looking for..."
                 rows={4}
                 className="resize-none"
               />
-              <div className="text-xs text-gray-500 text-right">
-                {pendingAsk.text.length}/260 characters
+              <div className="text-sm text-muted-foreground text-right">
+                {pendingAsk.text.length}/260
               </div>
             </div>
 
@@ -399,7 +402,7 @@ export const AskManagement = ({
         {(() => {
           const restriction = getAsksRestriction();
           if (!restriction.isAllowed && !pendingAsk && !autoAddAsk) {
-            return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+            return <UpgradePrompt reason={restriction.upgradeReason} />;
           }
           
           return null; // Free users can't add asks

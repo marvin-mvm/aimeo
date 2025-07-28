@@ -59,35 +59,32 @@ export class ProductsFetcher {
     return profilesWithProducts;
   }
 
-  prepareProfilesForAnalysis(profiles: DatabaseProfile[]): ProfileForAnalysis[] {
-    return profiles.map(profile => {
-      // Extract only content summaries from links (much lighter than full content analysis)
-      const contentSummaries = profile.links?.slice(0, 3).map(link => 
-        this.truncateText(link.content_summary || '', 100)
-      ).filter(summary => summary.length > 0) || [];
-
-      // Extract product information for search - this is the key focus
-      const productSummaries = profile.products?.slice(0, 10).map(product => {
-        const productInfo = [
-          product.title,
-          product.description || '',
-          product.price ? `${product.currency || 'USD'} ${product.price}` : ''
-        ].filter(Boolean).join(' - ');
-        return this.truncateText(productInfo, 200);
-      }).filter(summary => summary.length > 0) || [];
-
-      return {
-        id: profile.id,
-        name: profile.name,
-        surname: profile.surname,
-        bio: this.truncateText(profile.bio || '', 100),
-        country: profile.country,
-        age: profile.age,
-        ai_summary: this.truncateText(profile.ai_summary || '', 200),
-        content_summaries: contentSummaries,
-        product_summaries: productSummaries
-      };
-    });
+  prepareProductsForAnalysis(profiles: DatabaseProfile[]) {
+    const allProducts: any[] = [];
+    
+    profiles
+      .filter(profile => profile.products && profile.products.length > 0)
+      .forEach(profile => {
+        const activeProducts = profile.products.filter((product: any) => product.is_active);
+        
+        activeProducts.forEach((product: any) => {
+          allProducts.push({
+            product_id: product.id,
+            product_title: product.title,
+            product_description: product.description || '',
+            product_price: product.price ? `${product.price} ${product.currency || 'USD'}` : 'Price not specified',
+            profile_id: profile.id,
+            profile_name: profile.name,
+            profile_surname: profile.surname || '',
+            profile_bio: profile.bio || '',
+            profile_country: profile.country || 'Not specified',
+            profile_age: profile.age || 'Not specified',
+            profile_ai_summary: profile.ai_summary || ''
+          });
+        });
+      });
+    
+    return allProducts;
   }
 
   private truncateText(text: string, maxLength: number = 150): string {

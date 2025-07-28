@@ -18,9 +18,9 @@ export const useLinkAnalysisHandler = () => {
         .from('links')
         .select('id')
         .eq('id', linkId)
-        .single();
+        .maybeSingle();
 
-      if (error && error.code !== 'PGRST116') {
+      if (error) {
         console.error('Error checking link existence:', error);
         return false;
       }

@@ -1,4 +1,3 @@
-
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { SearchQuery, SearchResponse } from './types.ts'
 import { AsksFetcher } from './asks-fetcher.ts'
@@ -54,30 +53,30 @@ serve(async (req) => {
     const profilesForAnalysis = asksFetcher.prepareProfilesForAnalysis(profiles)
     console.log(`Prepared ${profilesForAnalysis.length} profiles for analysis`);
 
-    // Find relevant profiles using Groq AI with asks-focused prompt
-    const asksQuery = `Find professionals who are making asks that match: ${query}. Focus on their asks, what they need help with, and what they're looking for.`
+    // Find relevant asks using Groq AI with asks-focused prompt
+    const asksQuery = `Find individual asks that match: ${query}. Focus on what people are looking for or need help with.`
     console.log('Sending query to Groq:', asksQuery);
     
-    let matchedProfileIds = []
+    let matchedAskIds = []
     try {
-      matchedProfileIds = await groqService.findRelevantProfiles(asksQuery, profilesForAnalysis)
-      console.log('Groq returned profile IDs:', matchedProfileIds);
+      matchedAskIds = await groqService.findRelevantAsks(asksQuery, profilesForAnalysis)
+      console.log('Groq returned ask IDs:', matchedAskIds);
     } catch (groqError) {
       console.error('Groq service error:', groqError.message);
       // Continue with empty matches rather than failing the request
-      matchedProfileIds = []
+      matchedAskIds = []
     }
 
-    // Get detailed matched profiles with counts
-    console.log('Getting matched profiles with details...');
-    const validProfiles = await asksMatcher.getMatchedProfiles(matchedProfileIds, profiles)
-    console.log(`Returning ${validProfiles.length} matched ask providers from ${profiles.length} total profiles`);
+    // Get detailed matched asks
+    console.log('Getting matched asks with details...');
+    const matchedAsks = await asksMatcher.getMatchedAsks(matchedAskIds, profiles)
+    console.log(`Returning ${matchedAsks.length} matched asks from ${profiles.length} total profiles`);
 
-    const response: SearchResponse = { matches: validProfiles }
+    const response: SearchResponse = { matches: matchedAsks }
 
     console.log('=== ASKS SEARCH RESPONSE ===');
-    console.log('Response matches count:', validProfiles.length);
-    console.log('Sample response (first 2 matches):', validProfiles.slice(0, 2));
+    console.log('Response matches count:', matchedAsks.length);
+    console.log('Sample response (first 2 matches):', matchedAsks.slice(0, 2));
 
     return new Response(
       JSON.stringify(response),

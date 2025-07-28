@@ -180,6 +180,11 @@ export const OfferManagement = ({
   };
 
   const updateOffer = (id: string, field: keyof Offer, value: string | boolean) => {
+    // Apply character limits for text field (treat as title)
+    if (field === 'text' && typeof value === 'string' && value.length > 260) {
+      value = value.substring(0, 260);
+    }
+    
     // Check if updating pending offer
     if (pendingOffer?.id === id) {
       setPendingOffer({ ...pendingOffer, [field]: value });
@@ -293,13 +298,12 @@ export const OfferManagement = ({
                 id={`offer-text-${offer.id}`}
                 value={offer.text}
                 onChange={(e) => updateOffer(offer.id, 'text', e.target.value)}
-                placeholder="Describe what you're offering... (max 260 characters)"
-                maxLength={260}
+                placeholder="Describe what you're offering..."
                 rows={4}
                 className="resize-none"
               />
-              <div className="text-xs text-gray-500 text-right">
-                {offer.text.length}/260 characters
+              <div className="text-sm text-muted-foreground text-right">
+                {offer.text.length}/260
               </div>
             </div>
 
@@ -363,13 +367,12 @@ export const OfferManagement = ({
                 id={`offer-text-${pendingOffer.id}`}
                 value={pendingOffer.text}
                 onChange={(e) => updateOffer(pendingOffer.id, 'text', e.target.value)}
-                placeholder="Describe what you're offering... (max 260 characters)"
-                maxLength={260}
+                placeholder="Describe what you're offering..."
                 rows={4}
                 className="resize-none"
               />
-              <div className="text-xs text-gray-500 text-right">
-                {pendingOffer.text.length}/260 characters
+              <div className="text-sm text-muted-foreground text-right">
+                {pendingOffer.text.length}/260
               </div>
             </div>
 
@@ -406,7 +409,7 @@ export const OfferManagement = ({
         {(() => {
           const restriction = getOffersRestriction();
           if (!restriction.isAllowed && !pendingOffer && !autoAddOffer) {
-            return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+            return <UpgradePrompt reason={restriction.upgradeReason} />;
           }
           
           return null; // Free users can't add offers

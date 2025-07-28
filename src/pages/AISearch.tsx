@@ -1,24 +1,20 @@
 import { useNavigate } from "react-router-dom";
-import AnnouncementBar from "@/components/AnnouncementBar";
-import Header from "@/components/Header";
-import { MainContent } from "@/components/MainContent";
-import { useTabNavigation, TabType } from "@/components/TabNavigation";
-import { useUserProfile } from "@/hooks/useUserProfile";
 import { ResponsiveLayout } from "@/components/responsive/ResponsiveLayout";
-import { useState } from "react";
+import { ResponsiveSection } from "@/components/responsive/ResponsiveLayout";
+import { ResponsiveHeading, ResponsiveParagraph } from "@/components/responsive/ResponsiveText";
+import { FloatingChatBox } from "@/components/FloatingChatBox";
+import Header from "@/components/Header";
+import { useUserProfile } from "@/hooks/useUserProfile";
+import { useTabNavigation } from "@/components/TabNavigation";
 import { SearchType } from "@/components/search/SearchTypeToggle";
 
 const AISearch = () => {
   const navigate = useNavigate();
   const { user, userProfile } = useUserProfile();
-  const { activeTab, handleTabChange: handleTabNavigation } = useTabNavigation();
-  const [showSearchInterface, setShowSearchInterface] = useState(false);
-  const [initialMessage, setInitialMessage] = useState<string>("");
-  const [initialSearchType, setInitialSearchType] = useState<SearchType>('persona');
+  const { activeTab, handleTabChange } = useTabNavigation();
 
   const handleCreateProfileClick = () => {
     if (user) {
-      // Redirect to MyProfile page for profile creation
       navigate("/myprofile");
     } else {
       navigate("/auth");
@@ -26,56 +22,62 @@ const AISearch = () => {
   };
 
   const handleStartChat = (message: string, searchType: SearchType = 'persona') => {
-    // Set the initial message and search type, then switch to search interface
-    setInitialMessage(message);
-    setInitialSearchType(searchType);
-    setShowSearchInterface(true);
-  };
-
-  const handleTabChange = (tab: TabType) => {
-    console.log('Tab change requested:', tab, 'Current showSearchInterface:', showSearchInterface);
-    
-    if (tab === 'search') {
-      // Reset to hero view when going back to search
-      setShowSearchInterface(false);
-      setInitialMessage("");
-      setInitialSearchType('persona');
-    } else {
-      // For any other tab (profiles), hide the search interface
-      setShowSearchInterface(false);
-      setInitialMessage("");
-      setInitialSearchType('persona');
-    }
-    
-    handleTabNavigation(tab);
-  };
-
-  const handleMessageProcessed = () => {
-    setInitialMessage("");
-    setInitialSearchType('persona');
+    // Navigate to search page with the message and search type as URL params
+    const searchParams = new URLSearchParams();
+    searchParams.set('message', message);
+    searchParams.set('type', searchType);
+    navigate(`/search?${searchParams.toString()}`);
   };
 
   return (
-    <ResponsiveLayout>
-      <Header
-        user={user}
-        userProfile={userProfile}
-        activeTab={activeTab}
-        onTabChange={handleTabChange}
-        onCreateProfileClick={handleCreateProfileClick}
-      />
-      <MainContent
-        activeTab={activeTab}
-        user={user}
-        onCreateProfileClick={handleCreateProfileClick}
-        onTabChange={handleTabChange}
-        onStartChat={handleStartChat}
-        showSearchInterface={showSearchInterface}
-        initialMessage={initialMessage}
-        initialSearchType={initialSearchType}
-        onMessageProcessed={handleMessageProcessed}
-      />
-    </ResponsiveLayout>
+    <div className="min-h-screen w-full bg-[hsl(var(--tt-background))]">
+      <div className="min-height-screen">
+        <ResponsiveLayout className="bg-transparent">
+          <Header
+            user={user}
+            userProfile={userProfile}
+            activeTab={activeTab}
+            onTabChange={handleTabChange}
+            onCreateProfileClick={handleCreateProfileClick}
+          />
+          <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16">
+            <div className="space-y-8 sm:space-y-12">
+              {/* Hero section with floating chat box */}
+              <ResponsiveSection className="text-center">
+                <div className="space-y-6">
+                  <ResponsiveHeading level={2} className="text-[hsl(var(--tt-primary-dark))] font-[800]">
+                    Explore people{" "}
+                    <span className="block sm:inline">
+                      through{" "}
+                    </span>
+                    <span className="text-[hsl(var(--tt-accent))]">
+                      AI-generated personas
+                    </span>
+                    <span className="text-[hsl(var(--tt-primary-dark))]">.</span>
+                  </ResponsiveHeading>
+                  
+                  <ResponsiveParagraph size="xl" className="text-[hsl(var(--tt-muted-text))]">
+                    Search{" "}
+                    <span className="text-[hsl(var(--tt-primary))] font-semibold">verified professionals, listings</span>
+                    {" "}and{" "}
+                    <span className="text-[hsl(var(--tt-accent))] font-semibold">businesses</span>
+                  </ResponsiveParagraph>
+                </div>
+                
+                <div className="flex justify-center">
+                  <div className="w-24 h-1 bg-[hsl(var(--tt-accent))] rounded-full"></div>
+                </div>
+              </ResponsiveSection>
+
+              {/* Floating Chat Box */}
+              <div className="max-w-4xl mx-auto">
+                <FloatingChatBox onStartChat={handleStartChat} />
+              </div>
+            </div>
+          </main>
+        </ResponsiveLayout>
+      </div>
+    </div>
   );
 };
 

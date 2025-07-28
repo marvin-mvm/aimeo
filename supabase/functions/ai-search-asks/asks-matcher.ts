@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { DatabaseProfile, MatchedProfile } from './types.ts'
+import { DatabaseProfile, MatchedAsk } from './types.ts'
 
 export class AsksMatcher {
   private supabase: any;
@@ -11,49 +11,60 @@ export class AsksMatcher {
     );
   }
 
-  async getMatchedProfiles(matchedIds: string[], allProfiles: DatabaseProfile[]): Promise<MatchedProfile[]> {
-    if (matchedIds.length === 0) {
-      console.log('No matched IDs provided, returning empty result');
+  async getMatchedAsks(askIds: string[], allProfiles: DatabaseProfile[]): Promise<MatchedAsk[]> {
+    if (askIds.length === 0) {
       return [];
     }
 
-    // Filter profiles that match the IDs
-    const matchedProfiles = allProfiles.filter(profile => matchedIds.includes(profile.id));
-    console.log(`Found ${matchedProfiles.length} matching profiles out of ${matchedIds.length} matched IDs`);
+    console.log('Getting matched asks for IDs:', askIds);
 
-    if (matchedProfiles.length === 0) {
-      console.log('No profiles match the provided IDs');
-      return [];
-    }
+    const matchedAsks: MatchedAsk[] = [];
 
-    // Convert to MatchedProfile format with proper counts
-    const validProfiles: MatchedProfile[] = await Promise.all(
-      matchedProfiles.map(async (profile) => {
-        // Count projects and social links for this profile
-        const [projectsResponse, linksResponse] = await Promise.all([
-          this.supabase
-            .from('projects')
-            .select('id', { count: 'exact' })
-            .eq('profile_id', profile.id),
-          this.supabase
-            .from('links')
-            .select('id', { count: 'exact' })
-            .eq('profile_id', profile.id)
-        ]);
+    for (const askId of askIds) {
+      // Parse ask ID to get profile ID and ask index
+      const [profileId, askIndexStr] = askId.split('_');
+      const askIndex = parseInt(askIndexStr);
 
-        // Ensure we have valid asks data
-        const filteredAsks = (profile.asks || [])
-          .filter(ask => ask && ask.is_active !== false)
-          .map(ask => ({
-            id: ask.id,
-            text: ask.text || '',
-            cover_photo_url: ask.cover_photo_url,
-            is_active: ask.is_active === undefined ? true : ask.is_active
-          }));
+      if (!profileId || isNaN(askIndex)) {
+        console.warn('Invalid ask ID format:', askId);
+        continue;
+      }
 
-        console.log(`Profile ${profile.id} has ${filteredAsks.length} active asks`);
+      // Find the profile
+      const profile = allProfiles.find(p => p.id === profileId);
+      if (!profile) {
+        console.warn('Profile not found for ask ID:', askId);
+        continue;
+      }
 
-        return {
+      // Get the specific ask
+      const activeAsks = profile.asks?.filter(ask => ask.is_active !== false) || [];
+      const ask = activeAsks[askIndex];
+      
+      if (!ask) {
+        console.warn('Ask not found at index', askIndex, 'for profile', profileId);
+        continue;
+      }
+
+      // Count projects and social links for this profile
+      const [projectsResponse, linksResponse] = await Promise.all([
+        this.supabase
+          .from('projects')
+          .select('id', { count: 'exact' })
+          .eq('profile_id', profile.id),
+        this.supabase
+          .from('social_links')
+          .select('id', { count: 'exact' })
+          .eq('profile_id', profile.id)
+      ]);
+
+      matchedAsks.push({
+        id: ask.id,
+        text: ask.text,
+        cover_photo_url: ask.cover_photo_url,
+        contact_link: ask.contact_link,
+        is_active: ask.is_active,
+        profile: {
           id: profile.id,
           name: profile.name,
           surname: profile.surname,
@@ -65,11 +76,11 @@ export class AsksMatcher {
           created_at: profile.created_at,
           project_count: projectsResponse.count || 0,
           social_links_count: linksResponse.count || 0,
-          asks: filteredAsks
-        };
-      })
-    );
+        }
+      });
+    }
 
-    return validProfiles;
+    console.log(`Found ${matchedAsks.length} matched asks`);
+    return matchedAsks;
   }
 }

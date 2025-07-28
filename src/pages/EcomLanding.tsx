@@ -2,7 +2,9 @@ import React from 'react';
 import { ResponsiveLayout } from "@/components/responsive/ResponsiveLayout";
 import { useNavigate } from "react-router-dom";
 import { FacebookPixelEvents } from "@/utils/facebookPixel";
-import { EcomHeader } from "@/components/ecom/EcomHeader";
+import { ResponsiveHeader } from "@/components/responsive/ResponsiveHeader";
+import { useUserProfile } from "@/hooks/useUserProfile";
+import { TabType } from "@/components/TabNavigation";
 import { EcomHero } from "@/components/ecom/EcomHero";
 import { EcomLogoSlider } from "@/components/ecom/EcomLogoSlider";
 import { EcomAbout } from "@/components/ecom/EcomAbout";
@@ -18,6 +20,7 @@ import { SEOContent } from "@/components/SEOContent";
 const EcomLanding = () => {
   const navigate = useNavigate();
   const { isCrawler, crawlerType } = useCrawlerDetection();
+  const { user, userProfile } = useUserProfile();
   
   const handlePreviewApp = () => {
     navigate('/ai-search');
@@ -29,12 +32,33 @@ const EcomLanding = () => {
     window.open('https://tally.so/r/waXqGy', '_blank');
   };
 
+  const handleCreateProfileClick = () => {
+    if (user) {
+      navigate('/myprofile');
+    } else {
+      navigate('/auth');
+    }
+  };
+
+  const handleTabChange = (tab: TabType) => {
+    if (tab === 'search') {
+      navigate('/ai-search');
+    }
+  };
+
   return (
-    <ResponsiveLayout className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30">
       {/* SEO Content for AI Crawlers */}
       {isCrawler && <SEOContent crawlerType={crawlerType} />}
       
-      <EcomHeader />
+      <ResponsiveHeader
+        user={user}
+        userProfile={userProfile}
+        activeTab="search"
+        onTabChange={handleTabChange}
+        onCreateProfileClick={handleCreateProfileClick}
+      />
+      <ResponsiveLayout>
       <main className="flex-1">
         <EcomHero onJoinWaitlist={handleJoinWaitlist} />
         <EcomLogoSlider />
@@ -46,7 +70,8 @@ const EcomLanding = () => {
         <EcomFAQ />
       </main>
       <LandingFooter />
-    </ResponsiveLayout>
+      </ResponsiveLayout>
+    </div>
   );
 };
 

@@ -34,6 +34,7 @@ export class OffersFetcher {
           id,
           text,
           cover_photo_url,
+          contact_link,
           is_active
         )
       `)

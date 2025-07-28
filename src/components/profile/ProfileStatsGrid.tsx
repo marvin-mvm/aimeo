@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Package, Wrench, Gift, MessageCircle, FolderOpen, Link2, ChevronDown } from "lucide-react";
+import { useMenuVisibility } from "@/hooks/useMenuVisibility";
 
 interface ProfileStatsGridProps {
   stats: {
@@ -12,6 +13,7 @@ interface ProfileStatsGridProps {
   };
   selectedSection: string | null;
   onSectionClick: (section: string) => void;
+  profileUserId?: string;
 }
 
 const statCards = [
@@ -43,9 +45,9 @@ const statCards = [
     section: "offers",
     icon: Gift,
     color: "orange", 
-    bgColor: "bg-orange-100",
-    iconColor: "text-orange-600",
-    selectedBg: "bg-orange-500",
+    bgColor: "bg-indigo-100",
+    iconColor: "text-indigo-600",
+    selectedBg: "bg-indigo-500",
     selectedText: "text-white"
   },
   {
@@ -71,9 +73,9 @@ const statCards = [
     selectedText: "text-white"
   },
   {
-    title: "Links",
+    title: "Socials",
     key: "totalLinks" as const,
-    section: "links",
+    section: "socials",
     icon: Link2,
     color: "teal",
     bgColor: "bg-teal-100",
@@ -83,14 +85,27 @@ const statCards = [
   }
 ];
 
-export const ProfileStatsGrid = ({ stats, selectedSection, onSectionClick }: ProfileStatsGridProps) => {
-  // Default to products if no section is selected
-  const currentSection = selectedSection || 'products';
+export const ProfileStatsGrid = ({ stats, selectedSection, onSectionClick, profileUserId }: ProfileStatsGridProps) => {
+  const { isVisible } = useMenuVisibility(profileUserId);
+  
+  // Filter out hidden sections
+  const visibleCards = statCards.filter(card => {
+    const sectionKey = card.section === 'socials' ? 'socials' : 
+                      card.section === 'products' ? 'products' :
+                      card.section === 'services' ? 'services' :
+                      card.section === 'offers' ? 'offers' :
+                      card.section === 'asks' ? 'asks' :
+                      card.section === 'projects' ? 'projects' : card.section;
+    return isVisible(sectionKey as any);
+  });
+
+  // Default to first visible section if no section is selected
+  const currentSection = selectedSection || (visibleCards[0]?.section || 'products');
   return (
     <div className="w-full max-w-6xl mx-auto">
       {/* Mobile: Icon-only navigation */}
       <div className="flex items-center justify-center space-x-4 md:hidden">
-        {statCards.map((card) => {
+        {visibleCards.map((card) => {
           const IconComponent = card.icon;
           const isSelected = currentSection === card.section;
           
@@ -112,30 +127,30 @@ export const ProfileStatsGrid = ({ stats, selectedSection, onSectionClick }: Pro
         })}
       </div>
 
-      {/* Desktop: Connected navigation bar */}
-      <div className="hidden md:block">
+      {/* Desktop: Fixed-width centered navigation */}
+      <div className="hidden md:flex justify-center">
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
           <div className="flex">
-            {statCards.map((card, index) => {
+            {visibleCards.map((card, index) => {
               const IconComponent = card.icon;
               const count = stats[card.key];
               const isSelected = selectedSection === card.section;
-              const isLast = index === statCards.length - 1;
+              const isLast = index === visibleCards.length - 1;
               
               return (
-                <div key={card.title} className="relative flex-1">
+                <div key={card.title} className="relative">
                   {!isLast && (
                     <div className="absolute right-0 top-1/2 transform -translate-y-1/2 w-px h-12 bg-gray-200 z-10" />
                   )}
                   <button
                     onClick={() => onSectionClick(card.section)}
-                    className={`relative w-full p-4 transition-all duration-200 group ${
+                    className={`relative w-32 p-4 transition-all duration-200 group ${
                       isSelected 
                         ? `${card.selectedBg} z-20` 
                         : 'bg-white hover:bg-gray-50 z-10'
                     }`}
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 justify-center">
                       <div className={`p-2 rounded-lg transition-all duration-200 ${
                         isSelected 
                           ? 'bg-white/20 scale-110' 
@@ -148,7 +163,7 @@ export const ProfileStatsGrid = ({ stats, selectedSection, onSectionClick }: Pro
                       <h3 className={`text-sm font-bold ${
                         isSelected ? 'text-white' : 'text-gray-900'
                       }`}>
-                        {card.title} ({count})
+                        {card.title}
                       </h3>
                       <ChevronDown className={`w-4 h-4 transition-all duration-200 ${
                         isSelected 

@@ -47,15 +47,17 @@ export const useProfileView = (profileId: string | undefined) => {
       console.log('User loading:', userLoading);
       
       const profileData = await fetchProfileData(id);
+      console.log('Profile data fetched:', profileData);
 
       if (!profileData) {
+        console.log('No profile data returned');
         setProfile(null);
         setLoading(false);
         return;
       }
 
-      // Fetch projects, social links, products, services, asks, and offers
-      const { projects, social_links, products, services, asks, offers } = await fetchProjectsLinksAndProducts(profileData.id, user);
+      // Fetch projects, links, social_links, products, services, asks, and offers
+      const { projects, links, social_links, products, services, asks, offers } = await fetchProjectsLinksAndProducts(profileData.id, user);
 
       const completeProfile: ProfileData = {
         id: profileData.id,
@@ -66,7 +68,9 @@ export const useProfileView = (profileId: string | undefined) => {
         points: profileData.points,
         ai_summary: profileData.ai_summary,
         created_at: profileData.created_at,
+        slug: profileData.slug,
         projects,
+        links,
         social_links,
         products,
         services,
@@ -75,6 +79,7 @@ export const useProfileView = (profileId: string | undefined) => {
       };
 
       console.log('Complete profile data:', completeProfile);
+      console.log('Social links in complete profile:', completeProfile.social_links);
       setProfile(completeProfile);
     } catch (error) {
       console.error('Error:', error);

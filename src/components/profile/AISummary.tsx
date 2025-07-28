@@ -2,12 +2,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Save } from "lucide-react";
+import { Save, CheckCircle, Clock, XCircle } from "lucide-react";
 import { ProfileData } from "@/types/profile";
 import { useState, useEffect, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { LinkManagement } from "./LinkManagement";
+import { useLinkManagementLogic } from "@/hooks/useLinkManagementLogic";
+import { ProfessionalLinksSection } from "./ProfessionalLinksSection";
 
 interface AISummaryProps {
   profile: ProfileData;
@@ -32,10 +33,33 @@ export const AISummary = ({
 }: AISummaryProps) => {
   const [hasChanges, setHasChanges] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [showRegenerateReminder, setShowRegenerateReminder] = useState(false);
   
   const originalProfileRef = useRef<any>(null);
   const { toast } = useToast();
   
+  // Link management logic
+  const { links, addLink, updateLink, removeLink, handleCheckLink, isAnalyzing, refreshLinksFromDatabase, saveLinksManually } = useLinkManagementLogic({
+    profile,
+    onUpdate,
+    profileId
+  });
+
+  // Link management helper functions
+  const onCheckLink = async (linkId: string) => {
+    await handleCheckLink(linkId);
+  };
+
+  const onUpdateLink = async (id: string, field: keyof import("@/types/link").Link, value: string) => {
+    await updateLink(id, field, value);
+  };
+
+  const onAddLink = async () => {
+    return await addLink();
+  };
+
+  // Removed auto-refresh that was interfering with local state management
+  // Links are now saved immediately to database when created/updated
 
   // Initialize the original profile reference
   useEffect(() => {
@@ -44,7 +68,8 @@ export const AISummary = ({
         name: profile.name,
         surname: profile.surname,
         age: profile.age,
-        country: profile.country
+        country: profile.country,
+        workDescription: profile.workDescription
       };
     }
   }, [isProfileSaved, profile]);
@@ -60,14 +85,15 @@ export const AISummary = ({
       name: profile.name,
       surname: profile.surname,
       age: profile.age,
-      country: profile.country
+      country: profile.country,
+      workDescription: profile.workDescription
     };
 
     const hasChanged = JSON.stringify(currentData) !== JSON.stringify(originalProfileRef.current);
     
     setHasChanges(hasChanged);
     onHasChanges?.(hasChanged);
-  }, [profile.name, profile.surname, profile.age, profile.country, onHasChanges]);
+  }, [profile.name, profile.surname, profile.age, profile.country, profile.workDescription, onHasChanges]);
 
   const handleSave = async () => {
     if (!isProfileSaved || !profileId) {
@@ -92,7 +118,8 @@ export const AISummary = ({
           name: profile.name,
           surname: profile.surname || null,
           age: profile.age || null,
-          country: profile.country || null
+          country: profile.country || null,
+          bio: profile.workDescription || null
         })
         .eq('id', profileId)
         .eq('user_id', session.user.id);
@@ -104,10 +131,12 @@ export const AISummary = ({
         name: profile.name,
         surname: profile.surname,
         age: profile.age,
-        country: profile.country
+        country: profile.country,
+        workDescription: profile.workDescription
       };
 
       setHasChanges(false);
+      setShowRegenerateReminder(true);
       toast({
         title: "Success!",
         description: "Professional profile updated successfully.",
@@ -127,81 +156,105 @@ export const AISummary = ({
 
   return (
     <>
-      <Card className="h-full flex flex-col bg-gradient-to-br from-slate-50/50 to-blue-50/50 backdrop-blur-sm border border-white/20 shadow-lg">
+      <Card className="flex flex-col bg-gradient-to-br from-slate-50/50 to-blue-50/50 backdrop-blur-sm border border-white/20 shadow-lg">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <span className="text-purple-600">✨</span>
             Professional Profile
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4 flex-1 overflow-auto">
-          {/* Basic Info Inputs */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="name">First Name *</Label>
-              <Input
-                id="name"
-                value={profile.name}
-                onChange={(e) => onUpdate({ name: e.target.value })}
-                placeholder="Enter your first name"
-              />
+        <CardContent className="space-y-6 flex-1">
+          {/* Basic Profile Information */}
+          <div className="space-y-4">
+            <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Basic Information</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="name">First Name *</Label>
+                <Input
+                  id="name"
+                  value={profile.name}
+                  onChange={(e) => onUpdate({ name: e.target.value })}
+                  placeholder="Enter your first name"
+                />
+              </div>
+              <div>
+                <Label htmlFor="surname">Last Name</Label>
+                <Input
+                  id="surname"
+                  value={profile.surname || ''}
+                  onChange={(e) => onUpdate({ surname: e.target.value })}
+                  placeholder="Enter your last name"
+                />
+              </div>
             </div>
-            <div>
-              <Label htmlFor="surname">Last Name</Label>
-              <Input
-                id="surname"
-                value={profile.surname || ''}
-                onChange={(e) => onUpdate({ surname: e.target.value })}
-                placeholder="Enter your last name"
-              />
-            </div>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="age">Age</Label>
-              <Input
-                id="age"
-                type="number"
-                min="1"
-                max="120"
-                value={profile.age || ''}
-                onChange={(e) => onUpdate({ age: parseInt(e.target.value) || 0 })}
-                placeholder="Enter your age"
-              />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="age">Age</Label>
+                <Input
+                  id="age"
+                  type="number"
+                  min="1"
+                  max="120"
+                  value={profile.age || ''}
+                  onChange={(e) => onUpdate({ age: parseInt(e.target.value) || 0 })}
+                  placeholder="Enter your age"
+                />
+              </div>
+              <div>
+                <Label htmlFor="country">Country</Label>
+                <Input
+                  id="country"
+                  value={profile.country || ''}
+                  onChange={(e) => onUpdate({ country: e.target.value })}
+                  placeholder="Enter your country"
+                />
+              </div>
             </div>
+
             <div>
-              <Label htmlFor="country">Country</Label>
+              <Label htmlFor="workDescription">
+                Work Description
+                <span className="text-xs text-muted-foreground ml-1">
+                  ({(profile.workDescription || '').length}/120)
+                </span>
+              </Label>
               <Input
-                id="country"
-                value={profile.country || ''}
-                onChange={(e) => onUpdate({ country: e.target.value })}
-                placeholder="Enter your country"
+                id="workDescription"
+                value={profile.workDescription || ''}
+                onChange={(e) => onUpdate({ workDescription: e.target.value })}
+                placeholder="Brief description of your work"
+                maxLength={120}
               />
             </div>
           </div>
 
           {/* Professional Links Section */}
-          <div className="pt-4 border-t">
-            <LinkManagement 
-              profile={profile}
-              onUpdate={onUpdate}
-              isProfileSaved={isProfileSaved}
-              profileId={profileId}
-            />
-          </div>
+          <ProfessionalLinksSection
+            profile={profile}
+            links={links}
+            onAddLink={onAddLink}
+            onUpdateLink={onUpdateLink}
+            onDeleteLink={removeLink}
+            onAnalyzeLink={onCheckLink}
+            onSaveLinks={saveLinksManually}
+            isAnalyzing={isAnalyzing}
+          />
           
-          {/* Show regenerate prompt if there are changes and AI summary exists */}
-          {hasChanges && profile.aiSummary && (
+          {/* Show regenerate reminder after save or when changes detected */}
+          {(showRegenerateReminder || (hasChanges && profile.aiSummary)) && (
             <div className="bg-green-50 border border-green-200 rounded-lg p-3">
               <p className="text-xs text-green-700 font-medium">
-                New profile update detected - regenerate persona for latest information
+                {showRegenerateReminder 
+                  ? "Profile saved successfully - regenerate persona for latest information"
+                  : "New profile update detected - regenerate persona for latest information"
+                }
               </p>
             </div>
           )}
           
           {/* Action Buttons */}
-          <div className="flex gap-3">
+          <div className="flex gap-3 pt-2">
             <Button
               onClick={handleSave}
               disabled={saving || !profile.name || !hasChanges}
@@ -214,7 +267,10 @@ export const AISummary = ({
             {/* Regenerate AI Persona Button */}
             {profile.aiSummary && onGenerateAI && (
               <Button
-                onClick={onGenerateAI}
+                onClick={() => {
+                  setShowRegenerateReminder(false);
+                  onGenerateAI();
+                }}
                 disabled={generatingAI}
                 variant="outline"
                 className="px-4"

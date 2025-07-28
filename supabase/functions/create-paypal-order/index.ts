@@ -6,7 +6,7 @@ const corsHeaders = {
 }
 
 interface CreateOrderRequest {
-  tier: 'starter' | 'paid'
+  tier: 'starter'
   userId: string
 }
 
@@ -43,15 +43,11 @@ Deno.serve(async (req) => {
     const authData = await authResponse.json()
     const accessToken = authData.access_token
 
-    // Define plan IDs based on environment
+    // Define plan IDs based on environment - Updated for $5/month starter plan
     const planIds = {
       starter: {
-        sandbox: 'P-7TC32355LF948341BNCASIXA',
-        production: 'P-STARTER-PRODUCTION-PLAN-ID'  // Replace with production plan ID when ready
-      },
-      paid: {
-        sandbox: 'P-PRO-SANDBOX-PLAN-ID',
-        production: 'P-PRO-PRODUCTION-PLAN-ID'
+        sandbox: 'P-4C906605C1883390DNCDNENA',
+        production: 'P-4C906605C1883390DNCDNENA'  // Use your production plan ID for $5/month
       }
     }
     

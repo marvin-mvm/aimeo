@@ -121,7 +121,16 @@ serve(async (req) => {
             linkId: link.id, 
             success: result.success, 
             error: result.error,
-            processingTime 
+            processingTime,
+            // Include the updated link data in the response
+            linkData: result.success ? {
+              scraped_content: sanitizedContent,
+              content_analysis: contentAnalysis,
+              content_summary: contentSummary,
+              scraping_status: 'completed',
+              scraped_at: new Date().toISOString(),
+              error_message: null
+            } : null
           }
 
         } catch (error) {

@@ -8,7 +8,7 @@ export interface TierMessage {
 }
 
 export const getTierUpgradeMessage = (currentTier: string, feature?: string): TierMessage => {
-  const nextTier = currentTier === 'free' ? 'starter' : 'paid';
+  const nextTier = currentTier === 'free' ? 'starter' : null;
   const nextTierConfig = getTierConfig(nextTier);
   
   const baseMessage = {
@@ -21,12 +21,12 @@ export const getTierUpgradeMessage = (currentTier: string, feature?: string): Ti
       variant: 'info' as const
     },
     starter: {
-      title: 'Upgrade to Pro',
+      title: 'Maximum Tier Reached',
       description: feature
-        ? `This feature requires a Pro subscription. Get unlimited access to everything.`
-        : `Get unlimited access with Pro tier. Only $${nextTierConfig.price}/month.`,
-      action: 'Upgrade to Pro',
-      variant: 'info' as const
+        ? `You're already on the highest tier available.`
+        : `You're on the Starter tier with access to all features.`,
+      action: 'Contact Support',
+      variant: 'success' as const
     }
   };
 
@@ -37,8 +37,6 @@ export const getTierDisplayName = (tier: string): string => {
   switch (tier) {
     case 'starter':
       return 'Starter';
-    case 'paid':
-      return 'Pro';
     default:
       return 'Free';
   }

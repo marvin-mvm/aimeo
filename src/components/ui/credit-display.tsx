@@ -42,7 +42,7 @@ export const CreditDisplay = React.forwardRef<HTMLDivElement, CreditDisplayProps
   });
 
   const hasAdditionalCredits = credits.additional_credits_total > 0;
-  const tierDisplayName = credits.tier === 'starter' ? 'Starter' : credits.tier === 'paid' ? 'Pro' : 'Free';
+  const tierDisplayName = credits.tier === 'starter' ? 'Starter' : 'Free';
 
   const creditContent = (
     <Badge 
@@ -50,13 +50,7 @@ export const CreditDisplay = React.forwardRef<HTMLDivElement, CreditDisplayProps
       className="flex items-center gap-1"
     >
       <Coins className="w-3 h-3" />
-      {variant === 'compact' ? (
-        <span className="font-medium">{credits.credits_remaining}</span>
-      ) : (
-        <span className="font-medium">
-          {credits.credits_remaining}/{credits.total_credits}
-        </span>
-      )}
+      <span className="font-medium">{credits.credits_remaining}</span>
       {hasAdditionalCredits && (
         <span className="text-xs text-primary ml-1">{tierDisplayName}</span>
       )}

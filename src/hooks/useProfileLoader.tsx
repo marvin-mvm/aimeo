@@ -57,6 +57,8 @@ export const useProfileLoader = () => {
         .select('*')
         .eq('profile_id', profileData.id);
 
+      console.log('Loaded links from database:', links);
+
       // Load projects
       const { data: projects } = await supabase
         .from('projects')
@@ -110,12 +112,28 @@ export const useProfileLoader = () => {
 
       // Add links, projects, products, services, asks, and offers to profile
       (profile as any).id = profileData.id;
-      (profile as any).links = links || [];
+      
+      // Format links properly to match the expected interface
+      (profile as any).links = links?.map(link => ({
+        id: link.id,
+        url: link.url,
+        title: link.title || '',
+        description: link.description || '',
+        scraped_content: link.scraped_content,
+        content_analysis: link.content_analysis,
+        content_summary: link.content_summary,
+        scraping_status: link.scraping_status || 'pending',
+        scraped_at: link.scraped_at
+      })) || [];
+      
+      console.log('Formatted links for profile:', (profile as any).links);
+      
       (profile as any).projects = projects?.map(p => ({
         id: p.id,
         title: p.title,
         description: p.description,
-        url: p.image_url
+        url: p.url,
+        image_url: p.image_url
       })) || [];
       (profile as any).products = products?.map(p => ({
         id: p.id,

@@ -28,7 +28,7 @@ export const AskCard = ({ profile, onViewProfile }: AskCardProps) => {
   return (
     <div className="bg-white border border-gray-200 rounded-lg p-4 mb-3 hover:shadow-md transition-shadow">
       <div className="flex items-center space-x-3 mb-3">
-        <div className="w-10 h-10 bg-gradient-to-br from-orange-400 to-red-500 rounded-full flex items-center justify-center">
+        <div className="w-10 h-10 bg-gradient-to-br from-indigo-400 to-red-500 rounded-full flex items-center justify-center">
           <User className="w-5 h-5 text-white" />
         </div>
         <div className="flex-1">
@@ -45,13 +45,13 @@ export const AskCard = ({ profile, onViewProfile }: AskCardProps) => {
       {activeAsks && activeAsks.length > 0 ? (
         <div className="mb-3">
           <div className="flex items-center gap-2 mb-2">
-            <MessageCircleQuestion className="w-4 h-4 text-orange-600" />
+            <MessageCircleQuestion className="w-4 h-4 text-indigo-600" />
             <span className="text-sm font-medium text-gray-700">
               {activeAsks.length === 1 ? 'Ask' : 'Asks'}:
             </span>
           </div>
           {activeAsks.map((ask) => (
-            <div key={ask.id} className="bg-orange-50 border border-orange-200 rounded-lg p-3 mb-2">
+            <div key={ask.id} className="bg-indigo-50 border border-indigo-200 rounded-lg p-3 mb-2">
               <p className="text-sm text-gray-800 mb-2">{ask.text}</p>
               {ask.cover_photo_url && (
                 <img
@@ -67,7 +67,7 @@ export const AskCard = ({ profile, onViewProfile }: AskCardProps) => {
           ))}
         </div>
       ) : (
-        <div className="mb-3 bg-orange-50 border border-orange-200 rounded-lg p-3">
+        <div className="mb-3 bg-indigo-50 border border-indigo-200 rounded-lg p-3">
           <p className="text-sm text-center text-gray-500">No asks available</p>
         </div>
       )}

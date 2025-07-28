@@ -28,9 +28,23 @@ export const ProjectsTabbed = ({ profile, onEditProjects, onEditProject }: Proje
         <div className="space-y-3">
           {activeProjects.map((project: Project) => (
             <div key={project.id} className="flex items-start gap-3 p-3 border rounded-lg">
-              <div className="w-12 h-12 bg-purple-100 rounded-md flex items-center justify-center flex-shrink-0">
-                <FolderOpen className="w-6 h-6 text-purple-600" />
-              </div>
+              {project.image_url ? (
+                <div className="w-12 h-12 bg-gray-100 rounded-md overflow-hidden flex-shrink-0">
+                  <img 
+                    src={project.image_url} 
+                    alt={project.title}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                      e.currentTarget.parentElement!.innerHTML = '<div class="w-12 h-12 bg-purple-100 rounded-md flex items-center justify-center flex-shrink-0"><svg class="w-6 h-6 text-purple-600" fill="currentColor" viewBox="0 0 24 24"><path d="M3 7V17H21V7L12 12L3 7Z"/></svg></div>';
+                    }}
+                  />
+                </div>
+              ) : (
+                <div className="w-12 h-12 bg-purple-100 rounded-md flex items-center justify-center flex-shrink-0">
+                  <FolderOpen className="w-6 h-6 text-purple-600" />
+                </div>
+              )}
               
               <div className="flex-1 min-w-0">
                 <div className="flex items-start justify-between gap-2">
@@ -82,7 +96,7 @@ export const ProjectsTabbed = ({ profile, onEditProjects, onEditProject }: Proje
         {(() => {
           const restriction = getProjectsRestriction();
           if (!restriction.isAllowed) {
-            return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+            return <UpgradePrompt reason={restriction.upgradeReason} />;
           }
           
           return (

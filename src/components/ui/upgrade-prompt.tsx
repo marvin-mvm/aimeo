@@ -1,6 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Crown, ArrowRight } from "lucide-react";
+import { useTierContext } from "@/contexts/TierContext";
 
 interface UpgradePromptProps {
   reason: string;
@@ -9,6 +10,29 @@ interface UpgradePromptProps {
 }
 
 export const UpgradePrompt = ({ reason, compact = false, className = "" }: UpgradePromptProps) => {
+  const { credits, loading, isStarterUser } = useTierContext();
+  
+  // Debug logging
+  console.log('UpgradePrompt Debug:', {
+    tier: credits?.tier,
+    isStarterUser,
+    loading,
+    compact,
+    reason: reason?.substring(0, 50) + '...'
+  });
+  
+  // For free users, show immediately without waiting for API call
+  // Only wait for loading if we don't have any tier information at all
+  if (loading && !credits) {
+    return null;
+  }
+  
+  // Don't show upgrade prompts for Starter users since they're already at the highest tier
+  if (isStarterUser) {
+    console.log('UpgradePrompt: Hiding prompt for Starter user');
+    return null;
+  }
+  
   const handleUpgrade = () => {
     window.open('/billing', '_blank');
   };

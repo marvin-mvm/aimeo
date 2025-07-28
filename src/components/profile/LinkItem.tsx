@@ -117,14 +117,13 @@ export const LinkItem = ({ link, index, onUpdate, onRemove, onCheck, isLoading, 
   const isCurrentLinkAnalyzed = isLinkAnalyzed(link);
   const canAnalyze = isCurrentLinkAnalyzed || restriction.isAllowed;
   
-  const isButtonDisabled = isLoading || !link.url || link.url.trim() === '' || isLinkProcessing(link) || isProcessingLocally;
+  const isButtonDisabled = isLoading || !link.url || link.url.trim() === '' || !link.description || link.description.trim() === '' || isLinkProcessing(link) || isProcessingLocally;
 
   return (
     <>
-      <div className="p-4 border rounded-lg space-y-4">
-        <div className="flex items-center justify-between">
-          <h4 className="font-medium">Link {index + 1}</h4>
-          {!isFreeUser && (
+      <div className="space-y-4 p-4 bg-muted/30 rounded-lg">
+        {!isFreeUser && (
+          <div className="flex items-center justify-end">
             <Button
               variant="ghost"
               size="sm"
@@ -133,21 +132,29 @@ export const LinkItem = ({ link, index, onUpdate, onRemove, onCheck, isLoading, 
             >
               <Trash2 className="w-4 h-4" />
             </Button>
-          )}
-        </div>
+          </div>
+        )}
 
         <div className="space-y-2">
-          <Label htmlFor={`link-title-${link.id}`}>Link Title *</Label>
-          <Input
-            id={`link-title-${link.id}`}
-            value={link.title || ''}
-            onChange={(e) => onUpdate(link.id, 'title', e.target.value)}
-            placeholder="e.g., My Portfolio Website"
-          />
-        </div>
-        
-        <div className="space-y-2">
-          <Label htmlFor={`link-url-${link.id}`}>URL *</Label>
+          <div className="flex items-center justify-between">
+            <Label htmlFor={`link-url-${link.id}`}>URL *</Label>
+            <div className="flex items-center gap-2">
+              {canAnalyze ? (
+                <Button
+                  variant={getButtonVariant()}
+                  size="sm"
+                  onClick={handleCheckClick}
+                  disabled={isButtonDisabled}
+                  className="flex items-center gap-2"
+                >
+                  {getButtonIcon()}
+                  {getButtonText()}
+                </Button>
+              ) : (
+                <UpgradePrompt reason={restriction.upgradeReason} />
+              )}
+            </div>
+          </div>
           <div className="relative">
             <Input
               id={`link-url-${link.id}`}
@@ -176,46 +183,22 @@ export const LinkItem = ({ link, index, onUpdate, onRemove, onCheck, isLoading, 
         </div>
         
         <div className="space-y-2">
-          <Label htmlFor={`link-platform-${link.id}`}>Platform</Label>
+          <Label htmlFor={`link-type-${link.id}`}>Link Type *</Label>
           <Select
-            value={link.description || ''} 
+            value={link.description || 'Personal portfolio website'} 
             onValueChange={(value) => onUpdate(link.id, 'description', value)}
           >
             <SelectTrigger className="text-sm">
-              <SelectValue placeholder="Select platform" />
+              <SelectValue placeholder="Select link type" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="Upwork">Upwork</SelectItem>
-              <SelectItem value="Fiverr">Fiverr</SelectItem>
-              <SelectItem value="Amazon">Amazon</SelectItem>
-              <SelectItem value="Etsy">Etsy</SelectItem>
-              <SelectItem value="Ebay">Ebay</SelectItem>
-              <SelectItem value="Alibaba">Alibaba</SelectItem>
-              <SelectItem value="Shopee">Shopee</SelectItem>
-              <SelectItem value="Lazada">Lazada</SelectItem>
-              <SelectItem value="Temu">Temu</SelectItem>
-              <SelectItem value="Wish">Wish</SelectItem>
-              <SelectItem value="Tiktok Shop">Tiktok Shop</SelectItem>
+              <SelectItem value="Personal portfolio website">Personal portfolio website</SelectItem>
+              <SelectItem value="Company Profile or website I own">Company Profile or website I own</SelectItem>
+              <SelectItem value="Company website I'm employed">Company website I'm employed</SelectItem>
             </SelectContent>
           </Select>
         </div>
 
-        <div className="flex gap-2">
-          {canAnalyze ? (
-            <Button
-              variant={getButtonVariant()}
-              size="sm"
-              onClick={handleCheckClick}
-              disabled={isButtonDisabled}
-              className="flex items-center gap-2"
-            >
-              {getButtonIcon()}
-              {getButtonText()}
-            </Button>
-          ) : (
-            <UpgradePrompt reason={restriction.upgradeReason} compact />
-          )}
-        </div>
         
         <LinkStatusDisplay link={link} />
       </div>

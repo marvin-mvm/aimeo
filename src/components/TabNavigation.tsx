@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 
-export type TabType = 'search' | 'profiles';
+export type TabType = 'search' | 'profile';
 
 interface TabNavigationProps {
   initialTab?: TabType;
@@ -13,7 +13,7 @@ export const useTabNavigation = ({ initialTab = 'search', onTabChange }: TabNavi
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState<TabType>(() => {
     const tabParam = searchParams.get('tab');
-    if (tabParam === 'profiles') {
+    if (tabParam === 'profile') {
       return tabParam as TabType;
     }
     return initialTab;

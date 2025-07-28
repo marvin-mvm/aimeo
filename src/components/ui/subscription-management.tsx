@@ -19,7 +19,7 @@ export const SubscriptionManagement: React.FC<SubscriptionManagementProps> = ({ 
   }
 
   const isActiveSubscription = credits.subscription_status === 'active';
-  const tierDisplayName = credits.tier === 'starter' ? 'Starter' : credits.tier === 'paid' ? 'Pro' : 'Free';
+  const tierDisplayName = credits.tier === 'starter' ? 'Starter' : 'Free';
   
   const additionalResetDate = credits.additional_credits_reset_date 
     ? new Date(credits.additional_credits_reset_date).toLocaleDateString('en-US', {

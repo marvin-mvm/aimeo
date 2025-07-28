@@ -1,9 +1,7 @@
-import { ResponsiveParagraph } from "@/components/responsive/ResponsiveText";
+
 import { ProfileData } from "@/types/profile";
 import { Button } from "@/components/ui/button";
 import { Sparkles, CheckCircle, Clock } from "lucide-react";
-import { ProfileShowcaseSourceLinks } from "./ProfileShowcaseSourceLinks";
-import { ProfileShowcaseSocialLinks } from "./ProfileShowcaseSocialLinks";
 
 interface ProfileShowcaseAISummaryProps {
   profile: ProfileData;
@@ -30,16 +28,11 @@ export const ProfileShowcaseAISummary = ({
   if (profile.aiSummary) {
     return (
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h4 className="text-sm font-medium text-muted-foreground">AI Persona</h4>
-        </div>
         <div className="bg-[hsl(var(--persona-muted))] p-3 rounded-lg border border-[hsl(var(--persona-border))] shadow-sm overflow-hidden">
-          <ResponsiveParagraph className="text-xs text-[hsl(var(--persona-primary))] leading-relaxed font-medium break-words">
+          <p className="text-[15px] text-[hsl(var(--persona-primary))] leading-relaxed font-medium break-words">
             {profile.aiSummary}
-          </ResponsiveParagraph>
+          </p>
         </div>
-        <ProfileShowcaseSourceLinks profile={profile} />
-        <ProfileShowcaseSocialLinks profile={profile} />
       </div>
     );
   }
@@ -47,7 +40,6 @@ export const ProfileShowcaseAISummary = ({
   // Empty state with generate option
   return (
     <div className="space-y-3">
-      <h4 className="text-sm font-medium text-muted-foreground">AI Persona</h4>
       <div className="bg-[hsl(var(--persona-muted))] p-4 rounded-lg border border-[hsl(var(--persona-border))] shadow-sm">
         <div className="space-y-3">
           <div className="text-center">
@@ -56,7 +48,7 @@ export const ProfileShowcaseAISummary = ({
               Generate Your AI Persona
             </p>
             <p className="text-xs text-muted-foreground">
-              Create a professional summary based on your profile and portfolio
+              Create a concise 300-character professional summary
             </p>
           </div>
 
@@ -87,7 +79,7 @@ export const ProfileShowcaseAISummary = ({
             </div>
           </div>
 
-          {/* Generate Button */}
+          {/* Generate Button - Always show for all tiers */}
           {onGenerateAI && (
             <div className="pt-2">
               <Button

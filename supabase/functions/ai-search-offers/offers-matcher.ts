@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { DatabaseProfile, MatchedProfile } from './types.ts'
+import { DatabaseProfile, MatchedOffer } from './types.ts'
 
 export class OffersMatcher {
   private supabase: any;
@@ -11,30 +11,56 @@ export class OffersMatcher {
     );
   }
 
-  async getMatchedProfiles(matchedIds: string[], allProfiles: DatabaseProfile[]): Promise<MatchedProfile[]> {
-    if (matchedIds.length === 0) {
+  async getMatchedOffers(offerIds: string[], allProfiles: DatabaseProfile[]): Promise<MatchedOffer[]> {
+    if (offerIds.length === 0) {
       return [];
     }
 
-    // Filter profiles that match the IDs
-    const matchedProfiles = allProfiles.filter(profile => matchedIds.includes(profile.id));
+    console.log('Getting matched offers for IDs:', offerIds);
 
-    // Convert to MatchedProfile format with proper counts
-    const validProfiles: MatchedProfile[] = await Promise.all(
-      matchedProfiles.map(async (profile) => {
-        // Count projects and social links for this profile
-        const [projectsResponse, linksResponse] = await Promise.all([
-          this.supabase
-            .from('projects')
-            .select('id', { count: 'exact' })
-            .eq('profile_id', profile.id),
-          this.supabase
-            .from('links')
-            .select('id', { count: 'exact' })
-            .eq('profile_id', profile.id)
-        ]);
+    const matchedOffers: MatchedOffer[] = [];
 
-        return {
+    for (const offerId of offerIds) {
+      const [profileId, offerIndexStr] = offerId.split('_');
+      const offerIndex = parseInt(offerIndexStr);
+
+      if (!profileId || isNaN(offerIndex)) {
+        console.warn('Invalid offer ID format:', offerId);
+        continue;
+      }
+
+      const profile = allProfiles.find(p => p.id === profileId);
+      if (!profile) {
+        console.warn('Profile not found for offer ID:', offerId);
+        continue;
+      }
+
+      const activeOffers = profile.offers?.filter(offer => offer.is_active !== false) || [];
+      const offer = activeOffers[offerIndex];
+      
+      if (!offer) {
+        console.warn('Offer not found at index', offerIndex, 'for profile', profileId);
+        continue;
+      }
+
+      const [projectsResponse, linksResponse] = await Promise.all([
+        this.supabase
+          .from('projects')
+          .select('id', { count: 'exact' })
+          .eq('profile_id', profile.id),
+        this.supabase
+          .from('social_links')
+          .select('id', { count: 'exact' })
+          .eq('profile_id', profile.id)
+      ]);
+
+      matchedOffers.push({
+        id: offer.id,
+        text: offer.text,
+        cover_photo_url: offer.cover_photo_url,
+        contact_link: offer.contact_link,
+        is_active: offer.is_active,
+        profile: {
           id: profile.id,
           name: profile.name,
           surname: profile.surname,
@@ -46,11 +72,11 @@ export class OffersMatcher {
           created_at: profile.created_at,
           project_count: projectsResponse.count || 0,
           social_links_count: linksResponse.count || 0,
-          offers: profile.offers?.filter(offer => offer.is_active !== false) || [] // Include only active offers
-        };
-      })
-    );
+        }
+      });
+    }
 
-    return validProfiles;
+    console.log(`Found ${matchedOffers.length} matched offers`);
+    return matchedOffers;
   }
 }

@@ -92,7 +92,7 @@ export const ProfileProductsDisplay = ({ products, onEdit, onAddProduct, profile
             {(() => {
               const restriction = getProductsRestriction();
               if (!restriction.isAllowed) {
-                return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+                return <UpgradePrompt reason={restriction.upgradeReason} />;
               }
               
               return (
@@ -117,7 +117,7 @@ export const ProfileProductsDisplay = ({ products, onEdit, onAddProduct, profile
             {(() => {
               const restriction = getProductsRestriction();
               if (!restriction.isAllowed) {
-                return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+                return <UpgradePrompt reason={restriction.upgradeReason} />;
               }
               
               return (

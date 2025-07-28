@@ -73,17 +73,27 @@ export const ProfileOffersAsksTabbed = ({ profile, onEditOffers, onEditAsks, onE
           ))}
         </div>
       ) : (
-        <div className="text-center py-6">
-          <Handshake className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-          <p className="text-gray-500 text-sm mb-3">No offers yet</p>
-        </div>
+        (() => {
+          const restriction = getOffersRestriction();
+          // For free users who can't add offers, don't show empty state message
+          if (!restriction.isAllowed) {
+            return null;
+          }
+          
+          return (
+            <div className="text-center py-6">
+              <Handshake className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+              <p className="text-gray-500 text-sm mb-3">No offers yet</p>
+            </div>
+          );
+        })()
       )}
       
       <div className="pt-4">
         {(() => {
           const restriction = getOffersRestriction();
           if (!restriction.isAllowed) {
-            return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+            return <UpgradePrompt reason={restriction.upgradeReason} />;
           }
           
           return (
@@ -144,17 +154,27 @@ export const ProfileOffersAsksTabbed = ({ profile, onEditOffers, onEditAsks, onE
           ))}
         </div>
       ) : (
-        <div className="text-center py-6">
-          <MessageCircleQuestion className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-          <p className="text-gray-500 text-sm mb-3">No asks yet</p>
-        </div>
+        (() => {
+          const restriction = getAsksRestriction();
+          // For free users who can't add asks, don't show empty state message
+          if (!restriction.isAllowed) {
+            return null;
+          }
+          
+          return (
+            <div className="text-center py-6">
+              <MessageCircleQuestion className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+              <p className="text-gray-500 text-sm mb-3">No asks yet</p>
+            </div>
+          );
+        })()
       )}
       
       <div className="pt-4">
         {(() => {
           const restriction = getAsksRestriction();
           if (!restriction.isAllowed) {
-            return <UpgradePrompt reason={restriction.upgradeReason} compact />;
+            return <UpgradePrompt reason={restriction.upgradeReason} />;
           }
           
           return (

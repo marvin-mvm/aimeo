@@ -1,13 +1,18 @@
 
+import { useState } from "react";
 import { useSearchMessages } from "./SearchMessages";
 import { SearchLayout } from "./SearchLayout";
 import { SearchType } from "./SearchTypeToggle";
+import { TabType } from "../TabNavigation";
+import { useConversationMessages } from "@/hooks/useConversationMessages";
+import { useConversations } from "@/hooks/useConversations";
+import { useUserProfile } from "@/hooks/useUserProfile";
 
 interface SearchContainerProps {
   initialMessage?: string;
   initialSearchType?: SearchType;
   onMessageProcessed?: () => void;
-  onTabChange?: (tab: 'search' | 'create' | 'profiles') => void;
+  onTabChange?: (tab: TabType) => void;
 }
 
 export const SearchContainer = ({ 
@@ -15,7 +20,30 @@ export const SearchContainer = ({
   initialSearchType,
   onMessageProcessed, 
   onTabChange 
-}: SearchContainerProps) => {
+ }: SearchContainerProps) => {
+  const [currentConversationId, setCurrentConversationId] = useState<string | undefined>();
+  const { user } = useUserProfile();
+  const { createConversation } = useConversations();
+
+  // Helper function to create conversation title from query
+  const createConversationTitle = (query: string): string => {
+    const words = query.trim().split(/\s+/);
+    const titleWords = words.slice(0, 5).join(' ');
+    return titleWords.length > 40 ? titleWords.substring(0, 40) + '...' : titleWords;
+  };
+
+  // Auto-create conversation for authenticated users
+  const handleAutoCreateConversation = async (query: string, searchType: SearchType) => {
+    if (!user || currentConversationId) return; // Don't create if user not logged in or conversation already exists
+    
+    const title = createConversationTitle(query);
+    const conversationId = await createConversation(title, searchType);
+    if (conversationId) {
+      setCurrentConversationId(conversationId);
+    }
+    return conversationId;
+  };
+  
   const { 
     messages, 
     input, 
@@ -24,7 +52,17 @@ export const SearchContainer = ({
     currentSearchType,
     setCurrentSearchType,
     handleSendMessage 
-  } = useSearchMessages({ initialMessage, initialSearchType, onMessageProcessed });
+  } = useSearchMessages({ 
+    initialMessage, 
+    initialSearchType, 
+    onMessageProcessed,
+    conversationId: currentConversationId,
+    onAutoCreateConversation: handleAutoCreateConversation
+  });
+
+  const handleConversationChange = (conversationId: string | undefined) => {
+    setCurrentConversationId(conversationId);
+  };
 
   return (
     <SearchLayout
@@ -35,6 +73,8 @@ export const SearchContainer = ({
       onSendMessage={() => handleSendMessage()}
       currentSearchType={currentSearchType}
       onSearchTypeChange={setCurrentSearchType}
+      currentConversationId={currentConversationId}
+      onConversationChange={handleConversationChange}
     />
   );
 };

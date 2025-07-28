@@ -66,14 +66,16 @@ export const FloatingChatBox = ({ onStartChat }: FloatingChatBoxProps) => {
 
   return (
     <div className={`
-      relative bg-slate-800/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-700/50
-      transition-all duration-300 ease-out
-      ${isFocused ? 'scale-[1.02] shadow-3xl' : 'hover:scale-[1.01]'}
-    `}>
-      {/* Gradient overlay for visual appeal */}
-      <div className="absolute inset-0 bg-gradient-to-r from-blue-600/10 via-purple-600/10 to-indigo-600/10 rounded-2xl" />
-      
-      <div className="relative p-4 sm:p-6">
+      chatbox relative transition-all duration-300 ease-out
+      ${isFocused ? 'scale-[1.02]' : 'hover:scale-[1.01]'}
+    `} style={{
+      backgroundColor: 'hsl(var(--tt-primary-dark))',
+      color: 'hsl(var(--tt-button-text))',
+      borderRadius: '16px',
+      padding: '1.5rem',
+      boxShadow: '0 4px 12px hsl(var(--tt-shadow))'
+    }}>
+      <div className="relative">
         {/* Header */}
         <div className="flex items-center gap-3 mb-4">
           <div className="p-2 bg-blue-600/20 rounded-lg">

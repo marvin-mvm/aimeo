@@ -161,8 +161,8 @@ export const SocialLinks = ({ profile, onUpdate, isProfileSaved, profileId, hide
             (link.url.trim() === '' && link.platform !== '') || 
             (link.platform.trim() === '' && link.url !== '')
           ) && (
-            <div className="p-3 bg-orange-50 border border-orange-200 rounded-lg">
-              <p className="text-sm text-orange-800">
+            <div className="p-3 bg-indigo-50 border border-indigo-200 rounded-lg">
+              <p className="text-sm text-indigo-800">
                 Links with empty URLs or platforms will not be saved. Please fill in both fields or remove the link.
               </p>
             </div>

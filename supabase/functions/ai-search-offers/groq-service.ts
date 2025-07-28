@@ -11,7 +11,7 @@ export class GroqService {
     }
   }
 
-  async findRelevantProfiles(query: string, profiles: ProfileForAnalysis[]): Promise<string[]> {
+  async findRelevantOffers(query: string, profiles: ProfileForAnalysis[]): Promise<string[]> {
     console.log(`Analyzing ${profiles.length} profiles for query: "${query}"`);
     
     if (profiles.length === 0) {
@@ -19,38 +19,49 @@ export class GroqService {
       return [];
     }
 
-    // Create a comprehensive prompt for offer-focused search
-    const profilesData = profiles.map(profile => {
-      const profileInfo = [
-        `ID: ${profile.id}`,
-        `Name: ${profile.name} ${profile.surname || ''}`.trim(),
-        profile.bio ? `Bio: ${profile.bio}` : '',
-        profile.country ? `Country: ${profile.country}` : '',
-        profile.ai_summary ? `AI Summary: ${profile.ai_summary}` : '',
-        profile.offer_summaries.length > 0 ? `Offers: ${profile.offer_summaries.join('; ')}` : '',
-        profile.content_summaries.length > 0 ? `Content: ${profile.content_summaries.slice(0, 2).join('; ')}` : ''
-      ].filter(Boolean).join('\n');
-      
-      return `Profile ${profile.id}:\n${profileInfo}`;
+    // Create a comprehensive prompt for offer-focused search that returns individual offer IDs
+    const allOffers = profiles.flatMap(profile => 
+      profile.offer_summaries.map((offerText, index) => ({
+        profile_id: profile.id,
+        offer_index: index,
+        offer_text: offerText,
+        profile_name: `${profile.name} ${profile.surname || ''}`.trim(),
+        profile_country: profile.country,
+        profile_bio: profile.bio
+      }))
+    );
+
+    if (allOffers.length === 0) {
+      console.log('No offers found in profiles');
+      return [];
+    }
+
+    const offersData = allOffers.map((offer, globalIndex) => {
+      return `Offer ${globalIndex + 1}:
+ID: ${offer.profile_id}_${offer.offer_index}
+Text: ${offer.offer_text}
+Offered by: ${offer.profile_name}${offer.profile_country ? ` (${offer.profile_country})` : ''}`;
     }).join('\n\n');
 
-    const prompt = `You are a professional matching system. Analyze these profiles and find the ones that best match the search query focusing on their OFFERS.
+const prompt = `You are a professional matching system. Analyze these individual offers and find the ones that best match the search query.
 
 Search Query: "${query}"
 
-Profiles:
-${profilesData}
+Available Offers:
+${offersData}
 
 Instructions:
-1. Focus primarily on the "Offers" section of each profile - this is what they're actively providing or helping with
-2. Also consider their bio, AI summary, and content if it relates to what they're offering
-3. Look for semantic matches, not just exact keyword matches
-4. Consider related skills, services, and offerings that would match the query
-5. Return the profile IDs that are most relevant, ordered by relevance (most relevant first)
-6. ONLY include profiles that are highly relevant - if no profiles match well, return an empty array
-7. Maximum 3 profile IDs
+1. Focus EXCLUSIVELY on the "Text" field of each offer - this is what people are actively offering or willing to provide
+2. Match offers based on their content relevance to the query
+3. Return the offer IDs that are most relevant to the query
+4. ONLY include offers that are highly relevant - if no offers match well, return an empty array
+5. Maximum 5 offer IDs
 
-Return ONLY a JSON array of profile IDs, nothing else. Example: ["id1", "id2", "id3"]`;
+CRITICAL: Return ONLY a JSON array of offer IDs, with no explanations before or after. Your entire response must be a valid JSON array.
+Example valid response: ["profile1_0", "profile2_1", "profile3_0"]
+Example empty response: []
+
+DO NOT add any explanatory text before or after the JSON array.`;
 
     try {
       console.log('Sending request to Groq API...');
@@ -77,7 +88,6 @@ Return ONLY a JSON array of profile IDs, nothing else. Example: ["id1", "id2", "
         const errorText = await response.text();
         console.error('Groq API error response:', errorText);
         
-        // Check if it's a rate limit error and return empty results gracefully
         if (response.status === 429) {
           console.log('Rate limit hit, returning empty results');
           return [];
@@ -97,22 +107,24 @@ Return ONLY a JSON array of profile IDs, nothing else. Example: ["id1", "id2", "
 
       console.log('Raw Groq response:', content);
 
-      // Parse the JSON response
       try {
-        const profileIds = JSON.parse(content.trim());
-        console.log('Parsed profile IDs from Groq:', profileIds);
+        const jsonMatch = content.match(/\[\s*(?:"[^"]*"\s*,?\s*)*\]/);
+        const jsonContent = jsonMatch ? jsonMatch[0] : content.trim();
         
-        if (!Array.isArray(profileIds)) {
-          console.error('Groq response is not an array:', profileIds);
+        console.log('Extracted JSON content:', jsonContent);
+        const offerIds = JSON.parse(jsonContent);
+        console.log('Parsed offer IDs from Groq:', offerIds);
+        
+        if (!Array.isArray(offerIds)) {
+          console.error('Groq response is not an array:', offerIds);
           return [];
         }
 
-        // Filter to only valid profile IDs that exist in our profiles
-        const validIds = profileIds.filter(id => 
-          typeof id === 'string' && profiles.some(p => p.id === id)
-        ).slice(0, 3);
+        const validIds = offerIds.filter(id => 
+          typeof id === 'string' && allOffers.some((_, index) => `${allOffers[index].profile_id}_${allOffers[index].offer_index}` === id)
+        ).slice(0, 5);
         
-        console.log('Valid profile IDs after filtering:', validIds);
+        console.log('Valid offer IDs after filtering:', validIds);
         return validIds;
       } catch (parseError) {
         console.error('Failed to parse Groq JSON response:', parseError);

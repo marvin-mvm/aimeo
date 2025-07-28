@@ -30,10 +30,22 @@ export const useCredits = () => {
   const [credits, setCredits] = useState<UserCredits | null>(null);
   const [loading, setLoading] = useState(true);
   const [consuming, setConsuming] = useState(false);
+  const [lastFetchTime, setLastFetchTime] = useState<number>(0);
   const { toast } = useToast();
 
-  const fetchCredits = useCallback(async (retryCount = 0) => {
+  // Cache duration in milliseconds (30 seconds)
+  const CACHE_DURATION = 30 * 1000;
+
+  const fetchCredits = useCallback(async (retryCount = 0, forceRefresh = false) => {
     try {
+      // Check cache first unless force refresh is requested
+      const now = Date.now();
+      if (!forceRefresh && credits && (now - lastFetchTime) < CACHE_DURATION) {
+        console.log('Using cached credits data');
+        setLoading(false);
+        return;
+      }
+
       console.log('Fetching credits - attempt:', retryCount + 1);
       const { data: session } = await supabase.auth.getSession();
       
@@ -67,7 +79,15 @@ export const useCredits = () => {
 
       const data = await response.json();
       console.log('Credits fetch successful:', data);
-      setCredits(data);
+      
+      // Validate the response data
+      if (data && typeof data.tier === 'string') {
+        setCredits(data);
+        setLastFetchTime(now);
+      } else {
+        console.error('Invalid credits data received:', data);
+        throw new Error('Invalid credits data structure');
+      }
     } catch (error) {
       console.error('Error fetching credits:', error);
       
@@ -79,7 +99,7 @@ export const useCredits = () => {
           if (session.session) {
             // Try to consume 0 credits to trigger initialization
             await consumeCredits({ action_type: 'search', credits_to_consume: 0 });
-            return fetchCredits(1); // Retry once after initialization
+            return fetchCredits(1, true); // Retry once after initialization with force refresh
           }
         } catch (initError) {
           console.error('Failed to initialize credits:', initError);
@@ -94,7 +114,7 @@ export const useCredits = () => {
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [toast, credits, lastFetchTime]);
 
   const consumeCredits = useCallback(async (options: ConsumeCreditsOptions): Promise<boolean> => {
     if (consuming) return false;
@@ -240,8 +260,6 @@ export const useCredits = () => {
     switch (credits.tier) {
       case 'starter':
         return 'Starter';
-      case 'paid':
-        return 'Pro';
       default:
         return 'Free';
     }
@@ -251,12 +269,67 @@ export const useCredits = () => {
     fetchCredits();
   }, [fetchCredits]);
 
+  // Set up real-time subscription for credits updates
+  useEffect(() => {
+    const setupRealtimeSubscription = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user?.id) return;
+
+      const channel = supabase
+        .channel('user_credits_changes')
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'user_credits',
+            filter: `user_id=eq.${session.user.id}`
+          },
+          (payload) => {
+            console.log('Real-time credits update received:', payload);
+            if (payload.new) {
+              const updatedCredits = payload.new as any;
+              setCredits({
+                credits_remaining: updatedCredits.credits_remaining || 0,
+                total_credits: updatedCredits.total_credits || 0,
+                credits_reset_date: updatedCredits.credits_reset_date || '',
+                tier: updatedCredits.tier || 'free',
+                base_credits_remaining: updatedCredits.base_credits_remaining || 0,
+                base_credits_total: updatedCredits.base_credits_total || 0,
+                base_credits_reset_date: updatedCredits.base_credits_reset_date || '',
+                additional_credits_remaining: updatedCredits.additional_credits_remaining || 0,
+                additional_credits_total: updatedCredits.additional_credits_total || 0,
+                additional_credits_reset_date: updatedCredits.additional_credits_reset_date || null,
+                subscription_status: updatedCredits.subscription_status || 'inactive',
+                paypal_subscription_id: updatedCredits.paypal_subscription_id
+              });
+              setLastFetchTime(Date.now());
+            }
+          }
+        )
+        .subscribe();
+
+      return channel;
+    };
+
+    setupRealtimeSubscription();
+
+    return () => {
+      // Cleanup will be handled when credits state changes
+    };
+  }, []);
+
+  const refreshCredits = useCallback(() => {
+    return fetchCredits(0, true);
+  }, [fetchCredits]);
+
   return {
     credits,
     loading,
     consuming,
     fetchCredits,
     consumeCredits,
+    refreshCredits,
     hasCredits,
     getResetDateFormatted,
     getBaseCreditsResetFormatted,

@@ -52,13 +52,19 @@ export const useProfileFetcher = () => {
     try {
       // Use the actual profile ID for database queries (not the slug)
       const profileId = profileData.id;
-      const [projectsResponse, linksResponse] = await Promise.all([
+      console.log('Using profile ID for queries:', profileId);
+      
+      const [projectsResponse, linksResponse, socialLinksResponse] = await Promise.all([
         supabase
           .from('projects')
           .select('id', { count: 'exact' })
           .eq('profile_id', profileId),
         supabase
           .from('links')
+          .select('id', { count: 'exact' })
+          .eq('profile_id', profileId),
+        supabase
+          .from('social_links')
           .select('id', { count: 'exact' })
           .eq('profile_id', profileId)
       ]);
@@ -75,8 +81,11 @@ export const useProfileFetcher = () => {
         created_at: profileData.created_at,
         slug: profileData.slug,
         project_count: projectsResponse.data?.length || 0,
-        social_links_count: linksResponse.data?.length || 0
+        social_links_count: socialLinksResponse.data?.length || 0
       };
+      
+      console.log('Links count:', linksResponse.data?.length || 0);
+      console.log('Social links count:', socialLinksResponse.data?.length || 0);
       
       console.log('Profile found:', completeProfileData);
       return completeProfileData;

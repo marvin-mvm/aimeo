@@ -1,4 +1,3 @@
-
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { SearchQuery, SearchResponse } from './types.ts'
 import { ProductsFetcher } from './products-fetcher.ts'
@@ -38,36 +37,36 @@ serve(async (req) => {
     const groqService = new GroqService()
     const productsMatcher = new ProductsMatcher()
 
-    // Fetch profiles with products
-    console.log('Fetching profiles with products...');
-    const profiles = await productsFetcher.fetchProfilesWithProducts()
+    // Fetch all profiles with products
+    const profiles = await productsFetcher.fetchProfilesWithProducts();
     console.log(`Fetched ${profiles.length} profiles with products`);
-    
-    const profilesForAnalysis = productsFetcher.prepareProfilesForAnalysis(profiles)
-    console.log(`Prepared ${profilesForAnalysis.length} profiles for analysis`);
 
-    // Find relevant profiles using Groq AI with products-focused prompt
-    const productsQuery = `Find professionals who offer products/services that match: ${query}. Focus on their products, services, offerings, and business capabilities.`
-    console.log('Sending query to Groq:', productsQuery);
-    
-    const matchedProfileIds = await groqService.findRelevantProfiles(productsQuery, profilesForAnalysis)
-    console.log('Groq returned profile IDs:', matchedProfileIds);
+    // Prepare individual products for AI analysis
+    const productsData = productsFetcher.prepareProductsForAnalysis(profiles);
+    console.log(`Prepared ${productsData.length} products for analysis`);
 
-    // Get detailed matched profiles with counts
-    console.log('Getting matched profiles with details...');
-    const validProfiles = await productsMatcher.getMatchedProfiles(matchedProfileIds)
-    console.log(`Returning ${validProfiles.length} matched product providers from ${profiles.length} total profiles`);
+    if (productsData.length === 0) {
+      console.log('No products available for analysis');
+      return new Response(JSON.stringify({ matches: [] }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
+    }
 
-    const response: SearchResponse = { matches: validProfiles }
+    // Use Groq to find relevant products
+    const relevantProductIds = await groqService.findRelevantProducts(query, productsData);
+    console.log(`Found ${relevantProductIds.length} relevant product IDs:`, relevantProductIds);
+
+    // Get detailed information for matched products
+    const matchedProducts = await productsMatcher.getMatchedProducts(relevantProductIds);
+    console.log(`Retrieved detailed info for ${matchedProducts.length} products`);
 
     console.log('=== PRODUCTS SEARCH RESPONSE ===');
-    console.log('Response matches count:', validProfiles.length);
-    console.log('Sample response (first 2 matches):', validProfiles.slice(0, 2));
+    console.log('Response matches count:', matchedProducts.length);
+    console.log('Sample response (first 2 matches):', matchedProducts.slice(0, 2));
 
-    return new Response(
-      JSON.stringify(response),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
+    return new Response(JSON.stringify({ matches: matchedProducts }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+    });
 
   } catch (error) {
     console.error('=== PRODUCTS SEARCH ERROR ===');

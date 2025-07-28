@@ -22,23 +22,34 @@ export const useProfileData = () => {
 
   useEffect(() => {
     const initializeProfile = async () => {
-      // Check for stored persona data from AI-ME flow first
+      console.log('useProfileData: Starting profile initialization...');
+      
+      // PRIORITY 1: Always load existing profile first to preserve data
+      console.log('useProfileData: Loading existing profile...');
+      const loadedProfile = await loadExistingProfile();
+      console.log('useProfileData: Loaded profile data:', {
+        name: loadedProfile.name,
+        linksCount: (loadedProfile as any).links?.length || 0,
+        profileId: (loadedProfile as any).id
+      });
+      
+      // PRIORITY 2: Check for stored persona data from AI-ME flow
       const storedPersonaData = localStorage.getItem('aimeo-generated-persona');
-      if (storedPersonaData) {
+      if (storedPersonaData && !loadedProfile.name) {
+        // Only use persona data if we don't have existing profile data
         try {
+          console.log('useProfileData: Found persona data, applying to empty profile...');
           const personaData = JSON.parse(storedPersonaData);
           
-          // Pre-populate profile with persona data
-          const prePopulatedProfile = {
-            name: personaData.name || '',
-            surname: '',
-            age: 0,
-            country: '',
-            socialLinks: [],
-            workPlatformLinks: [],
-            aiSummary: personaData.persona || ''
+          // Merge persona data with loaded profile (preserving existing data)
+          const mergedProfile = {
+            ...loadedProfile,
+            name: loadedProfile.name || personaData.name || '',
+            aiSummary: loadedProfile.aiSummary || personaData.persona || ''
           };
-          setProfile(prePopulatedProfile);
+          
+          console.log('useProfileData: Setting merged profile with persona data');
+          setProfile(mergedProfile);
           
           // Store additional data for later use in profile creation
           localStorage.setItem('aimeo-source-link-data', JSON.stringify({
@@ -53,13 +64,13 @@ export const useProfileData = () => {
           localStorage.removeItem('aimeo-generated-persona');
           return;
         } catch (error) {
-          console.error('Error parsing stored persona data:', error);
+          console.error('useProfileData: Error parsing stored persona data:', error);
           localStorage.removeItem('aimeo-generated-persona');
         }
       }
       
-      // Fallback to loading existing profile if no persona data
-      const loadedProfile = await loadExistingProfile();
+      // Set the loaded profile (this preserves existing links and data)
+      console.log('useProfileData: Setting loaded profile as final profile');
       setProfile(loadedProfile);
     };
     

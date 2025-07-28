@@ -8,7 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Menu, Settings, CreditCard, LogOut } from "lucide-react";
+import { Menu, Settings, CreditCard, LogOut, MessageCircle, Coins } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
@@ -54,6 +54,10 @@ export const UserDropdownMenu = () => {
     navigate('/billing');
   };
 
+  const handleCredits = () => {
+    navigate('/credits');
+  };
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -62,6 +66,10 @@ export const UserDropdownMenu = () => {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
+        <DropdownMenuItem onClick={handleCredits} className="cursor-pointer">
+          <Coins className="mr-2 h-4 w-4" />
+          Credits
+        </DropdownMenuItem>
         <DropdownMenuItem onClick={handleSettings} className="cursor-pointer">
           <Settings className="mr-2 h-4 w-4" />
           Settings
@@ -73,7 +81,7 @@ export const UserDropdownMenu = () => {
         <DropdownMenuSeparator />
         <DropdownMenuItem 
           onClick={handleLogout} 
-          className="cursor-pointer text-red-600 focus:text-red-600"
+          className="cursor-pointer text-red-600 hover:!text-white focus:text-red-600"
           disabled={isLoggingOut}
         >
           <LogOut className="mr-2 h-4 w-4" />

@@ -14,28 +14,29 @@ export interface ProfileForAnalysis {
   ask_summaries: string[];
 }
 
-export interface MatchedProfile {
+export interface MatchedAsk {
   id: string;
-  name: string;
-  surname: string | null;
-  bio: string | null;
-  country: string | null;
-  age: number | null;
-  points: number;
-  ai_summary: string | null;
-  created_at: string;
-  project_count: number;
-  social_links_count: number;
-  asks?: Array<{
+  text: string;
+  cover_photo_url: string | null;
+  contact_link: string | null;
+  is_active: boolean | null;
+  profile: {
     id: string;
-    text: string;
-    cover_photo_url: string | null;
-    is_active: boolean | null;
-  }>;
+    name: string;
+    surname: string | null;
+    bio: string | null;
+    country: string | null;
+    age: number | null;
+    points: number;
+    ai_summary: string | null;
+    created_at: string;
+    project_count: number;
+    social_links_count: number;
+  };
 }
 
 export interface SearchResponse {
-  matches: MatchedProfile[];
+  matches: MatchedAsk[];
 }
 
 export interface DatabaseProfile {
@@ -58,6 +59,7 @@ export interface DatabaseProfile {
     id: string;
     text: string;
     cover_photo_url: string | null;
+    contact_link: string | null;
     is_active: boolean | null;
   }>;
 }

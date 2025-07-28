@@ -5,17 +5,22 @@ export const useProfileDetails = () => {
   const fetchProjectsLinksAndProducts = async (profileId: string, user: User | null) => {
     let projects = [];
     let links = [];
+    let social_links = [];
     let products = [];
     let services = [];
     let asks = [];
     let offers = [];
 
-    // Always fetch links, products, services, asks, and offers (should be publicly viewable)
+    // Always fetch links, social_links, products, services, asks, and offers (should be publicly viewable)
     try {
-      const [linksResponse, productsResponse, servicesResponse, asksResponse, offersResponse] = await Promise.all([
+      const [linksResponse, socialLinksResponse, productsResponse, servicesResponse, asksResponse, offersResponse] = await Promise.all([
         supabase
           .from('links')
           .select('id, url, title, description')
+          .eq('profile_id', profileId),
+        supabase
+          .from('social_links')
+          .select('id, platform, url')
           .eq('profile_id', profileId),
         supabase
           .from('products')
@@ -44,6 +49,15 @@ export const useProfileDetails = () => {
       } else {
         links = linksResponse.data || [];
         console.log('Links fetched successfully:', links);
+      }
+
+      if (socialLinksResponse.error) {
+        console.error('Error fetching social links:', socialLinksResponse.error);
+      } else {
+        social_links = socialLinksResponse.data || [];
+        console.log('Social links fetched successfully:', social_links);
+        console.log('Social links count:', social_links.length);
+        console.log('Profile ID used for social links fetch:', profileId);
       }
 
       if (productsResponse.error) {
@@ -84,7 +98,7 @@ export const useProfileDetails = () => {
       try {
         const projectsResponse = await supabase
           .from('projects')
-          .select('id, title, description, image_url')
+          .select('id, title, description, image_url, url')
           .eq('profile_id', profileId);
 
         if (projectsResponse.error) {
@@ -97,16 +111,16 @@ export const useProfileDetails = () => {
         console.error('Exception when fetching projects:', err);
       }
     } else {
-      console.log('User not authenticated, skipping projects but fetching links and products');
+      console.log('User not authenticated, skipping projects but fetching links, social links and products');
     }
 
-    return { projects, social_links: links, products, services, asks, offers };
+    return { projects, links, social_links, products, services, asks, offers };
   };
 
   // Keep the old method for backward compatibility
   const fetchProjectsAndSocialLinks = async (profileId: string, user: User | null) => {
-    const { projects, social_links } = await fetchProjectsLinksAndProducts(profileId, user);
-    return { projects, social_links };
+    const { projects, links, social_links } = await fetchProjectsLinksAndProducts(profileId, user);
+    return { projects, social_links: links }; // Return links as social_links for backward compatibility
   };
 
   return { fetchProjectsAndSocialLinks, fetchProjectsLinksAndProducts };
