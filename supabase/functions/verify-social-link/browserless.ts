@@ -138,7 +138,7 @@ export class BrowserlessService {
       console.error('Browserless scraping error:', error);
       return {
         success: false,
-        error: `Network error: ${error.message}`,
+        error: `Network error: ${(error as any)?.message || 'Unknown error'}`,
         statusCode: 500
       };
     }
@@ -171,7 +171,7 @@ export class BrowserlessService {
       console.error('Error fetching account info:', error);
       return {
         success: false,
-        error: error.message
+        error: (error as any)?.message || 'Unknown error'
       };
     }
   }

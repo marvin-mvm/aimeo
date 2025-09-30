@@ -176,7 +176,7 @@ Focus on the most important facts from the website content. Third-person narrati
     console.error('Error in generate-persona function:', error)
     return new Response(
       JSON.stringify({ 
-        error: error.message,
+        error: (error as any)?.message || 'Internal server error',
         success: false 
       }),
       { 

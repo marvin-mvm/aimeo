@@ -16,7 +16,9 @@ export const useTierSync = () => {
 
   const syncTier = useCallback(async (): Promise<TierSyncResult | null> => {
     try {
-      const { data, error } = await supabase.functions.invoke('tier-sync');
+      const { data, error } = await supabase.functions.invoke('tier-sync', {
+        method: 'POST'
+      });
       
       if (error) {
         console.error('Tier sync error:', error);
@@ -28,7 +30,7 @@ export const useTierSync = () => {
         return null;
       }
 
-      if (data.synced) {
+      if (data?.synced) {
         console.log('Tier synced:', data.message);
         // Refresh credits to get updated tier information
         await refreshCredits();
@@ -38,11 +40,18 @@ export const useTierSync = () => {
           description: data.message,
           variant: "default",
         });
+      } else if (data?.message) {
+        console.log('Tier sync check:', data.message);
       }
 
       return data;
     } catch (error) {
       console.error('Tier sync failed:', error);
+      toast({
+        title: "Sync Error",
+        description: "Failed to check tier status. Please try again.",
+        variant: "destructive",
+      });
       return null;
     }
   }, [refreshCredits, toast]);

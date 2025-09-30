@@ -50,7 +50,7 @@ export const FloatingChatBox = ({ onStartChat }: FloatingChatBoxProps) => {
   const getHeaderText = () => {
     switch (searchType) {
       case 'persona':
-        return 'Ask aimeo AI to find the right persona for your business';
+        return 'Ask Aimeo AI to discover personas or listings.';
       case 'products':
         return 'Ask aimeo AI to find products for your needs';
       case 'services':
@@ -83,7 +83,7 @@ export const FloatingChatBox = ({ onStartChat }: FloatingChatBoxProps) => {
           </div>
           <div className="flex-1">
             <ResponsiveHeading level={4} className="text-white font-semibold text-base sm:text-lg leading-tight">{getHeaderText()}</ResponsiveHeading>
-            <ResponsiveParagraph size="sm" className="text-slate-400 text-xs sm:text-sm leading-relaxed">Discover talent through intelligent search</ResponsiveParagraph>
+            <ResponsiveParagraph size="sm" className="text-slate-400 text-xs sm:text-sm leading-relaxed">Start searching to find public, personalized chatbots.</ResponsiveParagraph>
           </div>
           <Sparkles className="w-4 h-4 text-purple-400 animate-pulse" />
         </div>

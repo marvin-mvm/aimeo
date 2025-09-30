@@ -93,7 +93,7 @@ export class ProductsMatcher {
     console.log('Found products:', products?.length || 0);
 
     // Count projects and social links for each profile
-    const productsWithCounts = await Promise.all((products || []).map(async (product) => {
+    const productsWithCounts = await Promise.all((products || []).map(async (product: any) => {
       const [projectsResult, socialLinksResult] = await Promise.all([
         this.supabase
           .from('projects')

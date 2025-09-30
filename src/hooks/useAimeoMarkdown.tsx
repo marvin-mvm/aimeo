@@ -79,7 +79,8 @@ export const useAimeoMarkdown = () => {
             age: profile.age,
             country: profile.country,
             workDescription: profile.workDescription,
-            bio: profile.bio
+            bio: profile.bio,
+            faq: (profile as any).faq || '' // Include FAQ data
           },
           generateMarkdown: true // This triggers markdown generation
         }

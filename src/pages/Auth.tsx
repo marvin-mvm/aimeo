@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import { ResponsiveLayout } from "@/components/responsive/ResponsiveLayout";
 import { ResponsiveHeading } from "@/components/responsive/ResponsiveText";
 
@@ -21,6 +22,8 @@ const Auth = () => {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
+  const [resetMode, setResetMode] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -33,7 +36,7 @@ const Auth = () => {
         if (storedPersonaData) {
           navigate("/myprofile");
         } else {
-          navigate("/ai-search");
+          navigate("/");
         }
       }
     });
@@ -46,13 +49,38 @@ const Auth = () => {
         if (storedPersonaData) {
           navigate("/myprofile");
         } else {
-          navigate("/ai-search");
+          navigate("/");
         }
       }
     });
 
     return () => subscription.unsubscribe();
   }, [navigate]);
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/auth`,
+    });
+
+    if (error) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    } else {
+      setResetSent(true);
+      toast({
+        title: "Check your email",
+        description: "We've sent you a password reset link",
+      });
+    }
+    
+    setLoading(false);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -118,7 +146,7 @@ const Auth = () => {
       <Card className="w-full max-w-md relative">
         <Button
           variant="ghost"
-          onClick={() => navigate("/ai-search")}
+          onClick={() => navigate("/")}
           className="absolute top-4 left-4 p-2 h-auto"
         >
           <ArrowLeft className="h-4 w-4 mr-2" />
@@ -132,11 +160,66 @@ const Auth = () => {
             </ResponsiveHeading>
           </div>
           <CardTitle className="text-2xl">
-            {isSignUp ? "Create Account" : "Welcome Back"}
+            {resetMode ? "Reset Password" : isSignUp ? "Create Account" : "Welcome Back"}
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          {resetMode ? (
+            <>
+              {resetSent && (
+                <Alert className="mb-4">
+                  <AlertDescription>
+                    Check your email for a password reset link.
+                  </AlertDescription>
+                </Alert>
+              )}
+              <form onSubmit={handleResetPassword} className="space-y-4">
+                <div>
+                  <Label htmlFor="reset-email">Email</Label>
+                  <Input
+                    id="reset-email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Enter your email"
+                    required
+                    disabled={loading || resetSent}
+                  />
+                </div>
+                
+                <Button 
+                  type="submit" 
+                  variant="theme"
+                  className="w-full" 
+                  disabled={loading || resetSent}
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Sending...
+                    </>
+                  ) : (
+                    "Send Reset Link"
+                  )}
+                </Button>
+
+                <div className="mt-4 text-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetMode(false);
+                      setResetSent(false);
+                    }}
+                    className="text-purple-600 hover:text-purple-800 text-sm"
+                  >
+                    Back to Sign In
+                  </button>
+                </div>
+              </form>
+            </>
+          ) : (
+            <>
+              <form onSubmit={handleSubmit} className="space-y-4">
             {isSignUp && (
               <div>
                 <Label htmlFor="name">Full Name</Label>
@@ -186,11 +269,20 @@ const Auth = () => {
             </Button>
           </form>
           
-          <div className="mt-4 text-center">
+          <div className="mt-4 text-center space-y-2">
+            {!isSignUp && (
+              <button
+                type="button"
+                onClick={() => setResetMode(true)}
+                className="text-purple-600 hover:text-purple-800 text-sm block w-full"
+              >
+                Forgot password?
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setIsSignUp(!isSignUp)}
-              className="text-purple-600 hover:text-purple-800 text-sm"
+              className="text-purple-600 hover:text-purple-800 text-sm block w-full"
             >
               {isSignUp 
                 ? "Already have an account? Sign in" 
@@ -198,6 +290,8 @@ const Auth = () => {
               }
             </button>
           </div>
+          </>
+          )}
         </CardContent>
       </Card>
     </ResponsiveLayout>

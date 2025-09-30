@@ -1,11 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Camera, Link, Upload } from "lucide-react";
+import { Camera, Link } from "lucide-react";
 import { ProfileData } from "@/types/profile";
 import { useToast } from "@/hooks/use-toast";
 
@@ -22,7 +21,12 @@ export const EditableProfilePhoto = ({
 }: EditableProfilePhotoProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [imageUrl, setImageUrl] = useState(profile.avatar_url || '');
-  const [uploading, setUploading] = useState(false);
+
+  // Sync local imageUrl state with profile.avatar_url when profile changes
+  useEffect(() => {
+    setImageUrl(profile.avatar_url || '');
+  }, [profile.avatar_url]);
+  
   const { toast } = useToast();
 
   const getDisplayName = () => {
@@ -56,56 +60,6 @@ export const EditableProfilePhoto = ({
     }
   };
 
-  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    // Check file size (max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      toast({
-        title: "File too large",
-        description: "Please select an image smaller than 5MB.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    // Check file type
-    if (!file.type.startsWith('image/')) {
-      toast({
-        title: "Invalid file type",
-        description: "Please select a valid image file.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setUploading(true);
-    
-    try {
-      // Convert file to base64 URL for preview (in a real app, you'd upload to storage)
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const result = e.target?.result as string;
-        onUpdate({ avatar_url: result });
-        toast({
-          title: "Profile photo uploaded",
-          description: "Your profile photo has been uploaded successfully.",
-        });
-        setIsOpen(false);
-        setUploading(false);
-      };
-      reader.readAsDataURL(file);
-    } catch (error) {
-      console.error('Upload failed:', error);
-      toast({
-        title: "Upload failed",
-        description: "Failed to upload image. Please try again.",
-        variant: "destructive",
-      });
-      setUploading(false);
-    }
-  };
 
   const handleRemovePhoto = () => {
     onUpdate({ avatar_url: '' });
@@ -145,73 +99,43 @@ export const EditableProfilePhoto = ({
           <DialogTitle>Update Profile Photo</DialogTitle>
         </DialogHeader>
         
-        <Tabs defaultValue="link" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="link">Link URL</TabsTrigger>
-            <TabsTrigger value="upload">Upload File</TabsTrigger>
-          </TabsList>
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="imageUrl">Image URL</Label>
+            <Input
+              id="imageUrl"
+              placeholder="https://example.com/your-photo.jpg"
+              value={imageUrl}
+              onChange={(e) => setImageUrl(e.target.value)}
+            />
+          </div>
           
-          <TabsContent value="link" className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="imageUrl">Image URL</Label>
-              <Input
-                id="imageUrl"
-                placeholder="https://example.com/your-photo.jpg"
-                value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
-              />
+          {/* Preview */}
+          {imageUrl && (
+            <div className="flex justify-center">
+              <Avatar className="h-20 w-20 border-2 border-border">
+                <AvatarImage src={imageUrl} alt="Preview" />
+                <AvatarFallback>Preview</AvatarFallback>
+              </Avatar>
             </div>
-            
-            {/* Preview */}
-            {imageUrl && (
-              <div className="flex justify-center">
-                <Avatar className="h-20 w-20 border-2 border-border">
-                  <AvatarImage src={imageUrl} alt="Preview" />
-                  <AvatarFallback>Preview</AvatarFallback>
-                </Avatar>
-              </div>
-            )}
-            
-            <div className="flex gap-2 justify-end">
-              <Button variant="outline" onClick={() => setIsOpen(false)}>
-                Cancel
-              </Button>
-              <Button onClick={handleImageUrlSave} disabled={!imageUrl.trim()}>
-                <Link className="h-4 w-4 mr-2" />
-                Save Link
-              </Button>
-            </div>
-          </TabsContent>
+          )}
           
-          <TabsContent value="upload" className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="fileUpload">Choose Image</Label>
-              <Input
-                id="fileUpload"
-                type="file"
-                accept="image/*"
-                onChange={handleFileUpload}
-                disabled={uploading}
-              />
-              <p className="text-xs text-muted-foreground">
-                Maximum file size: 5MB. Supported formats: JPG, PNG, GIF, WebP
-              </p>
-            </div>
-            
-            <div className="flex gap-2 justify-end">
-              <Button variant="outline" onClick={() => setIsOpen(false)}>
-                Cancel
-              </Button>
-              <Button 
-                variant="outline" 
-                onClick={handleRemovePhoto}
-                disabled={uploading}
-              >
-                Remove Photo
-              </Button>
-            </div>
-          </TabsContent>
-        </Tabs>
+          <div className="flex gap-2 justify-end">
+            <Button variant="outline" onClick={() => setIsOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={handleRemovePhoto}
+            >
+              Remove Photo
+            </Button>
+            <Button onClick={handleImageUrlSave} disabled={!imageUrl.trim()}>
+              <Link className="h-4 w-4 mr-2" />
+              Save Link
+            </Button>
+          </div>
+        </div>
       </DialogContent>
     </Dialog>
   );

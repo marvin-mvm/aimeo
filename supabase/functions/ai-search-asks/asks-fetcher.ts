@@ -47,9 +47,9 @@ export class AsksFetcher {
     }
 
     // Filter to only include profiles that have active asks
-    const profilesWithAsks = profiles.filter(profile => 
+    const profilesWithAsks = profiles.filter((profile: any) => 
       profile.asks && profile.asks.length > 0 && 
-      profile.asks.some(ask => ask.is_active !== false)
+      profile.asks.some((ask: any) => ask.is_active !== false)
     );
 
     console.log(`Found ${profilesWithAsks.length} profiles with asks out of ${profiles.length} total profiles`);

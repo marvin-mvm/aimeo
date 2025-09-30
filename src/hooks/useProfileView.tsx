@@ -67,6 +67,7 @@ export const useProfileView = (profileId: string | undefined) => {
         country: profileData.country,
         points: profileData.points,
         ai_summary: profileData.ai_summary,
+        avatar_url: profileData.avatar_url,
         created_at: profileData.created_at,
         slug: profileData.slug,
         projects,

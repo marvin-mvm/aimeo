@@ -2,8 +2,15 @@ import { ResponsiveContainer } from "@/components/responsive/ResponsiveContainer
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Sparkles, Brain, Shield, Zap } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { User } from "@supabase/supabase-js";
 
-export const AimeoSolution = () => {
+interface AimeoSolutionProps {
+  user?: User | null;
+}
+
+export const AimeoSolution = ({ user }: AimeoSolutionProps) => {
+  const navigate = useNavigate();
   const features = [
     {
       icon: Brain,
@@ -26,6 +33,14 @@ export const AimeoSolution = () => {
       description: "Share your AI presence anywhere. Your content is future-ready and machine-readable."
     }
   ];
+
+  const handleGetStarted = () => {
+    if (user) {
+      navigate('/myprofile');
+    } else {
+      navigate('/auth?mode=signup');
+    }
+  };
 
   return (
     <section id="solution" className="py-20 bg-white">
@@ -71,6 +86,7 @@ export const AimeoSolution = () => {
           <Button 
             size="lg" 
             className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-lg px-8 py-3"
+            onClick={handleGetStarted}
           >
             Start Building Your Persona
           </Button>

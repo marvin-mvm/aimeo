@@ -149,41 +149,56 @@ Deno.serve(async (req) => {
       return new Response('Invalid user ID format', { status: 400, headers: corsHeaders })
     }
 
+    // Add idempotency check using webhook event ID
+    const { data: existingEvent } = await supabase
+      .from('credit_transactions')
+      .select('id')
+      .eq('action_metadata->webhook_event_id', webhookEvent.id)
+      .limit(1)
+
+    if (existingEvent && existingEvent.length > 0) {
+      console.log(`Webhook event ${webhookEvent.id} already processed, skipping`)
+      return new Response('Event already processed', { headers: corsHeaders })
+    }
+
     switch (webhookEvent.event_type) {
       case 'BILLING.SUBSCRIPTION.CREATED':
       case 'BILLING.SUBSCRIPTION.ACTIVATED':
-        console.log(`Subscription activated for user ${userId}`)
+        console.log(`Subscription created/activated for user ${userId} - tracking subscription but not upgrading yet`)
         
-        // Determine tier based on plan_id or default to starter
-        let tier = 'starter'
-        if (webhookEvent.resource.plan_id) {
-          // You can add logic here to determine tier based on plan_id
-          tier = 'starter' // For now, default to starter
-        }
-        
+        // Only track the subscription creation, don't upgrade yet
         try {
-          if (tier === 'starter') {
-            const { error } = await supabase.rpc('upgrade_to_starter_tier', {
-              p_user_id: userId,
-              p_paypal_subscription_id: webhookEvent.resource.id
-            })
-            if (error) {
-              console.error('Error upgrading to starter tier:', error)
-              throw error
-            }
-          } else {
-            const { error } = await supabase.rpc('upgrade_to_paid_tier', {
-              p_user_id: userId,
-              p_paypal_subscription_id: webhookEvent.resource.id
-            })
-            if (error) {
-              console.error('Error upgrading to paid tier:', error)
-              throw error
-            }
+          const { error } = await supabase.rpc('update_subscription_status', {
+            p_user_id: userId,
+            p_status: 'pending_payment'
+          })
+          if (error) {
+            console.error('Error updating subscription status to pending:', error)
+            throw error
           }
-          console.log(`Successfully upgraded user ${userId} to ${tier} tier`)
+          
+          // Log subscription creation without upgrading
+          const { error: logError } = await supabase
+            .from('credit_transactions')
+            .insert({
+              user_id: userId,
+              credits_used: 0,
+              action_type: 'subscription_created',
+              action_metadata: {
+                webhook_event_id: webhookEvent.id,
+                subscription_id: webhookEvent.resource.id,
+                event_type: webhookEvent.event_type,
+                status: 'pending_payment'
+              }
+            })
+          
+          if (logError) {
+            console.error('Error logging subscription creation:', logError)
+          }
+          
+          console.log(`Successfully tracked subscription creation for user ${userId}`)
         } catch (dbError) {
-          console.error('Database error during tier upgrade:', dbError)
+          console.error('Database error during subscription tracking:', dbError)
           return new Response('Database error', { status: 500, headers: corsHeaders })
         }
         break
@@ -201,6 +216,25 @@ Deno.serve(async (req) => {
             console.error('Error updating subscription status to cancelled:', error)
             throw error
           }
+          
+          // Log cancellation
+          const { error: logError } = await supabase
+            .from('credit_transactions')
+            .insert({
+              user_id: userId,
+              credits_used: 0,
+              action_type: 'subscription_cancelled',
+              action_metadata: {
+                webhook_event_id: webhookEvent.id,
+                subscription_id: webhookEvent.resource.id,
+                event_type: webhookEvent.event_type
+              }
+            })
+            
+          if (logError) {
+            console.error('Error logging subscription cancellation:', logError)
+          }
+          
           console.log(`Successfully cancelled subscription for user ${userId}`)
         } catch (dbError) {
           console.error('Database error during subscription cancellation:', dbError)
@@ -209,21 +243,118 @@ Deno.serve(async (req) => {
         break
 
       case 'PAYMENT.SALE.COMPLETED':
-        console.log(`Payment completed for user ${userId}`)
+        console.log(`Payment completed for user ${userId} - NOW upgrading tier`)
         
+        // Enhanced payment processing with better error handling
         try {
-          const { error } = await supabase.rpc('update_subscription_status', {
+          // First check if user already has active subscription to prevent double-processing
+          const { data: currentCredits, error: fetchError } = await supabase
+            .from('user_credits')
+            .select('tier, subscription_status, paypal_subscription_id')
+            .eq('user_id', userId)
+            .single()
+
+          if (fetchError) {
+            console.error('Error fetching user credits before payment processing:', fetchError)
+            throw fetchError
+          }
+
+          // If user is already active with this subscription, skip processing
+          const paypalSubId = webhookEvent.resource.billing_agreement_id || webhookEvent.resource.id
+          if (currentCredits?.subscription_status === 'active' && 
+              currentCredits?.paypal_subscription_id === paypalSubId) {
+            console.log(`User ${userId} already has active subscription ${paypalSubId}, skipping duplicate payment processing`)
+            return new Response('Already processed', { headers: corsHeaders })
+          }
+
+          // Determine tier based on plan_id or default to starter
+          let tier = 'starter'
+          if (webhookEvent.resource.plan_id) {
+            // You can add logic here to determine tier based on plan_id
+            tier = 'starter' // For now, default to starter
+          }
+          
+          console.log(`Processing payment completion: user ${userId}, tier ${tier}, subscription ${paypalSubId}`)
+          
+          // Upgrade user tier
+          if (tier === 'starter') {
+            const { error } = await supabase.rpc('upgrade_to_starter_tier', {
+              p_user_id: userId,
+              p_paypal_subscription_id: paypalSubId
+            })
+            if (error) {
+              console.error('Error upgrading to starter tier:', error)
+              throw error
+            }
+          } else {
+            const { error } = await supabase.rpc('upgrade_to_paid_tier', {
+              p_user_id: userId,
+              p_paypal_subscription_id: paypalSubId
+            })
+            if (error) {
+              console.error('Error upgrading to paid tier:', error)
+              throw error
+            }
+          }
+          
+          // Update subscription status to active with payment date
+          const { error: statusError } = await supabase.rpc('update_subscription_status', {
             p_user_id: userId,
             p_status: 'active',
             p_payment_date: new Date().toISOString()
           })
-          if (error) {
-            console.error('Error updating subscription status after payment:', error)
-            throw error
+          
+          if (statusError) {
+            console.error('Error updating subscription status after payment:', statusError)
+            // Don't throw here as the tier upgrade succeeded
           }
-          console.log(`Successfully updated payment status for user ${userId}`)
+
+          // Log successful payment with detailed metadata
+          const { error: logError } = await supabase
+            .from('credit_transactions')
+            .insert({
+              user_id: userId,
+              credits_used: 0,
+              action_type: 'payment_completed',
+              action_metadata: {
+                webhook_event_id: webhookEvent.id,
+                subscription_id: paypalSubId,
+                plan_id: webhookEvent.resource.plan_id,
+                amount: webhookEvent.resource.amount,
+                event_type: webhookEvent.event_type,
+                processed_at: new Date().toISOString(),
+                tier: tier
+              },
+              amount_paid: webhookEvent.resource.amount ? parseFloat(webhookEvent.resource.amount.total) : null
+            })
+            
+          if (logError) {
+            console.error('Error logging payment completion:', logError)
+          }
+          
+          console.log(`Successfully upgraded user ${userId} to ${tier} tier after payment confirmation`)
         } catch (dbError) {
-          console.error('Database error during payment update:', dbError)
+          console.error('Database error during payment processing:', dbError)
+          
+          // Log the failed processing attempt
+          try {
+            await supabase
+              .from('credit_transactions')
+              .insert({
+                user_id: userId,
+                credits_used: 0,
+                action_type: 'payment_processing_failed',
+                action_metadata: {
+                  webhook_event_id: webhookEvent.id,
+                  error: (dbError as any)?.message || 'Unknown error',
+                  failed_at: new Date().toISOString(),
+                  event_type: webhookEvent.event_type
+                }
+              })
+          } catch (logError) {
+            console.error('Error logging failed payment processing:', logError)
+          }
+          
           return new Response('Database error', { status: 500, headers: corsHeaders })
         }
         break

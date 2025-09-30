@@ -34,7 +34,7 @@ export class FallbackScraper {
       // Return a structured response even when scraping fails
       return {
         isVerified: false,
-        scrapedContent: `FALLBACK_ERROR: ${error.message}`,
+        scrapedContent: `FALLBACK_ERROR: ${(error as any)?.message || 'Unknown error'}`,
         profileData: { name: null, location: null }
       };
     }
@@ -74,7 +74,7 @@ export class FallbackScraper {
       console.error('Basic fetch error:', error);
       return {
         success: false,
-        error: error.message
+        error: (error as any)?.message || 'Unknown error'
       };
     }
   }

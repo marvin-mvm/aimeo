@@ -17,7 +17,7 @@ export function getAnalysisPrompt(content: string, type: string): string {
 
 Content: ${content}
 
-${typeSpecificInstructions[type] || typeSpecificInstructions.general}
+${typeSpecificInstructions[type as keyof typeof typeSpecificInstructions] || typeSpecificInstructions.general}
 
 IMPORTANT: Return ONLY valid JSON with these exact fields:
 {
@@ -210,7 +210,7 @@ export async function performAIAnalysis(
         // On final attempt, try to extract partial information
         return { 
           analysis: null, 
-          error: `Failed to parse JSON after ${maxRetries} attempts: ${parseError.message}` 
+          error: `Failed to parse JSON after ${maxRetries} attempts: ${(parseError as any)?.message || 'Unknown parse error'}` 
         }
       }
 
@@ -225,7 +225,7 @@ export async function performAIAnalysis(
       
       return { 
         analysis: null, 
-        error: `Network or processing error: ${error.message}` 
+        error: `Network or processing error: ${(error as any)?.message || 'Unknown error'}` 
       }
     }
   }

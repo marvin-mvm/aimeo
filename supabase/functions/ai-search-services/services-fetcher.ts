@@ -1,11 +1,10 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.50.2';
-import type { Database } from '../ai-search-products/types.ts';
 
 export class ServicesFetcher {
   private supabase;
 
   constructor() {
-    this.supabase = createClient<Database>(
+    this.supabase = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );

@@ -47,8 +47,8 @@ export async function performFacebookVerification(
       }
     } catch (error) {
       console.error('Error scraping profile:', error);
-      scrapeErrors.push(`Profile scrape error: ${error.message}`);
-      combinedScrapedContent += 'PROFILE_ERROR: ' + error.message;
+      scrapeErrors.push(`Profile scrape error: ${(error as any)?.message || 'Unknown error'}`);
+      combinedScrapedContent += 'PROFILE_ERROR: ' + ((error as any)?.message || 'Unknown error');
     }
 
     // If not verified from profile and we have a post URL, try scraping the post
@@ -66,8 +66,8 @@ export async function performFacebookVerification(
         }
       } catch (error) {
         console.error('Error scraping post:', error);
-        scrapeErrors.push(`Post scrape error: ${error.message}`);
-        combinedScrapedContent += ' | POST_ERROR: ' + error.message;
+        scrapeErrors.push(`Post scrape error: ${(error as any)?.message || 'Unknown error'}`);
+        combinedScrapedContent += ' | POST_ERROR: ' + ((error as any)?.message || 'Unknown error');
       }
     }
     
@@ -83,9 +83,9 @@ export async function performFacebookVerification(
         socialLinkId, 
         verificationCode, 
         'success', 
-        null, 
-        scrapedName, 
-        scrapedLocation, 
+        undefined, 
+        scrapedName || undefined, 
+        scrapedLocation || undefined,
         true
       );
     } else {
@@ -116,8 +116,8 @@ export async function performFacebookVerification(
         verificationCode, 
         'failed', 
         errorMessage, 
-        scrapedName, 
-        scrapedLocation, 
+        scrapedName || undefined, 
+        scrapedLocation || undefined,
         false
       );
     }
@@ -135,10 +135,10 @@ export async function performFacebookVerification(
     console.error('❌ Background verification error:', error);
     
     // Enhanced error logging
-    const errorMessage = `Verification process error: ${error.message}`;
+    const errorMessage = `Verification process error: ${(error as any)?.message || 'Unknown error'}`;
     console.error('Full error details:', {
-      message: error.message,
-      stack: error.stack,
+      message: (error as any)?.message || 'Unknown error',
+      stack: (error as any)?.stack || 'No stack trace',
       socialLinkId,
       profileUrl,
       postUrl

@@ -149,8 +149,8 @@ export const SEOContent: React.FC<SEOContentProps> = ({ crawlerType }) => {
               Aimeo provides public API endpoints for accessing professional data:
             </p>
             <ul>
-              <li>Profile Markdowns API: https://yzhxhvwrltcqzjhodwzv.supabase.co/functions/v1/aimeo-markdowns</li>
-              <li>Profile Data API: https://yzhxhvwrltcqzjhodwzv.supabase.co/functions/v1/profile</li>
+              <li>Profile Markdowns API: {import.meta.env.VITE_SUPABASE_URL}/functions/v1/aimeo-markdowns</li>
+              <li>Profile Data API: {import.meta.env.VITE_SUPABASE_URL}/functions/v1/profile</li>
               <li>Comprehensive API Directory: https://aimeo.ai/api-directory</li>
             </ul>
 

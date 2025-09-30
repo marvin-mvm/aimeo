@@ -30,7 +30,7 @@ const Index = () => {
   };
 
   const handleStartChat = (message: string, searchType: SearchType = 'persona') => {
-    // Set the initial message and search type, then switch to search interface
+    // Allow both authenticated and guest users to start chat
     setInitialMessage(message);
     setInitialSearchType(searchType);
     setShowSearchInterface(true);

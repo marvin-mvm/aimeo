@@ -49,9 +49,10 @@ export const SearchContainer = ({
     input, 
     setInput, 
     isLoading, 
-    currentSearchType,
-    setCurrentSearchType,
-    handleSendMessage 
+    searchType,
+    setSearchType,
+    handleSendMessage,
+    guestLimitDialog
   } = useSearchMessages({ 
     initialMessage, 
     initialSearchType, 
@@ -65,16 +66,19 @@ export const SearchContainer = ({
   };
 
   return (
-    <SearchLayout
-      messages={messages}
-      isLoading={isLoading}
-      input={input}
-      setInput={setInput}
-      onSendMessage={() => handleSendMessage()}
-      currentSearchType={currentSearchType}
-      onSearchTypeChange={setCurrentSearchType}
-      currentConversationId={currentConversationId}
-      onConversationChange={handleConversationChange}
-    />
+    <>
+      <SearchLayout
+        messages={messages}
+        isLoading={isLoading}
+        input={input}
+        setInput={setInput}
+        onSendMessage={() => handleSendMessage()}
+        currentSearchType={searchType}
+        onSearchTypeChange={setSearchType}
+        currentConversationId={currentConversationId}
+        onConversationChange={handleConversationChange}
+      />
+      {guestLimitDialog}
+    </>
   );
 };

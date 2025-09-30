@@ -1,11 +1,11 @@
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { AISummary } from "@/components/profile/AISummary";
 import { AimeoMarkdown } from "@/components/profile/AimeoMarkdown";
 import { ProfileShowcaseCard } from "@/components/profile/ProfileShowcaseCard";
-import { ChatbotCreditNotification } from "@/components/profile/ChatbotCreditNotification";
+import { ChatbotCreditIndicator } from "@/components/profile/ChatbotCreditIndicator";
 
 import { ProfileStats } from "@/components/profile/dashboard/ProfileStats";
 import Header from "@/components/Header";
@@ -27,7 +27,8 @@ const MyProfile = () => {
     profile, 
     setProfile, 
     generatingAI,
-    generateAISummary 
+    generateAISummary,
+    saveProfile
   } = useProfileData();
 
   // Use profile completion hook
@@ -51,8 +52,28 @@ const MyProfile = () => {
   };
 
   const handleProfileUpdate = useCallback((updates: Partial<typeof profile>) => {
+    console.log('MyProfile: handleProfileUpdate called with:', updates);
     setProfile(prev => ({ ...prev, ...updates }));
+    setHasProfileChanges(true);
   }, [setProfile]);
+
+  // Auto-save effect - triggers when profile changes and has ID
+  useEffect(() => {
+    if (hasProfileChanges && (profile as any).id) {
+      const timer = setTimeout(async () => {
+        try {
+          console.log('MyProfile: Auto-saving profile to database');
+          await saveProfile();
+          console.log('MyProfile: Profile auto-saved successfully');
+          setHasProfileChanges(false);
+        } catch (error) {
+          console.error('MyProfile: Failed to auto-save profile:', error);
+        }
+      }, 1000); // Debounce auto-save by 1 second
+
+      return () => clearTimeout(timer);
+    }
+  }, [profile, hasProfileChanges, saveProfile]);
 
   const handleGenerateAI = async () => {
     await generateAISummary();
@@ -112,9 +133,6 @@ const MyProfile = () => {
             </div>
           </div>
 
-          {/* Chatbot Credit Notification */}
-          <ChatbotCreditNotification />
-
         {/* Stats Cards */}
         <ProfileStats 
           mockStats={mockStats}
@@ -145,22 +163,26 @@ const MyProfile = () => {
           </div>
 
           {/* Beautiful Profile Showcase Card - Moved to middle */}
-          <div className="w-full xl:h-[600px]">
-            <ProfileShowcaseCard 
-              profile={profile}
-              mockStats={mockStats}
-              onUpdate={handleProfileUpdate}
-              onGenerateAI={handleGenerateAI}
-              generatingAI={generatingAI}
-              hasProfileChanges={hasProfileChanges}
-            />
-          </div>
-
-          {/* Aimeo Markdown Component - Moved to right */}
           <div className="w-full">
             <div className="xl:h-[600px]">
+              <ProfileShowcaseCard 
+                profile={profile}
+                mockStats={mockStats}
+                onUpdate={handleProfileUpdate}
+                onGenerateAI={handleGenerateAI}
+                generatingAI={generatingAI}
+                hasProfileChanges={hasProfileChanges}
+              />
+            </div>
+          </div>
+
+          {/* Aimeo Markdown Component with Chatbot Credits below */}
+          <div className="w-full space-y-6">
+            <div className="xl:h-[540px]">
               <AimeoMarkdown profile={profile} profileId={profileId} />
             </div>
+            {/* Chatbot Credit Indicator - positioned directly below Aimeo Markdown */}
+            <ChatbotCreditIndicator />
           </div>
         </div>
 

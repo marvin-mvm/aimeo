@@ -16,6 +16,7 @@ interface PublicProfile {
   project_count: number;
   social_links_count: number;
   slug?: string;
+  avatar_url?: string;
 }
 
 export const useProfiles = () => {
@@ -25,59 +26,42 @@ export const useProfiles = () => {
 
   const fetchProfiles = async () => {
     try {
-      // Fetch profiles with points > 0
-      const { data: profilesData, error: profilesError } = await supabase
-        .from('profiles')
-        .select('*')
-        .gt('points', 0)
-        .order('points', { ascending: false })
-        .limit(12);
+      // Use edge function to securely fetch public profiles
+      const { data: response, error } = await supabase.functions.invoke('profile', {
+        body: { action: 'list_public_profiles', limit: 12 }
+      });
 
-      if (profilesError) {
-        console.error('Error fetching profiles:', profilesError);
+      if (error) {
+        console.error('Error fetching profiles:', error);
         toast({
-          title: "Error",
+          title: "Error", 
           description: "Failed to load profiles. Please try again.",
           variant: "destructive"
         });
         return;
       }
 
-      if (!profilesData) {
+      if (!response?.profiles) {
         setProfiles([]);
         return;
       }
 
-      // Fetch counts for each profile
-      const profilesWithCounts = await Promise.all(
-        profilesData.map(async (profile) => {
-          try {
-            const [projectsResponse, linksResponse] = await Promise.all([
-              supabase
-                .from('projects')
-                .select('id', { count: 'exact' })
-                .eq('profile_id', profile.id),
-              supabase
-                .from('links')
-                .select('id', { count: 'exact' })
-                .eq('profile_id', profile.id)
-            ]);
-
-            return {
-              ...profile,
-              project_count: projectsResponse.data?.length || 0,
-              social_links_count: linksResponse.data?.length || 0
-            };
-          } catch (error) {
-            console.error('Error fetching counts for profile:', profile.id, error);
-            return {
-              ...profile,
-              project_count: 0,
-              social_links_count: 0
-            };
-          }
-        })
-      );
+      // Map the response to match the expected PublicProfile interface
+      const profilesWithCounts = response.profiles.map((profile: any) => ({
+        id: profile.id,
+        name: profile.name,
+        surname: profile.surname,
+        nickname: profile.nickname,
+        bio: profile.bio,
+        work_description: profile.bio, // Map bio to work_description for compatibility
+        country: profile.country,
+        points: profile.points,
+        ai_summary: profile.ai_summary,
+        project_count: profile.project_count || 0,
+        social_links_count: profile.social_links_count || 0,
+        slug: profile.slug,
+        avatar_url: profile.avatar_url
+      }));
 
       setProfiles(profilesWithCounts);
     } catch (error) {

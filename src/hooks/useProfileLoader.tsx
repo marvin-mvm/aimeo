@@ -92,6 +92,7 @@ export const useProfileLoader = () => {
         age: profileData.age || 0,
         country: profileData.country || '',
         workDescription: profileData.bio || '', // Map bio field to workDescription
+        avatar_url: profileData.avatar_url || '',
         socialLinks: socialLinks?.map(sl => ({
           id: sl.id,
           platform: sl.platform,

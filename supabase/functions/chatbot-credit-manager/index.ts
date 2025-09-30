@@ -148,10 +148,10 @@ serve(async (req) => {
       throw new Error(`Method ${req.method} not allowed`);
     }
 
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error in chatbot-credit-manager:', error);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: error?.message || 'Internal server error' }),
       { 
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }

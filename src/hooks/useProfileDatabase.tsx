@@ -18,6 +18,7 @@ export const useProfileDatabase = () => {
       age: profile.age || null,
       country: profile.country || null,
       bio: profile.workDescription || null,
+      avatar_url: profile.avatar_url || null,
       points: calculateProfilePoints(profile),
       ai_summary: profile.aiSummary || null,
       updated_at: new Date().toISOString()

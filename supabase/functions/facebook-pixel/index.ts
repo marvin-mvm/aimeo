@@ -106,7 +106,7 @@ serve(async (req) => {
 
     // Add test event code if provided (for testing)
     if (requestData.test_event_code) {
-      payload.test_event_code = requestData.test_event_code;
+      (payload as any).test_event_code = requestData.test_event_code;
     }
 
     console.log('Sending event to Facebook:', JSON.stringify(payload, null, 2));
@@ -148,12 +148,12 @@ serve(async (req) => {
       }
     );
 
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error in facebook-pixel function:', error);
     return new Response(
       JSON.stringify({ 
         error: 'Internal server error',
-        message: error.message 
+        message: error?.message || 'Unknown error' 
       }),
       {
         status: 500,

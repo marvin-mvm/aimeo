@@ -81,6 +81,6 @@ export async function scrapeContent(url: string, firecrawlApiKey: string): Promi
 
     return { content: rawContent }
   } catch (error) {
-    return { content: '', error: error.message || 'Unknown scraping error' }
+    return { content: '', error: (error as any)?.message || 'Unknown scraping error' }
   }
 }

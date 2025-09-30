@@ -240,9 +240,6 @@ export const ProfileStats = ({
         </Card>
       </div>
 
-      {/* Chatbot Credit Indicator */}
-      <ChatbotCreditIndicator />
-
       {/* Dropdown Sections */}
       {isDropdownOpen('products-services') && profile && (
         <div className="w-full animate-fade-in">

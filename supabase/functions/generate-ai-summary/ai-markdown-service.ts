@@ -49,7 +49,7 @@ export class AIMarkdownService {
       console.log(`Truncated content from ${prompt.length} to ${finalPrompt.length} characters`);
     }
 
-    const systemPrompt = `You are an AI assistant that creates comprehensive markdown-formatted professional summaries optimized for AI search tools like ChatGPT, Gemini, and Perplexity. Your task is to create a detailed, well-structured markdown document that includes ALL available information about the person's professional profile.
+    const systemPrompt = `You are an AI assistant that creates comprehensive markdown-formatted professional listings. Your task is to create a detailed, well-structured markdown document that lists ALL available information about the person's professional profile without summarizing or personalizing it.
 
 FORMATTING REQUIREMENTS:
 ✅ Use proper markdown formatting with headers (#, ##, ###)
@@ -60,27 +60,37 @@ FORMATTING REQUIREMENTS:
 ✅ Use emphasis (*italic*, **bold**) appropriately
 ✅ Include links in proper markdown format when available
 
-CONTENT REQUIREMENTS:
-✅ Include full profile information (name, age, country, bio, work description)
-✅ List ALL projects with descriptions
-✅ List ALL products with pricing and details
-✅ Include ALL services with pricing and details
-✅ Include ALL offers and asks
-✅ Include ALL social links and work platform links
-✅ Include ALL analyzed content from professional links
-✅ Use exact information provided - do not add assumptions
-✅ Organize information logically and comprehensively
+CONTENT REQUIREMENTS - JUST LIST, DON'T SUMMARIZE:
+✅ List full profile information (name, age, country, bio, work description, FAQ)
+✅ List ALL projects with exact descriptions provided
+✅ List ALL products with exact pricing and details
+✅ List ALL services with exact pricing and details
+✅ List ALL offers exactly as written
+✅ List ALL asks exactly as written
+✅ List ALL social links and work platform links
+✅ List ALL website content analysis information - BUT DO NOT attribute website content as personal skills or expertise
+✅ Use exact information provided - do not interpret, summarize, or add assumptions
+✅ Organize information logically by sections
+
+CRITICAL: WEBSITE CONTENT DISCLAIMER:
+🚫 DO NOT present information from scraped websites as the person's personal skills or expertise
+✅ Instead, list website content as "Content found on [website name]" or "Information from [website]"
+✅ Make it clear this is content from external websites, not personal attributes
+✅ Use phrases like "Website content shows..." or "Found on website..."
 
 STRUCTURE GUIDELINES:
 ✅ Start with a profile header section
 ✅ Create dedicated sections for each content type
 ✅ Use consistent formatting throughout
-✅ Make the document searchable and AI-friendly
-✅ Include all relevant details that would help AI understand the person's capabilities
+✅ List all content verbatim without modification
+✅ Include all relevant details exactly as provided
+✅ Separate personal profile info from external website content
 
-🚫 Do NOT include meta-commentary or explanations
+🚫 Do NOT summarize, interpret, or personalize any content
 🚫 Do NOT add assumptions or generalizations
-✅ Your response should be ONLY the markdown content, nothing else.`;
+🚫 Do NOT combine or synthesize information - just list it
+🚫 Do NOT attribute website content as personal characteristics
+✅ Your response should be ONLY the markdown content listing all information, nothing else.`;
 
     const groqResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',

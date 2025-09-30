@@ -24,7 +24,7 @@ export interface ConsumeCreditsOptions {
   action_metadata?: any;
 }
 
-const CREDIT_FUNCTION_URL = `https://yzhxhvwrltcqzjhodwzv.supabase.co/functions/v1/credit-manager`;
+const CREDIT_FUNCTION_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/credit-manager`;
 
 export const useCredits = () => {
   const [credits, setCredits] = useState<UserCredits | null>(null);
@@ -61,7 +61,7 @@ export const useCredits = () => {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${session.session.access_token}`,
-          'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl6aHhodndybHRjcXpqaG9kd3p2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTAzNzM0MDMsImV4cCI6MjA2NTk0OTQwM30.gZ-kU6WSHQV6vRBE_xSJ7-a3y4fsHook4DRWrx2IOMY',
+          'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
           'x-client-info': 'supabase-js-web/2.50.2'
         }
       });
@@ -145,7 +145,7 @@ export const useCredits = () => {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${session.session.access_token}`,
-          'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl6aHhodndybHRjcXpqaG9kd3p2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTAzNzM0MDMsImV4cCI6MjA2NTk0OTQwM30.gZ-kU6WSHQV6vRBE_xSJ7-a3y4fsHook4DRWrx2IOMY',
+          'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
           'x-client-info': 'supabase-js-web/2.50.2',
           'Content-Type': 'application/json'
         },

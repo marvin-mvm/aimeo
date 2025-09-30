@@ -50,7 +50,16 @@ export const SubscriptionManagement: React.FC<SubscriptionManagementProps> = ({ 
   };
 
   const handleCancelSubscription = async () => {
+    console.log('🔄 Cancel subscription button clicked');
+    console.log('📋 Credits object:', credits);
+    
     if (!credits.paypal_subscription_id) {
+      console.error('❌ No subscription ID found in credits:', {
+        subscription_id: credits.paypal_subscription_id,
+        tier: credits.tier,
+        subscription_status: credits.subscription_status
+      });
+      
       toast({
         title: "Error",
         description: "No subscription ID found. Please contact support.",
@@ -59,25 +68,60 @@ export const SubscriptionManagement: React.FC<SubscriptionManagementProps> = ({ 
       return;
     }
 
+    console.log('✅ Subscription ID found:', credits.paypal_subscription_id);
+    console.log('🚀 Starting subscription cancellation process...');
+
     try {
-      const { error } = await supabase.functions.invoke('cancel-paypal-subscription', {
-        body: { subscriptionId: credits.paypal_subscription_id }
+      const requestPayload = {
+        subscriptionId: credits.paypal_subscription_id,
+        reason: 'User requested cancellation'
+      };
+      
+      console.log('📤 Calling cancel-paypal-subscription function with payload:', requestPayload);
+      
+      const { data, error } = await supabase.functions.invoke('cancel-paypal-subscription', {
+        body: requestPayload,
+        headers: {
+          'Content-Type': 'application/json'
+        }
       });
 
-      if (error) throw error;
+      console.log('📥 Function response received:', { data, error });
+
+      if (error) {
+        console.error('❌ Supabase function error:', error);
+        throw error;
+      }
+
+      if (data?.error) {
+        console.error('❌ Function returned error:', data.error);
+        throw new Error(data.error);
+      }
+
+      console.log('✅ Subscription cancelled successfully:', data);
 
       toast({
         title: "Subscription Cancelled",
         description: "Your subscription has been cancelled. You'll continue to have access until the end of your current billing period.",
       });
 
+      console.log('🔄 Reloading page to update subscription status...');
       // Refresh the page to update the subscription status
       window.location.reload();
     } catch (error) {
-      console.error('Cancel subscription error:', error);
+      console.error('❌ Cancel subscription error - full details:', {
+        error,
+        message: error instanceof Error ? error.message : 'Unknown error',
+        stack: error instanceof Error ? error.stack : undefined,
+        subscription_id: credits.paypal_subscription_id,
+        timestamp: new Date().toISOString()
+      });
+      
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      
       toast({
         title: "Error",
-        description: "Failed to cancel subscription. Please try again or contact support.",
+        description: `Failed to cancel subscription: ${errorMessage}. Please try again or contact support.`,
         variant: "destructive",
       });
     }

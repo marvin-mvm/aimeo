@@ -94,13 +94,13 @@ serve(async (req) => {
             contentAnalysis = {
               summary: optimizedContent.substring(0, 300) + '...',
               analysis_method: 'basic_fallback',
-              original_error: aiError.message,
+              original_error: (aiError as any)?.message || 'Unknown AI error',
               skills: [],
               expertise_areas: ['General'],
               experience: 'Content analysis temporarily unavailable',
               achievements: []
             }
-            contentSummary = contentAnalysis.summary
+            contentSummary = contentAnalysis.summary || ''
           }
 
           // Update the link with analysis results
@@ -137,12 +137,12 @@ serve(async (req) => {
           const processingTime = Date.now() - startTime
           console.error(`Critical error processing link ${link.id}:`, error)
           
-          await updateLinkToFailed(supabase, link.id, `Processing failed: ${error.message}`)
+          await updateLinkToFailed(supabase, link.id, `Processing failed: ${(error as any)?.message || 'Unknown error'}`)
           
           return { 
             linkId: link.id, 
             success: false, 
-            error: error.message,
+            error: (error as any)?.message || 'Unknown error',
             processingTime
           }
         }
@@ -175,7 +175,7 @@ serve(async (req) => {
     console.error('Critical error in analyze-content function:', error)
     return new Response(
       JSON.stringify({ 
-        error: error.message,
+        error: (error as any)?.message || 'Unknown error',
         success: false
       }),
       { 

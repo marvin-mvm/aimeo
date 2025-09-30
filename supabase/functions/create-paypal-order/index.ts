@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
     const planIds = {
       starter: {
         sandbox: 'P-4C906605C1883390DNCDNENA',
-        production: 'P-4C906605C1883390DNCDNENA'  // Use your production plan ID for $5/month
+        production: 'P-02B33209JW844405MNCD7OGI'  // Live production plan ID for $5/month
       }
     }
     
@@ -63,8 +63,8 @@ Deno.serve(async (req) => {
       application_context: {
         brand_name: 'Aimeo',
         user_action: 'SUBSCRIBE_NOW',
-        return_url: `${req.headers.get('origin')}/billing?success=true`,
-        cancel_url: `${req.headers.get('origin')}/billing?cancelled=true`
+        return_url: `${req.headers.get('origin')}/billing?paypal_return=true&status=pending`,
+        cancel_url: `${req.headers.get('origin')}/billing?paypal_return=true&status=cancelled`
       }
     }
 
@@ -95,10 +95,10 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     })
 
-  } catch (error) {
+  } catch (error: any) {
     console.error('Create PayPal order error:', error)
     return new Response(JSON.stringify({ 
-      error: error.message || 'Failed to create PayPal order'
+      error: error?.message || 'Failed to create PayPal order'
     }), { 
       status: 500, 
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }

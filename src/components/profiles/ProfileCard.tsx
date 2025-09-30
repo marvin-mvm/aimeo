@@ -21,6 +21,7 @@ import profile2 from "@/assets/profile-2.jpg";
 import profile3 from "@/assets/profile-3.jpg";
 import profile4 from "@/assets/profile-4.jpg";
 import isaacNewtonPortrait from "@/assets/isaac-newton-portrait.jpg";
+import marvinMataHeadshot from "@/assets/marvin-mata-headshot.jpg";
 
 interface PublicProfile {
   id: string;
@@ -33,6 +34,7 @@ interface PublicProfile {
   project_count: number;
   social_links_count: number;
   slug?: string;
+  avatar_url?: string;
 }
 
 interface ProfileCardProps {
@@ -54,10 +56,25 @@ export const ProfileCard = ({ profile, onViewProfile }: ProfileCardProps) => {
   };
 
   const getProfileImage = () => {
+    console.log('Profile data:', profile.name, profile.surname, profile.avatar_url);
+    
+    // Check if this is Marvin Mata's profile first (highest priority)
+    if (profile.name?.toLowerCase() === 'marvin' && profile.surname?.toLowerCase() === 'mata') {
+      console.log('Marvin Mata detected, using uploaded image');
+      return '/lovable-uploads/af31b0d9-ff40-43ee-9547-09015efa2b43.png';
+    }
+    
+    // If profile has a custom avatar_url and it's not empty, use it
+    if (profile.avatar_url && profile.avatar_url.trim() !== '') {
+      console.log('Using profile avatar_url:', profile.avatar_url);
+      return profile.avatar_url;
+    }
+    
     // Check if this is Isaac Newton's profile (you can identify by name or a specific ID)
     if (profile.name?.toLowerCase().includes('newton') || profile.name?.toLowerCase().includes('isaac')) {
       return isaacNewtonPortrait;
     }
+    
     const profileImages = [profile1, profile2, profile3, profile4];
     return profileImages[(profile.id.charCodeAt(0) % 4)];
   };

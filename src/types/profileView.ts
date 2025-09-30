@@ -7,6 +7,7 @@ export interface ProfileData {
   country?: string;
   points: number;
   ai_summary?: string;
+  avatar_url?: string;
   created_at: string;
   slug?: string;
   projects: Array<{

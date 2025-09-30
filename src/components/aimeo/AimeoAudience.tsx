@@ -1,7 +1,7 @@
 import { ResponsiveContainer } from "@/components/responsive/ResponsiveContainer";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Users, Briefcase, Code, Palette, Stethoscope, Building } from "lucide-react";
+import { Users, Briefcase, Code, Palette, Stethoscope, Building, ShoppingCart, Truck } from "lucide-react";
 
 export const AimeoAudience = () => {
   const audiences = [
@@ -28,6 +28,18 @@ export const AimeoAudience = () => {
       title: "Experts & Educators",
       description: "Knowledge leaders and community builders who want to share their expertise and connect with their audience.",
       tags: ["Knowledge", "Community", "Authority"]
+    },
+    {
+      icon: ShoppingCart,
+      title: "E-Commerce & Affiliates",
+      description: "Store owners and affiliate marketers on Shopify, WooCommerce, Amazon, and Shopee who need to build trust and showcase their products.",
+      tags: ["E-Commerce", "Sales", "Trust"]
+    },
+    {
+      icon: Truck,
+      title: "Suppliers & Contractors",
+      description: "Sales professionals, suppliers, and contractors who need to establish credibility and showcase their services to potential clients.",
+      tags: ["Sales", "Reliability", "Service"]
     }
   ];
 

@@ -47,9 +47,9 @@ export class OffersFetcher {
     }
 
     // Filter to only include profiles that have active offers
-    const profilesWithOffers = profiles.filter(profile => 
+    const profilesWithOffers = profiles.filter((profile: any) =>
       profile.offers && profile.offers.length > 0 && 
-      profile.offers.some(offer => offer.is_active !== false)
+      profile.offers.some((offer: any) => offer.is_active !== false)
     );
 
     console.log(`Found ${profilesWithOffers.length} profiles with offers out of ${profiles.length} total profiles`);

@@ -25,6 +25,7 @@ interface GetCreditsResponse {
   additional_credits_total: number;
   additional_credits_reset_date: string | null;
   subscription_status: string;
+  paypal_subscription_id?: string;
 }
 
 const authenticateUser = async (req: Request, supabase: any) => {
@@ -164,7 +165,8 @@ serve(async (req) => {
         additional_credits_remaining: credits.additional_credits_remaining,
         additional_credits_total: credits.additional_credits_total,
         additional_credits_reset_date: credits.additional_credits_reset_date,
-        subscription_status: credits.subscription_status || 'inactive'
+        subscription_status: credits.subscription_status || 'inactive',
+        paypal_subscription_id: credits.paypal_subscription_id
       };
 
       console.log('Returning credits:', response);
@@ -245,7 +247,8 @@ serve(async (req) => {
             additional_credits_remaining: credits.additional_credits_remaining,
             additional_credits_total: credits.additional_credits_total,
             additional_credits_reset_date: credits.additional_credits_reset_date,
-            subscription_status: credits.subscription_status || 'inactive'
+            subscription_status: credits.subscription_status || 'inactive',
+            paypal_subscription_id: credits.paypal_subscription_id
           }),
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
@@ -299,7 +302,8 @@ serve(async (req) => {
           additional_credits_remaining: updatedCredits.additional_credits_remaining,
           additional_credits_total: updatedCredits.additional_credits_total,
           additional_credits_reset_date: updatedCredits.additional_credits_reset_date,
-          subscription_status: updatedCredits.subscription_status || 'inactive'
+          subscription_status: updatedCredits.subscription_status || 'inactive',
+          paypal_subscription_id: updatedCredits.paypal_subscription_id
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );

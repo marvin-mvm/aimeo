@@ -7,7 +7,7 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instanciate createClient with right options
+  // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "12.2.3 (519615d)"
@@ -306,6 +306,90 @@ export type Database = {
         }
         Relationships: []
       }
+      feature_flags: {
+        Row: {
+          created_at: string
+          description: string | null
+          flag_key: string
+          flag_name: string
+          id: string
+          is_enabled: boolean
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          flag_key: string
+          flag_name: string
+          id?: string
+          is_enabled?: boolean
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          flag_key?: string
+          flag_name?: string
+          id?: string
+          is_enabled?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      guest_search_limits: {
+        Row: {
+          created_at: string
+          id: string
+          ip_address: unknown
+          last_search_at: string
+          search_count: number
+          search_date: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          ip_address: unknown
+          last_search_at?: string
+          search_count?: number
+          search_date?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          ip_address?: unknown
+          last_search_at?: string
+          search_count?: number
+          search_date?: string
+        }
+        Relationships: []
+      }
+      image_generation_usage: {
+        Row: {
+          created_at: string
+          credits_used: number
+          id: string
+          reset_date: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          credits_used?: number
+          id?: string
+          reset_date?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          credits_used?: number
+          id?: string
+          reset_date?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       links: {
         Row: {
           content_analysis: Json | null
@@ -498,6 +582,7 @@ export type Database = {
         Row: {
           age: number | null
           ai_summary: string | null
+          avatar_url: string | null
           bio: string | null
           country: string | null
           created_at: string
@@ -515,6 +600,7 @@ export type Database = {
         Insert: {
           age?: number | null
           ai_summary?: string | null
+          avatar_url?: string | null
           bio?: string | null
           country?: string | null
           created_at?: string
@@ -532,6 +618,7 @@ export type Database = {
         Update: {
           age?: number | null
           ai_summary?: string | null
+          avatar_url?: string | null
           bio?: string | null
           country?: string | null
           created_at?: string
@@ -784,6 +871,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      check_guest_search_limit: {
+        Args: { p_ip_address: unknown }
+        Returns: {
+          allowed: boolean
+          remaining_searches: number
+          reset_time: string
+        }[]
+      }
       check_rate_limit: {
         Args: { client_ip: unknown; profile_uuid: string; rate_limit?: number }
         Returns: boolean
@@ -792,29 +887,42 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      cleanup_guest_search_limits: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       consume_chatbot_credits: {
-        Args: { p_user_id: string; p_credits_to_consume: number }
+        Args: { p_credits_to_consume: number; p_user_id: string }
         Returns: boolean
       }
       consume_credits: {
         Args: {
-          p_user_id: string
-          p_credits_to_consume: number
-          p_action_type: string
           p_action_metadata?: Json
+          p_action_type: string
+          p_credits_to_consume: number
+          p_user_id: string
         }
         Returns: boolean
       }
+      fix_orphaned_pending_payments: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          action_taken: string
+          new_status: string
+          old_status: string
+          user_id: string
+        }[]
+      }
       generate_profile_slug: {
-        Args: { p_name: string; p_id: string }
+        Args: { p_id: string; p_name: string }
         Returns: string
       }
       get_or_create_chatbot_allocation: {
         Args: { p_user_id: string }
         Returns: {
-          id: string
           allocated_credits: number
           consumed_credits: number
+          id: string
           remaining_credits: number
           reset_date: string
         }[]
@@ -822,47 +930,73 @@ export type Database = {
       get_or_create_chatbot_settings: {
         Args: { profile_uuid: string }
         Returns: {
-          id: string
-          profile_id: string
-          user_id: string
-          enabled: boolean
-          rate_limit_per_hour: number
+          created_at: string
           credit_protection_enabled: boolean
           credit_protection_threshold: number
-          created_at: string
+          enabled: boolean
+          id: string
+          profile_id: string
+          rate_limit_per_hour: number
           updated_at: string
+          user_id: string
+        }[]
+      }
+      get_or_create_image_usage: {
+        Args: { p_user_id: string }
+        Returns: {
+          credits_used: number
+          id: string
+          reset_date: string
+        }[]
+      }
+      get_public_profile_info: {
+        Args: { profile_slug: string }
+        Returns: {
+          ai_summary: string
+          avatar_url: string
+          bio: string
+          created_at: string
+          id: string
+          name: string
+          points: number
+          slug: string
+          surname: string
         }[]
       }
       get_user_credit_breakdown: {
         Args: { p_user_id: string }
         Returns: {
-          base_credits_remaining: number
-          base_credits_total: number
-          base_credits_reset_date: string
           additional_credits_remaining: number
-          additional_credits_total: number
           additional_credits_reset_date: string
-          total_available_credits: number
-          tier: string
-          subscription_status: string
-          days_until_base_reset: number
+          additional_credits_total: number
+          base_credits_remaining: number
+          base_credits_reset_date: string
+          base_credits_total: number
           days_until_additional_reset: number
+          days_until_base_reset: number
+          subscription_status: string
+          tier: string
+          total_available_credits: number
         }[]
+      }
+      reset_image_generation_credits: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       reset_monthly_credits: {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
       update_subscription_status: {
-        Args: { p_user_id: string; p_status: string; p_payment_date?: string }
+        Args: { p_payment_date?: string; p_status: string; p_user_id: string }
         Returns: boolean
       }
       upgrade_to_paid_tier: {
-        Args: { p_user_id: string; p_paypal_subscription_id: string }
+        Args: { p_paypal_subscription_id: string; p_user_id: string }
         Returns: boolean
       }
       upgrade_to_starter_tier: {
-        Args: { p_user_id: string; p_paypal_subscription_id: string }
+        Args: { p_paypal_subscription_id: string; p_user_id: string }
         Returns: boolean
       }
     }

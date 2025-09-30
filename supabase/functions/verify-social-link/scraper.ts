@@ -44,7 +44,7 @@ export async function scrapeFacebookProfile(url: string, verificationCode: strin
     // Return a structured error response
     return {
       isVerified: false,
-      scrapedContent: `SCRAPING_ERROR: ${error.message}`,
+      scrapedContent: `SCRAPING_ERROR: ${(error as any)?.message || 'Unknown error'}`,
       profileData: { name: null, location: null }
     };
   }

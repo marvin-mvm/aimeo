@@ -1,3 +1,4 @@
+import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Star } from "lucide-react";
@@ -8,7 +9,7 @@ interface StarterTierCardProps {
   onSuccess: () => void;
 }
 
-export const StarterTierCard = ({ userId, onSuccess }: StarterTierCardProps) => {
+export const StarterTierCard = React.memo(({ userId, onSuccess }: StarterTierCardProps) => {
   return (
     <Card className="border-2 border-primary/20 relative h-full">
       <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
@@ -47,4 +48,4 @@ export const StarterTierCard = ({ userId, onSuccess }: StarterTierCardProps) => 
       </CardContent>
     </Card>
   );
-};
+});

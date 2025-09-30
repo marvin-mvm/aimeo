@@ -1,8 +1,9 @@
+import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Star } from "lucide-react";
 
-export const FreeTierCard = () => {
+export const FreeTierCard = React.memo(() => {
   return (
     <Card className="border-2 border-primary/20 h-full">
       <CardHeader>
@@ -32,4 +33,4 @@ export const FreeTierCard = () => {
       </CardContent>
     </Card>
   );
-};
+});

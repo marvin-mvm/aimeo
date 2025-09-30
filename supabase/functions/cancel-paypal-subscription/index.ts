@@ -16,8 +16,77 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders })
   }
 
+  console.log('Cancel subscription request received:', {
+    method: req.method,
+    url: req.url,
+    headers: Object.fromEntries(req.headers.entries())
+  })
+
   try {
-    const { subscriptionId, reason = 'User requested cancellation' }: CancelSubscriptionRequest = await req.json()
+    // Get authentication token from headers
+    const authHeader = req.headers.get('Authorization')
+    if (!authHeader) {
+      console.error('No authorization header found')
+      return new Response(JSON.stringify({ 
+        error: 'Authentication required' 
+      }), { 
+        status: 401, 
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      })
+    }
+
+    console.log('Attempting to parse request body...')
+    
+    // Handle request body parsing more defensively
+    let requestBody: CancelSubscriptionRequest
+    try {
+      const bodyText = await req.text()
+      console.log('Request body text length:', bodyText.length)
+      console.log('Request body content:', bodyText || 'EMPTY')
+      
+      if (!bodyText || bodyText.trim() === '') {
+        console.error('Empty request body - checking if subscriptionId is in query params')
+        const url = new URL(req.url)
+        const subscriptionId = url.searchParams.get('subscriptionId')
+        
+        if (subscriptionId) {
+          console.log('Found subscriptionId in query params:', subscriptionId)
+          requestBody = { subscriptionId }
+        } else {
+          return new Response(JSON.stringify({ 
+            error: 'subscriptionId is required in request body or query params' 
+          }), { 
+            status: 400, 
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+          })
+        }
+      } else {
+        requestBody = JSON.parse(bodyText)
+        console.log('Parsed request body:', requestBody)
+      }
+    } catch (parseError) {
+      console.error('JSON parsing failed:', parseError)
+      return new Response(JSON.stringify({ 
+        error: 'Invalid JSON format in request body' 
+      }), { 
+        status: 400, 
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      })
+    }
+
+    const { subscriptionId, reason = 'User requested cancellation' } = requestBody
+    
+    if (!subscriptionId || typeof subscriptionId !== 'string') {
+      console.error('Invalid subscriptionId:', subscriptionId)
+      return new Response(JSON.stringify({ 
+        error: 'subscriptionId is required and must be a valid string' 
+      }), { 
+        status: 400, 
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      })
+    }
+
+    console.log('Processing cancellation for subscription:', subscriptionId)
     
     const clientId = Deno.env.get('PAYPAL_CLIENT_ID')
     const clientSecret = Deno.env.get('PAYPAL_CLIENT_SECRET')
@@ -102,7 +171,7 @@ Deno.serve(async (req) => {
   } catch (error) {
     console.error('Cancel PayPal subscription error:', error)
     return new Response(JSON.stringify({ 
-      error: error.message || 'Failed to cancel subscription'
+      error: (error as any)?.message || 'Failed to cancel subscription'
     }), { 
       status: 500, 
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }

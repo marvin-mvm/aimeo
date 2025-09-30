@@ -142,7 +142,7 @@ Deno.serve(async (req) => {
     return new Response(
       JSON.stringify({ 
         error: 'Internal server error', 
-        details: error.message 
+        details: (error as any)?.message || 'Unknown error' 
       }), 
       {
         status: 500,

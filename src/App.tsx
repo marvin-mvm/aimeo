@@ -15,6 +15,7 @@ import MyProfile from "./pages/MyProfile";
 import Settings from "./pages/Settings";
 import Billing from "./pages/Billing";
 import Credits from "./pages/Credits";
+import ImageGeneration from "./pages/ImageGeneration";
 import { FacebookPixelProvider } from "@/components/FacebookPixelProvider";
 import { TierProvider } from "@/contexts/TierContext";
 import NotFound from "./pages/NotFound";
@@ -35,7 +36,8 @@ const App = () => (
         <FacebookPixelProvider>
           <TierProvider>
             <Routes>
-            <Route path="/" element={<AiMeWaitlist />} />
+            <Route path="/" element={<AimeoLanding />} />
+            <Route path="/waitlist" element={<AiMeWaitlist />} />
             <Route path="/ecom" element={<EcomLanding />} />
             <Route path="/landing" element={<Landing />} />
             <Route path="/search" element={<Search />} />
@@ -45,6 +47,7 @@ const App = () => (
             <Route path="/settings" element={<Settings />} />
             <Route path="/credits" element={<Credits />} />
             <Route path="/billing" element={<Billing />} />
+            <Route path="/image-generator" element={<ImageGeneration />} />
             <Route path="/profile/:id" element={<ProfileView />} />
             {/* Sitemap handled by edge function directly */}
             <Route path="/api-directory" element={<ApiDirectory />} />

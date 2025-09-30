@@ -1,0 +1,253 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) {
+      return new Response(JSON.stringify({ error: 'Missing authorization header' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Create Supabase client
+    const supabaseClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+      {
+        global: {
+          headers: { Authorization: authHeader },
+        },
+      }
+    );
+
+    // Get authenticated user
+    const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
+    if (authError || !user) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    console.log('Image generation request from user:', user.id);
+
+    const { prompt } = await req.json();
+
+    if (!prompt || typeof prompt !== 'string') {
+      return new Response(JSON.stringify({ error: 'Valid prompt is required' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Get feature flags
+    const { data: flags, error: flagError } = await supabaseClient
+      .from('feature_flags')
+      .select('flag_key, is_enabled')
+      .in('flag_key', [
+        'image_generation_enabled',
+        'image_generation_unlimited_promo',
+        'image_generation_free_limit',
+        'image_generation_starter_limit'
+      ]);
+
+    if (flagError) {
+      console.error('Error fetching feature flags:', flagError);
+      return new Response(JSON.stringify({ error: 'Configuration error' }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const featureFlags = Object.fromEntries(
+      (flags || []).map(f => [f.flag_key, f.is_enabled])
+    );
+
+    console.log('Feature flags:', featureFlags);
+
+    // Check if feature is enabled
+    if (!featureFlags.image_generation_enabled) {
+      return new Response(JSON.stringify({ error: 'Image generation feature is currently disabled' }), {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Get user tier
+    const { data: userCredits, error: creditsError } = await supabaseClient
+      .from('user_credits')
+      .select('tier')
+      .eq('user_id', user.id)
+      .single();
+
+    if (creditsError) {
+      console.error('Error fetching user tier:', creditsError);
+      return new Response(JSON.stringify({ error: 'Failed to check user tier' }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const userTier = userCredits?.tier || 'free';
+    console.log('User tier:', userTier);
+
+    // Check if promo is active (unlimited mode)
+    const isPromoActive = featureFlags.image_generation_unlimited_promo;
+    console.log('Promo active:', isPromoActive);
+
+    if (!isPromoActive) {
+      // Get or create usage record
+      const { data: usageData, error: usageError } = await supabaseClient
+        .rpc('get_or_create_image_usage', { p_user_id: user.id });
+
+      if (usageError) {
+        console.error('Error getting usage:', usageError);
+        return new Response(JSON.stringify({ error: 'Failed to check usage' }), {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      const usage = usageData?.[0];
+      console.log('Current usage:', usage);
+
+      // Get limit based on tier
+      const limitFlagKey = userTier === 'free' 
+        ? 'image_generation_free_limit' 
+        : 'image_generation_starter_limit';
+      
+      // Fetch the actual limit value from feature_flags table
+      const { data: limitFlag, error: limitError } = await supabaseClient
+        .from('feature_flags')
+        .select('description')
+        .eq('flag_key', limitFlagKey)
+        .single();
+
+      if (limitError) {
+        console.error('Error fetching limit:', limitError);
+      }
+
+      // Parse limit from description (we store it as a number in description)
+      // If description is something like "10" or "Monthly limit: 10", extract the number
+      const limitMatch = limitFlag?.description?.match(/\d+/);
+      const limit = limitMatch ? parseInt(limitMatch[0]) : (userTier === 'free' ? 5 : 20);
+      
+      console.log('Limit for', userTier, 'tier:', limit);
+
+      // 0 means unlimited
+      if (limit !== 0 && usage && usage.credits_used >= limit) {
+        return new Response(JSON.stringify({ 
+          error: 'Monthly image generation limit reached',
+          limit,
+          used: usage.credits_used,
+          reset_date: usage.reset_date
+        }), {
+          status: 429,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      // Increment usage
+      const { error: updateError } = await supabaseClient
+        .from('image_generation_usage')
+        .update({ 
+          credits_used: (usage?.credits_used || 0) + 1,
+          updated_at: new Date().toISOString()
+        })
+        .eq('user_id', user.id);
+
+      if (updateError) {
+        console.error('Error updating usage:', updateError);
+        // Continue anyway, don't block generation
+      }
+    }
+
+    // Generate image using Lovable AI
+    console.log('Generating image with prompt:', prompt);
+    
+    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
+    if (!LOVABLE_API_KEY) {
+      throw new Error('LOVABLE_API_KEY not configured');
+    }
+
+    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash-image-preview',
+        messages: [
+          {
+            role: 'user',
+            content: prompt
+          }
+        ],
+        modalities: ['image', 'text']
+      }),
+    });
+
+    if (!aiResponse.ok) {
+      const errorText = await aiResponse.text();
+      console.error('AI Gateway error:', aiResponse.status, errorText);
+      
+      if (aiResponse.status === 429) {
+        return new Response(JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }), {
+          status: 429,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      
+      if (aiResponse.status === 402) {
+        return new Response(JSON.stringify({ error: 'AI service payment required. Please contact support.' }), {
+          status: 402,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      throw new Error(`AI Gateway error: ${aiResponse.status} ${errorText}`);
+    }
+
+    const aiData = await aiResponse.json();
+    console.log('AI Response received');
+
+    const imageUrl = aiData.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+    
+    if (!imageUrl) {
+      console.error('No image URL in response:', aiData);
+      return new Response(JSON.stringify({ error: 'Failed to generate image' }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    console.log('Image generated successfully');
+
+    return new Response(JSON.stringify({ 
+      imageUrl,
+      prompt
+    }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status: 200,
+    });
+
+  } catch (error) {
+    console.error('Error in generate-image function:', error);
+    return new Response(JSON.stringify({ error: error.message || 'Internal server error' }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+});

@@ -6,6 +6,9 @@ import { Message } from "@/types/chat";
 import { SearchType } from "./SearchTypeToggle";
 import { useCredits } from "@/hooks/useCredits";
 import { useConversationMessages } from "@/hooks/useConversationMessages";
+import { useUserProfile } from "@/hooks/useUserProfile";
+import { useGuestSearchLimit } from "@/hooks/useGuestSearchLimit";
+import { GuestLimitReachedDialog } from "./GuestLimitReachedDialog";
 
 interface SearchMessagesProps {
   initialMessage?: string;
@@ -18,6 +21,11 @@ interface SearchMessagesProps {
 export const useSearchMessages = ({ initialMessage, initialSearchType, onMessageProcessed, conversationId, onAutoCreateConversation }: SearchMessagesProps = {}) => {
   const { toast } = useToast();
   const { consumeCredits, hasCredits, loading: creditsLoading, refreshCredits } = useCredits();
+  const { user } = useUserProfile();
+  const { hasReachedLimit, incrementSearchCount, getRemainingSearches } = useGuestSearchLimit();
+  
+  // State for guest limit dialog
+  const [showGuestLimitDialog, setShowGuestLimitDialog] = useState(false);
   
   // Conversation message management
   const {
@@ -72,25 +80,34 @@ export const useSearchMessages = ({ initialMessage, initialSearchType, onMessage
       }
     }
 
-    // Wait for credits to load, then check if user has enough credits for search
-    if (creditsLoading) {
-      console.log('Credits still loading, showing toast');
-      toast({
-        title: "Loading Credits",
-        description: "Please wait while we check your credit balance...",
-        variant: "default",
-      });
-      return;
-    }
-    
-    if (!hasCredits(1)) {
-      console.log('Insufficient credits, showing error toast');
-      toast({
-        title: "Insufficient Credits",
-        description: "You need 1 credit to perform a search. Credits reset monthly.",
-        variant: "destructive",
-      });
-      return;
+    if (user) {
+      // Authenticated user - check credits
+      if (creditsLoading) {
+        console.log('Credits still loading, showing toast');
+        toast({
+          title: "Loading Credits",
+          description: "Please wait while we check your credit balance...",
+          variant: "default",
+        });
+        return;
+      }
+      
+      if (!hasCredits(1)) {
+        console.log('Insufficient credits, showing error toast');
+        toast({
+          title: "Insufficient Credits",
+          description: "You need 1 credit to perform a search. Credits reset monthly.",
+          variant: "destructive",
+        });
+        return;
+      }
+    } else {
+      // Guest user - check daily limit
+      if (hasReachedLimit()) {
+        console.log('Guest user reached daily limit');
+        setShowGuestLimitDialog(true);
+        return;
+      }
     }
 
     console.log('Credits check passed, proceeding with search');
@@ -112,21 +129,26 @@ export const useSearchMessages = ({ initialMessage, initialSearchType, onMessage
     setInput("");
     setIsLoading(true);
 
-    console.log('Attempting to consume credits...');
-    // Consume credits first
-    const creditsConsumed = await consumeCredits({
-      action_type: 'search',
-      credits_to_consume: 1,
-      action_metadata: { 
-        query: currentInput, 
-        search_type: searchTypeToUse 
-      }
-    });
+    if (user) {
+      // Authenticated user - consume credits
+      console.log('Attempting to consume credits...');
+      const creditsConsumed = await consumeCredits({
+        action_type: 'search',
+        credits_to_consume: 1,
+        action_metadata: { 
+          query: currentInput, 
+          search_type: searchTypeToUse 
+        }
+      });
 
-    if (!creditsConsumed) {
-      console.log('Failed to consume credits');
-      setIsLoading(false);
-      return; // Error already shown by useCredits hook
+      if (!creditsConsumed) {
+        console.log('Failed to consume credits');
+        setIsLoading(false);
+        return;
+      }
+    } else {
+      // Guest user - server-side validation will handle limits
+      console.log('Guest user search - server will validate limits');
     }
 
     console.log('Credits consumed successfully, proceeding with search');
@@ -185,7 +207,16 @@ export const useSearchMessages = ({ initialMessage, initialSearchType, onMessage
         throw response.error;
       }
 
-      const profiles = response.data?.matches || [];
+      const data = response.data;
+      
+      // Handle server-side guest limit errors
+      if (data?.isLimitExceeded) {
+        console.log('Server-side guest limit exceeded');
+        setShowGuestLimitDialog(true);
+        throw new Error(data.message || 'Search limit exceeded');
+      }
+
+      const profiles = data?.matches || [];
       
       let responseContent = '';
       const searchTypeLabel = searchTypeToUse === 'persona' ? 'profiles' : searchTypeToUse;
@@ -303,8 +334,14 @@ export const useSearchMessages = ({ initialMessage, initialSearchType, onMessage
     input,
     setInput,
     isLoading,
-    currentSearchType,
-    setCurrentSearchType,
-    handleSendMessage
+    searchType: currentSearchType,
+    setSearchType: setCurrentSearchType,
+    handleSendMessage,
+    guestLimitDialog: (
+      <GuestLimitReachedDialog 
+        open={showGuestLimitDialog} 
+        onOpenChange={setShowGuestLimitDialog} 
+      />
+    )
   };
 };

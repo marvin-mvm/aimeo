@@ -50,8 +50,8 @@ export class ProductsFetcher {
       throw new Error('Failed to fetch profiles with products');
     }
 
-    // Filter to only include profiles that have products
-    const profilesWithProducts = profiles.filter(profile => 
+    // Filter to only include profiles that have active products
+    const profilesWithProducts = profiles.filter((profile: any) =>
       profile.products && profile.products.length > 0
     );
 
@@ -65,7 +65,7 @@ export class ProductsFetcher {
     profiles
       .filter(profile => profile.products && profile.products.length > 0)
       .forEach(profile => {
-        const activeProducts = profile.products.filter((product: any) => product.is_active);
+        const activeProducts = profile.products?.filter((product: any) => product.is_active) || [];
         
         activeProducts.forEach((product: any) => {
           allProducts.push({

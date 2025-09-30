@@ -163,28 +163,133 @@ Deno.serve(async (req) => {
     }
 
     const url = new URL(req.url);
-    const pathSegments = url.pathname.split('/').filter(Boolean);
-    const format = url.searchParams.get('format') || 'markdown'; // 'json' or 'markdown'
+    const format = url.searchParams.get('format') || 'json';
     
-    // Extract profile identifier from URL path
+    // Create Supabase client
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    
+    const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2.50.2');
+    const supabase = createClient(supabaseUrl, supabaseKey);
+
+    // Handle POST requests (from client-side invocation)
+    if (req.method === 'POST') {
+      const body = await req.json();
+      
+      // Handle list public profiles request
+      if (body.action === 'list_public_profiles') {
+        const limit = body.limit || 12;
+        
+        const { data: profiles, error } = await supabase
+          .from('profiles')
+          .select(`
+            id, name, surname, nickname, bio, country, points, ai_summary, slug, created_at, avatar_url
+          `)
+          .gt('points', 0)
+          .order('points', { ascending: false })
+          .limit(limit);
+          
+        if (error) {
+          throw error;
+        }
+        
+        // Get counts for each profile
+        const profilesWithCounts = await Promise.all(
+          (profiles || []).map(async (profile) => {
+            const [projectsResponse, linksResponse] = await Promise.all([
+              supabase.from('projects').select('id', { count: 'exact' }).eq('profile_id', profile.id),
+              supabase.from('social_links').select('id', { count: 'exact' }).eq('profile_id', profile.id)
+            ]);
+            
+            return {
+              ...profile,
+              project_count: projectsResponse.count || 0,
+              social_links_count: linksResponse.count || 0
+            };
+          })
+        );
+        
+        return new Response(JSON.stringify({ profiles: profilesWithCounts }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        });
+      }
+      
+      // Handle specific profile request
+      if (body.profile_identifier) {
+        const profileIdentifier = body.profile_identifier;
+        const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(profileIdentifier);
+        
+        let profileQuery = supabase
+          .from('profiles')
+          .select(`
+            id, name, surname, nickname, bio, country, age, points, ai_summary, slug, created_at, avatar_url
+          `);
+
+        if (isUUID) {
+          profileQuery = profileQuery.eq('id', profileIdentifier);
+        } else {
+          profileQuery = profileQuery.eq('slug', profileIdentifier);
+        }
+
+        const { data: profile, error: profileError } = await profileQuery.maybeSingle();
+
+        if (profileError) {
+          throw profileError;
+        }
+
+        if (!profile) {
+          return new Response(
+            JSON.stringify({ error: 'Profile not found' }), 
+            { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+
+        // Fetch related data
+        const [
+          { data: projects },
+          { data: socialLinks },
+          { data: products },
+          { data: services },
+          { data: asks },
+          { data: offers },
+          { data: links }
+        ] = await Promise.all([
+          supabase.from('projects').select('id, title, description, image_url').eq('profile_id', profile.id),
+          supabase.from('social_links').select('id, platform, url, verification_status').eq('profile_id', profile.id),
+          supabase.from('products').select('id, title, description, price, currency, image_url, external_link, is_active').eq('profile_id', profile.id).eq('is_active', true),
+          supabase.from('services').select('id, title, description, price, currency, image_url, external_link, is_active').eq('profile_id', profile.id).eq('is_active', true),
+          supabase.from('asks').select('id, text, cover_photo_url, contact_link, is_active').eq('profile_id', profile.id).eq('is_active', true),
+          supabase.from('offers').select('id, text, cover_photo_url, contact_link, is_active').eq('profile_id', profile.id).eq('is_active', true),
+          supabase.from('links').select('id, url, title, description, scraped_content').eq('profile_id', profile.id)
+        ]);
+
+        const profileData = {
+          ...profile,
+          projects: projects || [],
+          social_links: socialLinks || [],
+          products: products || [],
+          services: services || [],
+          asks: asks || [],
+          offers: offers || [],
+          links: links || []
+        };
+
+        return new Response(JSON.stringify(profileData), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        });
+      }
+    }
+
+    // Handle GET requests (original functionality for direct URL access)
+    const pathSegments = url.pathname.split('/').filter(Boolean);
     const profileIdentifier = pathSegments[pathSegments.length - 1];
     
     if (!profileIdentifier) {
       return new Response(
         JSON.stringify({ error: 'Profile identifier is required' }), 
-        {
-          status: 400,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        }
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
-
-    // Create Supabase client
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-    
-    const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2.50.2');
-    const supabase = createClient(supabaseUrl, supabaseKey);
 
     // Check if identifier is UUID or slug
     const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(profileIdentifier);
@@ -193,17 +298,7 @@ Deno.serve(async (req) => {
     let profileQuery = supabase
       .from('profiles')
       .select(`
-        id,
-        name,
-        surname,
-        nickname,
-        bio,
-        country,
-        age,
-        points,
-        ai_summary,
-        slug,
-        created_at
+        id, name, surname, nickname, bio, country, age, points, ai_summary, slug, created_at
       `);
 
     if (isUUID) {
@@ -218,20 +313,14 @@ Deno.serve(async (req) => {
       console.error('Profile fetch error:', profileError);
       return new Response(
         JSON.stringify({ error: 'Failed to fetch profile' }), 
-        {
-          status: 500,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        }
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
     if (!profile) {
       return new Response(
         JSON.stringify({ error: 'Profile not found' }), 
-        {
-          status: 404,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        }
+        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
@@ -245,44 +334,13 @@ Deno.serve(async (req) => {
       { data: offers },
       { data: links }
     ] = await Promise.all([
-      supabase
-        .from('projects')
-        .select('id, title, description, image_url')
-        .eq('profile_id', profile.id),
-      
-      supabase
-        .from('social_links')
-        .select('id, platform, url, verification_status')
-        .eq('profile_id', profile.id),
-      
-      supabase
-        .from('products')
-        .select('id, title, description, price, currency, image_url, external_link, is_active')
-        .eq('profile_id', profile.id)
-        .eq('is_active', true),
-      
-      supabase
-        .from('services')
-        .select('id, title, description, price, currency, image_url, external_link, is_active')
-        .eq('profile_id', profile.id)
-        .eq('is_active', true),
-      
-      supabase
-        .from('asks')
-        .select('id, text, cover_photo_url, contact_link, is_active')
-        .eq('profile_id', profile.id)
-        .eq('is_active', true),
-      
-      supabase
-        .from('offers')
-        .select('id, text, cover_photo_url, contact_link, is_active')
-        .eq('profile_id', profile.id)
-        .eq('is_active', true),
-      
-      supabase
-        .from('links')
-        .select('id, url, title, description, scraped_content')
-        .eq('profile_id', profile.id)
+      supabase.from('projects').select('id, title, description, image_url').eq('profile_id', profile.id),
+      supabase.from('social_links').select('id, platform, url, verification_status').eq('profile_id', profile.id),
+      supabase.from('products').select('id, title, description, price, currency, image_url, external_link, is_active').eq('profile_id', profile.id).eq('is_active', true),
+      supabase.from('services').select('id, title, description, price, currency, image_url, external_link, is_active').eq('profile_id', profile.id).eq('is_active', true),
+      supabase.from('asks').select('id, text, cover_photo_url, contact_link, is_active').eq('profile_id', profile.id).eq('is_active', true),
+      supabase.from('offers').select('id, text, cover_photo_url, contact_link, is_active').eq('profile_id', profile.id).eq('is_active', true),
+      supabase.from('links').select('id, url, title, description, scraped_content').eq('profile_id', profile.id)
     ]);
 
     // Construct the complete profile response
@@ -335,7 +393,7 @@ Deno.serve(async (req) => {
     return new Response(
       JSON.stringify({ 
         error: 'Internal server error', 
-        details: error.message 
+        details: (error as any)?.message || 'Unknown error' 
       }), 
       {
         status: 500,

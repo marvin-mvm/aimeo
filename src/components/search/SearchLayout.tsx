@@ -8,6 +8,7 @@ import { ScrollIndicator } from "@/components/chat/ScrollIndicator";
 import { SearchTypeToggle, SearchType } from "./SearchTypeToggle";
 import { ResponsiveParagraph } from "@/components/responsive/ResponsiveText";
 import { ConversationSidebar } from "@/components/conversation/ConversationSidebar";
+import { GuestSearchIndicator } from "./GuestSearchIndicator";
 import { useConversations } from "@/hooks/useConversations";
 import { useConversationMessages } from "@/hooks/useConversationMessages";
 import { useUserProfile } from "@/hooks/useUserProfile";
@@ -162,23 +163,26 @@ export const SearchLayout = ({
       {/* Fixed chat input at bottom */}
       <div 
         ref={chatInputRef}
-        className={`fixed bottom-0 z-50 bg-white p-4 transition-all duration-300 ${getSidebarLeft()} right-0`}
+        className={`fixed bottom-0 z-50 bg-white transition-all duration-300 ${getSidebarLeft()} right-0`}
       >
-        <div className="max-w-4xl mx-auto px-4">
-          <ChatInput 
-            input={input}
-            setInput={setInput}
-            onSendMessage={onSendMessage}
-            isLoading={isLoading}
-            currentSearchType={currentSearchType}
-            onSearchTypeChange={onSearchTypeChange}
-          />
-          
-          {/* Disclaimer text */}
-          <div className="text-center mt-2">
-            <ResponsiveParagraph size="sm" className="text-xs text-gray-400">
-              aimeo.ai can make mistakes. Check important info.
-            </ResponsiveParagraph>
+        <GuestSearchIndicator />
+        <div className="p-4">
+          <div className="max-w-4xl mx-auto px-4">
+            <ChatInput 
+              input={input}
+              setInput={setInput}
+              onSendMessage={onSendMessage}
+              isLoading={isLoading}
+              currentSearchType={currentSearchType}
+              onSearchTypeChange={onSearchTypeChange}
+            />
+            
+            {/* Disclaimer text */}
+            <div className="text-center mt-2">
+              <ResponsiveParagraph size="sm" className="text-xs text-gray-400">
+                aimeo.ai can make mistakes. Check important info.
+              </ResponsiveParagraph>
+            </div>
           </div>
         </div>
       </div>

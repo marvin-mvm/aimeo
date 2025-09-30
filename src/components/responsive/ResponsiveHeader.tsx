@@ -55,7 +55,7 @@ export const ResponsiveHeader = ({
   const navigationItems: any[] = [];
 
   // Scale down header by 10% on specific pages for consistency
-  const shouldScaleDown = ['/billing', '/settings', '/myprofile', '/ai-search', '/search'].includes(location.pathname) || 
+  const shouldScaleDown = ['/', '/billing', '/settings', '/myprofile', '/ai-search', '/search'].includes(location.pathname) || 
                          location.pathname.startsWith('/profile/');
 
   return (

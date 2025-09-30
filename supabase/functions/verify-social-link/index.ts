@@ -206,14 +206,14 @@ serve(async (req) => {
       } catch (error) {
         console.error('Code generation error:', error);
         // Non-blocking log attempt
-        logVerificationAttempt(supabaseClient, socialLinkId, verificationCode, 'failed', error.message).catch(err => 
+        logVerificationAttempt(supabaseClient, socialLinkId, verificationCode, 'failed', (error as any)?.message || 'Unknown error').catch(err => 
           console.error('Failed to log verification attempt:', err)
         );
         
         return new Response(
           JSON.stringify({ 
             error: 'Code generation failed',
-            message: `Failed to generate verification code: ${error.message}`
+            message: `Failed to generate verification code: ${(error as any)?.message || 'Unknown error'}`
           }),
           { 
             status: 500, 
@@ -313,7 +313,8 @@ serve(async (req) => {
         );
 
         // Start background verification process
-        EdgeRuntime.waitUntil(performFacebookVerification(
+        // Schedule Facebook verification in the background
+        setTimeout(() => performFacebookVerification(
           supabaseClient, 
           socialLinkId, 
           sanitizedProfileUrl, 
@@ -339,14 +340,14 @@ serve(async (req) => {
       } catch (error) {
         console.error('Verification start error:', error);
         // Non-blocking log attempt
-        logVerificationAttempt(supabaseClient, socialLinkId, '', 'failed', error.message).catch(err => 
+        logVerificationAttempt(supabaseClient, socialLinkId, '', 'failed', (error as any)?.message || 'Unknown error').catch(err => 
           console.error('Failed to log verification attempt:', err)
         );
         
         return new Response(
           JSON.stringify({ 
             error: 'Verification failed',
-            message: `Failed to start verification process: ${error.message}`
+            message: `Failed to start verification process: ${(error as any)?.message || 'Unknown error'}`
           }),
           { 
             status: 500, 
@@ -371,7 +372,7 @@ serve(async (req) => {
   } catch (error) {
     console.error('Function error:', error);
     
-    if (error.message === 'Unauthorized') {
+    if ((error as any)?.message === 'Unauthorized') {
       return new Response(
         JSON.stringify({ error: 'Unauthorized access. Please log in and try again.' }),
         { 

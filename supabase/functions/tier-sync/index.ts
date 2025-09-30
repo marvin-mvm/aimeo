@@ -59,11 +59,25 @@ serve(async (req) => {
     }
     const { user } = authResult;
 
-    // GET /tier-sync - Verify and sync user tier information
-    if (req.method === 'GET') {
+    // POST /tier-sync - Verify and sync user tier information
+    if (req.method === 'POST') {
       console.log(`Syncing tier for user: ${user.id}`);
       
-      // Get current user credits
+      // First, try to fix any orphaned pending payments system-wide
+      try {
+        const { data: orphanedFixes, error: fixError } = await supabase
+          .rpc('fix_orphaned_pending_payments');
+        
+        if (fixError) {
+          console.error('Error fixing orphaned payments:', fixError);
+        } else if (orphanedFixes && orphanedFixes.length > 0) {
+          console.log(`Fixed ${orphanedFixes.length} orphaned payments`);
+        }
+      } catch (error) {
+        console.error('Failed to run orphaned payment fix:', error);
+      }
+      
+      // Get current user credits (potentially updated by orphaned fix)
       const { data: credits, error: creditsError } = await supabase
         .from('user_credits')
         .select('*')
@@ -83,35 +97,69 @@ serve(async (req) => {
         );
       }
 
-      // Validate tier consistency
+      // Enhanced validation logic
       let needsSync = false;
       let newTier = credits.tier;
       let newStatus = credits.subscription_status;
+      let syncMessage = '';
 
+      // Check for orphaned pending_payment status
+      if (credits.subscription_status === 'pending_payment') {
+        if (credits.paypal_subscription_id && 
+            credits.last_payment_date && 
+            credits.additional_credits_total > 0) {
+          
+          const timeSincePayment = new Date().getTime() - new Date(credits.last_payment_date).getTime();
+          const minutesSincePayment = timeSincePayment / (1000 * 60);
+          
+          if (minutesSincePayment > 10) { // More than 10 minutes since payment
+            console.log(`Fixing orphaned pending payment for user ${user.id}, ${minutesSincePayment} minutes since payment`);
+            newStatus = 'active';
+            newTier = 'starter';
+            needsSync = true;
+            syncMessage = `Payment status synchronized - subscription is now active (${Math.round(minutesSincePayment)} minutes after payment)`;
+          } else {
+            syncMessage = `Payment still processing (${Math.round(minutesSincePayment)} minutes ago)`;
+          }
+        } else {
+          syncMessage = 'Payment is still being processed';
+        }
+      }
       // Business logic: if subscription is active and additional credits > 0, should be starter
-      if (credits.subscription_status === 'active' && credits.additional_credits_total > 0) {
+      else if (credits.subscription_status === 'active' && credits.additional_credits_total > 0) {
         if (credits.tier !== 'starter') {
           newTier = 'starter';
           needsSync = true;
+          syncMessage = 'Upgraded to starter tier based on active subscription';
+        } else {
+          syncMessage = 'Subscription is active and tier is correct';
         }
       }
-      
       // If subscription is not active, should be free tier
-      if (credits.subscription_status !== 'active' && credits.tier !== 'free') {
+      else if (credits.subscription_status !== 'active' && credits.tier !== 'free') {
         newTier = 'free';
         needsSync = true;
+        syncMessage = 'Downgraded to free tier due to inactive subscription';
+      } else {
+        syncMessage = 'Tier and subscription status are already in sync';
       }
 
       // Perform sync if needed
       if (needsSync) {
-        console.log(`Syncing tier from ${credits.tier} to ${newTier} for user ${user.id}`);
+        console.log(`Syncing user ${user.id}: tier ${credits.tier} -> ${newTier}, status ${credits.subscription_status} -> ${newStatus}`);
         
+        const updateData: any = {
+          tier: newTier,
+          updated_at: new Date().toISOString()
+        };
+
+        if (newStatus !== credits.subscription_status) {
+          updateData.subscription_status = newStatus;
+        }
+
         const { error: updateError } = await supabase
           .from('user_credits')
-          .update({
-            tier: newTier,
-            updated_at: new Date().toISOString()
-          })
+          .update(updateData)
           .eq('user_id', user.id);
 
         if (updateError) {
@@ -126,13 +174,30 @@ serve(async (req) => {
             { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           );
         }
+
+        // Log the sync action
+        await supabase
+          .from('credit_transactions')
+          .insert({
+            user_id: user.id,
+            credits_used: 0,
+            action_type: 'tier_sync_manual',
+            action_metadata: {
+              old_tier: credits.tier,
+              new_tier: newTier,
+              old_status: credits.subscription_status,
+              new_status: newStatus,
+              sync_reason: syncMessage,
+              sync_timestamp: new Date().toISOString()
+            }
+          });
       }
 
       const response: TierSyncResponse = {
         tier: newTier,
         subscription_status: newStatus,
         synced: needsSync,
-        message: needsSync ? `Tier synchronized from ${credits.tier} to ${newTier}` : 'Tier already in sync'
+        message: syncMessage
       };
 
       console.log('Tier sync response:', response);

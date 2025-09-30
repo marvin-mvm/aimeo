@@ -44,7 +44,11 @@ serve(async (req) => {
 
       // Build markdown prompt and generate comprehensive markdown
       const markdownPrompt = contextBuilder.buildMarkdownPrompt(
-        profile, projects, links, products, services, offers, asks, socialLinks, workLinks
+        {
+          ...profile,
+          ...(((profile as any).faq) ? { faq: (profile as any).faq } : {})
+        },
+        projects, links, products, services, offers, asks, socialLinks, workLinks
       )
       const markdownContent = await markdownService.generateMarkdownSummary(markdownPrompt)
 
@@ -102,7 +106,7 @@ serve(async (req) => {
 
       // Apply tier restrictions
       const tierLimits = { free: 1, starter: 2 };
-      const maxLinks = tierLimits[userData?.tier || 'free'] || 1;
+      const maxLinks = tierLimits[userData?.tier as keyof typeof tierLimits || 'free'] || 1;
       const limitedLinks = links.slice(0, maxLinks);
 
       // Build context and generate AI summary with new format
@@ -131,7 +135,7 @@ serve(async (req) => {
     console.error('Error in generate-ai-summary function:', error)
     return new Response(
       JSON.stringify({ 
-        error: error.message,
+        error: (error as any)?.message || 'Internal server error',
         success: false 
       }),
       { 

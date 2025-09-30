@@ -2,6 +2,7 @@
 
 ## Project info
 
+**Author**: Marvin Mata  
 **URL**: https://lovable.dev/projects/f07c1b9a-fdf5-482f-affd-fd16674ac719
 
 ## How can I edit this code?

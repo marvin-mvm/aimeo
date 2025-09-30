@@ -163,7 +163,7 @@ const ApiDirectory = () => {
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="bg-muted p-3 rounded font-mono text-sm overflow-x-auto">
-                  https://yzhxhvwrltcqzjhodwzv.supabase.co/functions/v1/aimeo-markdowns
+                  {import.meta.env.VITE_SUPABASE_URL}/functions/v1/aimeo-markdowns
                 </div>
                 <p className="text-sm text-muted-foreground">
                   Returns comprehensive markdown documentation for all public profiles, optimized for LLM consumption and AI training datasets.
@@ -187,7 +187,7 @@ const ApiDirectory = () => {
                   </Badge>
                 </div>
                 <a 
-                  href="https://yzhxhvwrltcqzjhodwzv.supabase.co/functions/v1/aimeo-markdowns" 
+                  href={`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/aimeo-markdowns`} 
                   target="_blank" 
                   rel="noopener noreferrer"
                   className="inline-flex items-center text-sm text-primary hover:underline"
@@ -209,7 +209,7 @@ const ApiDirectory = () => {
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="bg-muted p-3 rounded font-mono text-sm overflow-x-auto">
-                  https://yzhxhvwrltcqzjhodwzv.supabase.co/functions/v1/profile
+                  {import.meta.env.VITE_SUPABASE_URL}/functions/v1/profile
                 </div>
                 <p className="text-sm text-muted-foreground">
                   Returns JSON data for professional profiles, including basic information, AI summaries, and metadata. Perfect for applications requiring structured professional data.
@@ -233,7 +233,7 @@ const ApiDirectory = () => {
                   </Badge>
                 </div>
                 <a 
-                  href="https://yzhxhvwrltcqzjhodwzv.supabase.co/functions/v1/profile" 
+                  href={`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/profile`} 
                   target="_blank" 
                   rel="noopener noreferrer"
                   className="inline-flex items-center text-sm text-primary hover:underline"
@@ -252,13 +252,13 @@ const ApiDirectory = () => {
             <div>
               <h3 className="font-semibold mb-2">Fetch Profile Markdowns (cURL)</h3>
               <div className="bg-black text-green-400 p-3 rounded font-mono text-sm overflow-x-auto">
-                curl -X GET "https://yzhxhvwrltcqzjhodwzv.supabase.co/functions/v1/aimeo-markdowns?page=1&limit=50"
+                curl -X GET "{import.meta.env.VITE_SUPABASE_URL}/functions/v1/aimeo-markdowns?page=1&limit=50"
               </div>
             </div>
             <div>
               <h3 className="font-semibold mb-2">Fetch Profile Data (JavaScript)</h3>
               <div className="bg-black text-green-400 p-3 rounded font-mono text-sm overflow-x-auto">
-                {`const response = await fetch('https://yzhxhvwrltcqzjhodwzv.supabase.co/functions/v1/profile');
+                {`const response = await fetch('${import.meta.env.VITE_SUPABASE_URL}/functions/v1/profile');
 const profiles = await response.json();`}
               </div>
             </div>
@@ -267,7 +267,7 @@ const profiles = await response.json();`}
               <div className="bg-black text-green-400 p-3 rounded font-mono text-sm overflow-x-auto">
                 {`import requests
 
-response = requests.get('https://yzhxhvwrltcqzjhodwzv.supabase.co/functions/v1/profile')
+response = requests.get('${import.meta.env.VITE_SUPABASE_URL}/functions/v1/profile')
 profiles = response.json()`}
               </div>
             </div>
