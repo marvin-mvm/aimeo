@@ -14,6 +14,7 @@ export interface TierRestriction {
 interface TierContextValue {
   credits: any;
   loading: boolean;
+  isInitialized: boolean;
   tierLimits: TierLimits;
   isFreeUser: boolean;
   isStarterUser: boolean;
@@ -53,19 +54,23 @@ export const TierProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [credits, loading, syncTier]);
 
   const value = useMemo(() => {
-    // Default to free tier for instant display while API loads
-    // This prevents slow loading of upgrade prompts for free users
-    const userTier = credits?.tier || 'free';
-    const tierLimits = getTierLimits(userTier);
-    const tierConfig = getTierConfig(userTier);
+    // Check if we have initialized credits data
+    const isInitialized = !loading && credits !== null;
+    
+    // CRITICAL FIX: Don't assume "free" tier while loading
+    // Only use tier data after it's been confirmed from the API
+    const userTier = isInitialized ? (credits?.tier || 'free') : null;
+    const tierLimits = getTierLimits(userTier || 'free');
+    const tierConfig = getTierConfig(userTier || 'free');
     const nextTier = userTier === 'free' ? 'starter' : null;
     const nextTierConfig = nextTier ? getTierConfig(nextTier) : null;
     const isMaxTier = userTier === 'starter';
 
-    // Optimize these checks for instant response
-    const isFreeUser = !credits || credits.tier === 'free';
-    const isStarterUser = credits?.tier === 'starter';
-    const isPaidUser = credits?.tier === 'starter';
+    // CRITICAL FIX: Only set these flags after initialization
+    // This prevents showing upgrade prompts to paid users during loading
+    const isFreeUser = isInitialized && credits?.tier === 'free';
+    const isStarterUser = isInitialized && credits?.tier === 'starter';
+    const isPaidUser = isInitialized && credits?.tier === 'starter';
 
     // Debug logging for tier detection
     console.log('TierContext Debug:', {
@@ -239,11 +244,12 @@ export const TierProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return {
       credits,
       loading,
+      isInitialized,
       tierLimits,
       isFreeUser,
       isStarterUser,
       isPaidUser,
-      currentTier: userTier,
+      currentTier: userTier || 'free',
       
       getProductsRestriction: (profile?: ProfileData) => {
         const currentCount = profile?.products?.filter(p => p.is_active)?.length || 0;

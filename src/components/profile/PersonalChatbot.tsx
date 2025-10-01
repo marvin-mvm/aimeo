@@ -10,11 +10,12 @@ import { PersonalChatMessage } from './PersonalChatMessage';
 interface PersonalChatbotProps {
   profileId: string | null;
   profileName: string;
+  onCreditConsumed?: () => void;
 }
 
-export const PersonalChatbot = ({ profileId, profileName }: PersonalChatbotProps) => {
+export const PersonalChatbot = ({ profileId, profileName, onCreditConsumed }: PersonalChatbotProps) => {
   const [inputMessage, setInputMessage] = useState('');
-  const { messages, isLoading, sendMessage, clearMessages } = usePersonalChat(profileId);
+  const { messages, isLoading, sendMessage, clearMessages } = usePersonalChat(profileId, onCreditConsumed);
 
   const handleSendMessage = async () => {
     if (!inputMessage.trim() || isLoading) return;

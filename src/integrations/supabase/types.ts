@@ -58,6 +58,7 @@ export type Database = {
       chatbot_credit_allocation: {
         Row: {
           allocated_credits: number
+          allocation_consumed: number
           consumed_credits: number
           created_at: string
           id: string
@@ -67,6 +68,7 @@ export type Database = {
         }
         Insert: {
           allocated_credits?: number
+          allocation_consumed?: number
           consumed_credits?: number
           created_at?: string
           id?: string
@@ -76,6 +78,7 @@ export type Database = {
         }
         Update: {
           allocated_credits?: number
+          allocation_consumed?: number
           consumed_credits?: number
           created_at?: string
           id?: string
@@ -868,7 +871,36 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      credit_sync_monitor: {
+        Row: {
+          allocated_credits: number | null
+          allocation_reset_date: string | null
+          base_credits_reset_date: string | null
+          consumed_credits: number | null
+          is_synchronized: boolean | null
+          main_credits_remaining: number | null
+          remaining_allocated: number | null
+          subscription_status: string | null
+          tier: string | null
+          user_id: string | null
+        }
+        Relationships: []
+      }
+      rapid_consumption_alerts: {
+        Row: {
+          alert_level: string | null
+          credits_consumed: number | null
+          first_transaction: string | null
+          last_transaction: string | null
+          subscription_status: string | null
+          tier: string | null
+          time_span_seconds: number | null
+          transactions_count: number | null
+          transactions_per_second: number | null
+          user_id: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       check_guest_search_limit: {
@@ -887,9 +919,31 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      check_user_credit_sync: {
+        Args: { p_user_id: string }
+        Returns: {
+          allocated_credits: number
+          consumed_credits: number
+          is_synchronized: boolean
+          issue_description: string
+          main_credits_remaining: number
+          remaining_allocated: number
+        }[]
+      }
       cleanup_guest_search_limits: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      cleanup_invalid_subscriptions: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          action_taken: string
+          days_since_last_payment: number
+          old_status: string
+          old_tier: string
+          paypal_subscription_id: string
+          user_id: string
+        }[]
       }
       consume_chatbot_credits: {
         Args: { p_credits_to_consume: number; p_user_id: string }
@@ -903,6 +957,52 @@ export type Database = {
           p_user_id: string
         }
         Returns: boolean
+      }
+      detect_credit_sync_issues: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          allocated_credits: number
+          consumed_credits: number
+          main_credits_remaining: number
+          remaining_allocated: number
+          severity: string
+          sync_issue: string
+          user_id: string
+        }[]
+      }
+      detect_rapid_credit_consumption: {
+        Args: { lookback_minutes?: number }
+        Returns: {
+          credits_consumed: number
+          first_transaction: string
+          last_transaction: string
+          subscription_status: string
+          tier: string
+          time_span_seconds: number
+          transactions_count: number
+          transactions_per_second: number
+          user_id: string
+        }[]
+      }
+      fix_allocation_sync_issues: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          action_taken: string
+          consumed_credits: number
+          main_credits_available: number
+          new_allocation: number
+          old_allocation: number
+          user_id: string
+        }[]
+      }
+      fix_chatbot_allocation_overflow: {
+        Args: { p_user_id: string }
+        Returns: {
+          allocated: number
+          fixed: boolean
+          new_consumed: number
+          old_consumed: number
+        }[]
       }
       fix_orphaned_pending_payments: {
         Args: Record<PropertyKey, never>
@@ -979,6 +1079,16 @@ export type Database = {
           total_available_credits: number
         }[]
       }
+      log_manual_payment: {
+        Args: {
+          p_amount: number
+          p_payment_date: string
+          p_reason: string
+          p_subscription_id: string
+          p_user_id: string
+        }
+        Returns: boolean
+      }
       reset_image_generation_credits: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -986,6 +1096,16 @@ export type Database = {
       reset_monthly_credits: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      restore_user_credits: {
+        Args: {
+          p_additional_credits_to_add: number
+          p_base_credits_to_add: number
+          p_metadata?: Json
+          p_reason: string
+          p_user_id: string
+        }
+        Returns: boolean
       }
       update_subscription_status: {
         Args: { p_payment_date?: string; p_status: string; p_user_id: string }

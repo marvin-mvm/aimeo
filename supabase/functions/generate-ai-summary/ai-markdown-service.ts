@@ -20,14 +20,12 @@ export class AIMarkdownService {
     
     // Prepare final prompt and model selection
     let finalPrompt = prompt;
-    let modelToUse = 'llama3-70b-8192';
-    let maxTokens = 4000;
+    const modelToUse = 'openai/gpt-oss-120b';
+    const maxTokens = 4000;
     
     // If content is too large, truncate intelligently
     if (estimatedTokens > 5000) { // Leave buffer for system prompt and response
-      console.log('Content too large, truncating and using smaller model');
-      modelToUse = 'llama3-8b-8192'; // Has higher token limit
-      maxTokens = 3000;
+      console.log('Content too large, applying intelligent truncation. Original tokens:', estimatedTokens);
       
       // Intelligent truncation: Keep profile info and most important sections
       const sections = prompt.split('\n\n');
@@ -92,6 +90,9 @@ STRUCTURE GUIDELINES:
 🚫 Do NOT attribute website content as personal characteristics
 ✅ Your response should be ONLY the markdown content listing all information, nothing else.`;
 
+    console.log('Calling Groq API for markdown generation...');
+    console.log('Model:', modelToUse, 'Max tokens:', maxTokens);
+    
     const groqResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -115,17 +116,23 @@ STRUCTURE GUIDELINES:
       })
     });
 
+    console.log('Groq API response status:', groqResponse.status);
+
     if (!groqResponse.ok) {
       const errorText = await groqResponse.text();
-      console.error('Groq API error:', errorText);
-      throw new Error(`AI markdown service error: ${groqResponse.statusText}`);
+      console.error('Groq API error response:', errorText);
+      console.error('Groq API status:', groqResponse.status);
+      throw new Error(`AI markdown service error (${groqResponse.status}): ${errorText}`);
     }
 
     const groqData: AIResponse = await groqResponse.json();
+    console.log('Groq API response received for markdown, has content:', !!groqData.choices?.[0]?.message?.content);
+    
     let markdownContent = groqData.choices?.[0]?.message?.content;
 
     if (!markdownContent) {
-      throw new Error('No markdown content generated');
+      console.error('No content in Groq response. Full response:', JSON.stringify(groqData, null, 2));
+      throw new Error('No markdown content generated - API returned empty content');
     }
 
     console.log(`Generated markdown summary with ${markdownContent.length} characters`);

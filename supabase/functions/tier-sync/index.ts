@@ -97,14 +97,58 @@ serve(async (req) => {
         );
       }
 
-      // Enhanced validation logic
+      // Enhanced validation logic with payment record verification
       let needsSync = false;
       let newTier = credits.tier;
       let newStatus = credits.subscription_status;
       let syncMessage = '';
 
-      // Check for orphaned pending_payment status
-      if (credits.subscription_status === 'pending_payment') {
+      // CRITICAL: Validate subscription legitimacy by checking payment records
+      if (credits.subscription_status === 'active' && credits.tier !== 'free') {
+        // Check if there are any payment records in the last 45 days
+        const { data: recentPayments, error: paymentsError } = await supabase
+          .from('credit_transactions')
+          .select('id, created_at, action_type')
+          .eq('user_id', user.id)
+          .in('action_type', ['payment_success', 'subscription_renewed'])
+          .gte('created_at', new Date(Date.now() - 45 * 24 * 60 * 60 * 1000).toISOString())
+          .order('created_at', { ascending: false })
+          .limit(1);
+
+        if (paymentsError) {
+          console.error('Error checking payment records:', paymentsError);
+        }
+
+        // If no payment records found in last 45 days, this is an invalid subscription
+        if (!recentPayments || recentPayments.length === 0) {
+          console.warn(`User ${user.id} has active subscription but NO payment records in last 45 days - downgrading`);
+          newTier = 'free';
+          newStatus = 'expired';
+          needsSync = true;
+          syncMessage = 'Subscription expired - no payment records found. Please resubscribe to continue.';
+          
+          // Log this as a subscription expiration
+          await supabase
+            .from('credit_transactions')
+            .insert({
+              user_id: user.id,
+              credits_used: 0,
+              action_type: 'subscription_expired',
+              action_metadata: {
+                reason: 'no_payment_records',
+                last_payment_date: credits.last_payment_date,
+                paypal_subscription_id: credits.paypal_subscription_id,
+                days_since_start: Math.floor((Date.now() - new Date(credits.subscription_start_date).getTime()) / (1000 * 60 * 60 * 24)),
+                expired_at: new Date().toISOString()
+              }
+            });
+        } else {
+          console.log(`User ${user.id} has valid payment record from ${recentPayments[0].created_at}`);
+        }
+      }
+
+      // Check for orphaned pending_payment status (only if not already flagged for downgrade)
+      if (!needsSync && credits.subscription_status === 'pending_payment') {
         if (credits.paypal_subscription_id && 
             credits.last_payment_date && 
             credits.additional_credits_total > 0) {
@@ -125,8 +169,8 @@ serve(async (req) => {
           syncMessage = 'Payment is still being processed';
         }
       }
-      // Business logic: if subscription is active and additional credits > 0, should be starter
-      else if (credits.subscription_status === 'active' && credits.additional_credits_total > 0) {
+      // Business logic: if subscription is active and additional credits > 0, should be starter (only if not flagged for downgrade)
+      else if (!needsSync && credits.subscription_status === 'active' && credits.additional_credits_total > 0) {
         if (credits.tier !== 'starter') {
           newTier = 'starter';
           needsSync = true;

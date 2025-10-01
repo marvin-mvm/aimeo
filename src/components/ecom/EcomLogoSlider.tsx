@@ -33,10 +33,10 @@ const logos = [
 
 export const EcomLogoSlider = () => {
   return (
-    <section className="py-12 bg-slate-50/50">
+    <section className="py-12 bg-slate-900/50">
       <ResponsiveContainer>
         <div className="text-center space-y-8">
-          <p className="text-sm font-medium text-slate-600 uppercase tracking-wider">
+          <p className="text-sm font-medium text-slate-400 uppercase tracking-wider">
             For sellers and freelancers across all platforms
           </p>
           
@@ -61,7 +61,7 @@ export const EcomLogoSlider = () => {
                     <img
                       src={logo.src}
                       alt={logo.alt}
-                      className="max-h-full max-w-full object-contain filter grayscale hover:grayscale-0 transition-all duration-300 opacity-70 hover:opacity-100"
+                      className="max-h-full max-w-full object-contain filter grayscale brightness-200 hover:grayscale-0 hover:brightness-100 transition-all duration-300 opacity-50 hover:opacity-100"
                     />
                   </div>
                 </CarouselItem>

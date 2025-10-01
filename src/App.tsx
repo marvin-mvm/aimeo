@@ -7,6 +7,10 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { useFacebookPixel } from "@/hooks/useFacebookPixel";
 import Landing from "./pages/Landing";
 import EcomLanding from "./pages/EcomLanding";
+import OctoberLanding from "./pages/OctoberLanding";
+import October1Landing from "./pages/October1Landing";
+import October2Landing from "./pages/October2Landing";
+import October3Landing from "./pages/October3Landing";
 import AISearch from "./pages/AISearch";
 import Search from "./pages/Search";
 import Auth from "./pages/Auth";
@@ -39,6 +43,10 @@ const App = () => (
             <Route path="/" element={<AimeoLanding />} />
             <Route path="/waitlist" element={<AiMeWaitlist />} />
             <Route path="/ecom" element={<EcomLanding />} />
+          <Route path="/october" element={<OctoberLanding />} />
+          <Route path="/october1" element={<October1Landing />} />
+          <Route path="/october2" element={<October2Landing />} />
+          <Route path="/october3" element={<October3Landing />} />
             <Route path="/landing" element={<Landing />} />
             <Route path="/search" element={<Search />} />
             <Route path="/ai-search" element={<AISearch />} />

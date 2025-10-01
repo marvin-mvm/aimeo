@@ -1,7 +1,8 @@
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { tierLogger } from "@/utils/tierLogger";
 
 export interface UserCredits {
   credits_remaining: number;
@@ -20,6 +21,12 @@ export interface UserCredits {
 
 export interface ConsumeCreditsOptions {
   action_type: 'ai_persona' | 'ai_summary' | 'search';
+  /**
+   * Number of credits to consume. Must be a positive integer.
+   * Defaults to 1 if not specified.
+   * CRITICAL: Use undefined (not 0) if you want the default value.
+   * Passing 0 will block the operation as a safety measure.
+   */
   credits_to_consume?: number;
   action_metadata?: any;
 }
@@ -32,15 +39,29 @@ export const useCredits = () => {
   const [consuming, setConsuming] = useState(false);
   const [lastFetchTime, setLastFetchTime] = useState<number>(0);
   const { toast } = useToast();
+  
+  // Use ref to track credits without causing re-renders
+  const creditsRef = useRef<UserCredits | null>(null);
+  
+  // Update ref whenever credits changes
+  useEffect(() => {
+    creditsRef.current = credits;
+  }, [credits]);
 
-  // Cache duration in milliseconds (30 seconds)
-  const CACHE_DURATION = 30 * 1000;
+  // Cache duration in milliseconds (5 seconds for faster updates)
+  const CACHE_DURATION = 5 * 1000;
+
+  // Cross-tab synchronization using BroadcastChannel
+  const broadcastChannel = typeof BroadcastChannel !== 'undefined' 
+    ? new BroadcastChannel('tier_updates') 
+    : null;
 
   const fetchCredits = useCallback(async (retryCount = 0, forceRefresh = false) => {
     try {
       // Check cache first unless force refresh is requested
       const now = Date.now();
-      if (!forceRefresh && credits && (now - lastFetchTime) < CACHE_DURATION) {
+      const currentCredits = creditsRef.current;
+      if (!forceRefresh && currentCredits && (now - lastFetchTime) < CACHE_DURATION) {
         console.log('Using cached credits data');
         setLoading(false);
         return;
@@ -82,8 +103,26 @@ export const useCredits = () => {
       
       // Validate the response data
       if (data && typeof data.tier === 'string') {
-        setCredits(data);
+        setCredits(prevCredits => {
+          const oldTier = prevCredits?.tier;
+          
+          // Log tier changes
+          if (oldTier && oldTier !== data.tier) {
+            tierLogger.trackTierChange(oldTier, data.tier, data.subscription_status);
+          }
+          
+          return data;
+        });
         setLastFetchTime(now);
+
+        // Broadcast to other tabs
+        if (broadcastChannel) {
+          broadcastChannel.postMessage({
+            type: 'tier_update',
+            data: data,
+            timestamp: now
+          });
+        }
       } else {
         console.error('Invalid credits data received:', data);
         throw new Error('Invalid credits data structure');
@@ -91,37 +130,77 @@ export const useCredits = () => {
     } catch (error) {
       console.error('Error fetching credits:', error);
       
-      // Initialize credits for new users as fallback
+      // Enhanced error recovery with session refresh only
       if (retryCount === 0) {
-        console.log('Attempting to initialize credits for new user...');
+        // Second fallback: try refreshing session
+        console.log('Attempting session refresh...');
         try {
-          const { data: session } = await supabase.auth.getSession();
-          if (session.session) {
-            // Try to consume 0 credits to trigger initialization
-            await consumeCredits({ action_type: 'search', credits_to_consume: 0 });
-            return fetchCredits(1, true); // Retry once after initialization with force refresh
-          }
-        } catch (initError) {
-          console.error('Failed to initialize credits:', initError);
+          await supabase.auth.refreshSession();
+          return fetchCredits(2, true);
+        } catch (refreshError) {
+          console.error('Failed to refresh session:', refreshError);
         }
       }
       
-      toast({
-        title: "Error",
-        description: "Failed to load credits information",
-        variant: "destructive",
-      });
+      // Only show toast on final failure
+      if (retryCount >= 2) {
+        toast({
+          title: "Error",
+          description: "Failed to load credits information. Please refresh the page.",
+          variant: "destructive",
+        });
+      }
     } finally {
       setLoading(false);
     }
-  }, [toast, credits, lastFetchTime]);
+  }, [toast, lastFetchTime, broadcastChannel]); // Removed 'credits' dependency to prevent infinite loop
 
+  /**
+   * Consumes user credits for a specific action.
+   * 
+   * CRITICAL SAFEGUARDS IMPLEMENTED (Jan 2025):
+   * 1. Nullish coalescing (??) to properly handle 0 vs undefined
+   * 2. Blocks consumption of 0 credits (must be >= 1)
+   * 3. Validates positive integers only
+   * 4. Prevents concurrent consumption with flag check
+   * 5. Comprehensive audit logging with timestamps
+   * 
+   * Previous Bug: Using || operator converted 0 to 1, causing
+   * unintended credit consumption in retry logic. Fixed by using ??
+   * and removing dangerous retry patterns.
+   * 
+   * @param options - Credit consumption options
+   * @returns Promise<boolean> - true if successful, false otherwise
+   */
   const consumeCredits = useCallback(async (options: ConsumeCreditsOptions): Promise<boolean> => {
-    if (consuming) return false;
+    // CRITICAL SAFEGUARD: Prevent concurrent consumption
+    if (consuming) {
+      console.warn('Credit consumption already in progress, blocking concurrent request');
+      return false;
+    }
     
     setConsuming(true);
     try {
       console.log('Consuming credits with options:', options);
+      
+      // CRITICAL SAFEGUARD: Validate credits_to_consume
+      const creditsToConsume = options.credits_to_consume ?? 1; // Use nullish coalescing to handle 0 properly
+      
+      if (creditsToConsume < 0) {
+        console.error('CRITICAL: Attempted to consume negative credits:', creditsToConsume);
+        throw new Error('Invalid credit amount: cannot consume negative credits');
+      }
+      
+      if (creditsToConsume === 0) {
+        console.warn('SAFEGUARD: Blocking attempt to consume 0 credits');
+        return false; // Don't make API call for 0 credits
+      }
+      
+      if (!Number.isInteger(creditsToConsume)) {
+        console.error('CRITICAL: Attempted to consume non-integer credits:', creditsToConsume);
+        throw new Error('Invalid credit amount: must be a positive integer');
+      }
+      
       const { data: session } = await supabase.auth.getSession();
       
       if (!session.session) {
@@ -135,11 +214,17 @@ export const useCredits = () => {
 
       const requestBody = {
         action_type: options.action_type,
-        credits_to_consume: options.credits_to_consume || 1,
+        credits_to_consume: creditsToConsume, // Use validated value
         action_metadata: options.action_metadata || null
       };
 
-      console.log('Making POST request to consume credits:', requestBody);
+      // SAFEGUARD: Log with timestamp for audit trail
+      console.log('[CREDIT CONSUMPTION]', {
+        timestamp: new Date().toISOString(),
+        userId: session.session.user.id,
+        requestBody,
+        currentCredits: credits?.credits_remaining
+      });
       
       const response = await fetch(CREDIT_FUNCTION_URL, {
         method: 'POST',
@@ -183,7 +268,8 @@ export const useCredits = () => {
       }
 
       // Update local credits state
-      setCredits({
+      const oldCredits = credits?.credits_remaining || 0;
+      const newCreditsData = {
         credits_remaining: data.credits_remaining,
         total_credits: data.total_credits,
         credits_reset_date: data.credits_reset_date,
@@ -196,7 +282,21 @@ export const useCredits = () => {
         additional_credits_reset_date: data.additional_credits_reset_date || null,
         subscription_status: data.subscription_status || 'inactive',
         paypal_subscription_id: data.paypal_subscription_id
-      });
+      };
+
+      setCredits(newCreditsData);
+
+      // Log credit update
+      tierLogger.trackCreditUpdate(oldCredits, data.credits_remaining, data.tier);
+
+      // Broadcast to other tabs
+      if (broadcastChannel) {
+        broadcastChannel.postMessage({
+          type: 'credit_update',
+          data: newCreditsData,
+          timestamp: Date.now()
+        });
+      }
 
       return true;
     } catch (error) {
@@ -266,7 +366,27 @@ export const useCredits = () => {
   }, [credits]);
 
   useEffect(() => {
+    // Only run on mount - fetchCredits is now stable
     fetchCredits();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Empty dependency array - only run on mount
+
+  // Force refresh credits on auth state change
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+        console.log('Auth state changed, forcing credit refresh:', event);
+        // Use sessionStorage to detect fresh logins and force refresh
+        if (event === 'SIGNED_IN') {
+          sessionStorage.setItem('freshLogin', 'true');
+        }
+        fetchCredits(0, true);
+      }
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
   }, [fetchCredits]);
 
   // Set up real-time subscription for credits updates
@@ -289,7 +409,8 @@ export const useCredits = () => {
             console.log('Real-time credits update received:', payload);
             if (payload.new) {
               const updatedCredits = payload.new as any;
-              setCredits({
+              const oldTier = creditsRef.current?.tier; // Use ref to get old tier
+              const newCreditsData = {
                 credits_remaining: updatedCredits.credits_remaining || 0,
                 total_credits: updatedCredits.total_credits || 0,
                 credits_reset_date: updatedCredits.credits_reset_date || '',
@@ -302,8 +423,24 @@ export const useCredits = () => {
                 additional_credits_reset_date: updatedCredits.additional_credits_reset_date || null,
                 subscription_status: updatedCredits.subscription_status || 'inactive',
                 paypal_subscription_id: updatedCredits.paypal_subscription_id
-              });
+              };
+              
+              setCredits(newCreditsData);
               setLastFetchTime(Date.now());
+
+              // Log tier change
+              if (oldTier && oldTier !== updatedCredits.tier) {
+                tierLogger.trackTierChange(oldTier, updatedCredits.tier, updatedCredits.subscription_status);
+              }
+
+              // Broadcast to other tabs
+              if (broadcastChannel) {
+                broadcastChannel.postMessage({
+                  type: 'realtime_update',
+                  data: newCreditsData,
+                  timestamp: Date.now()
+                });
+              }
             }
           }
         )
@@ -315,9 +452,30 @@ export const useCredits = () => {
     setupRealtimeSubscription();
 
     return () => {
-      // Cleanup will be handled when credits state changes
+      // Cleanup will be handled when component unmounts
     };
-  }, []);
+  }, [broadcastChannel]); // Removed 'credits' dependency to prevent subscription churn
+
+  // Cross-tab synchronization listener
+  useEffect(() => {
+    if (!broadcastChannel) return;
+
+    const handleMessage = (event: MessageEvent) => {
+      console.log('Received cross-tab message:', event.data);
+      
+      if (event.data.type === 'tier_update' || event.data.type === 'credit_update' || event.data.type === 'realtime_update') {
+        // Update local state from other tabs
+        setCredits(event.data.data);
+        setLastFetchTime(event.data.timestamp);
+      }
+    };
+
+    broadcastChannel.addEventListener('message', handleMessage);
+
+    return () => {
+      broadcastChannel.removeEventListener('message', handleMessage);
+    };
+  }, [broadcastChannel]);
 
   const refreshCredits = useCallback(() => {
     return fetchCredits(0, true);

@@ -24,17 +24,17 @@ const faqItems = [
 
 export const EcomFAQ = () => {
   return (
-    <section className="py-16 sm:py-20 bg-white">
+    <section className="py-16 sm:py-20 bg-slate-900/50">
       {/* FAQ Schema for SEO */}
       <FAQSchema faqItems={faqItems} />
       
       <ResponsiveContainer>
         <div className="max-w-4xl mx-auto">
           <div className="text-center mb-12">
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-slate-900 leading-tight mb-6">
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-tight mb-6">
               Frequently Asked Questions
             </h2>
-            <p className="text-lg sm:text-xl text-slate-600 leading-relaxed font-medium">
+            <p className="text-lg sm:text-xl text-slate-400 leading-relaxed font-medium">
               Everything you need to know about Aimeo.ai
             </p>
           </div>
@@ -44,18 +44,18 @@ export const EcomFAQ = () => {
               <AccordionItem 
                 key={index} 
                 value={`item-${index}`}
-                className="bg-slate-50 rounded-2xl border border-slate-100 px-6"
+                className="bg-slate-800/50 rounded-2xl border border-slate-700/50 px-6 backdrop-blur-sm"
                 itemScope 
                 itemType="https://schema.org/Question"
               >
                 <AccordionTrigger 
-                  className="text-left text-lg font-semibold text-slate-900 hover:text-indigo-600 transition-colors"
+                  className="text-left text-lg font-semibold text-white hover:text-indigo-400 transition-colors"
                   itemProp="name"
                 >
                   {item.question}
                 </AccordionTrigger>
                 <AccordionContent 
-                  className="text-slate-600 leading-relaxed pt-2 pb-4"
+                  className="text-slate-400 leading-relaxed pt-2 pb-4"
                   itemScope 
                   itemType="https://schema.org/Answer"
                   itemProp="acceptedAnswer"

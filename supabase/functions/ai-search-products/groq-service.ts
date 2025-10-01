@@ -47,7 +47,7 @@ Instructions:
 Example: ["product-uuid1", "product-uuid2", "product-uuid3"]`;
 
     const requestBody = {
-      model: 'llama3-70b-8192',
+      model: 'openai/gpt-oss-120b',
       messages: [
         {
           role: 'user',
@@ -55,7 +55,7 @@ Example: ["product-uuid1", "product-uuid2", "product-uuid3"]`;
         }
       ],
       temperature: 0.1,
-      max_tokens: 300,
+      max_tokens: 500,
     };
 
     console.log('Groq request body:', JSON.stringify(requestBody, null, 2));
@@ -96,7 +96,14 @@ Example: ["product-uuid1", "product-uuid2", "product-uuid3"]`;
         const data = await response.json();
         console.log('Groq response data:', JSON.stringify(data, null, 2));
         
-        const content = data.choices?.[0]?.message?.content;
+        const message = data.choices?.[0]?.message;
+        let content = message?.content || '';
+        
+        // Check reasoning field if content is empty
+        if (!content || content.trim() === '') {
+          console.log('Content field empty, checking reasoning field');
+          content = message?.reasoning || '';
+        }
         
         if (!content) {
           console.error('No content in Groq response');
@@ -111,7 +118,7 @@ Example: ["product-uuid1", "product-uuid2", "product-uuid3"]`;
         }
 
         const matchedIds = JSON.parse(jsonMatch[0]);
-        console.log('Groq matched profile IDs:', matchedIds);
+        console.log('Groq matched product IDs:', matchedIds);
         
         return Array.isArray(matchedIds) ? matchedIds : [];
       } catch (error) {

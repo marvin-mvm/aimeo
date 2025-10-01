@@ -31,7 +31,7 @@ const ProfileView = () => {
   const { id: profileId } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { profile, loading, user } = useProfileView(profileId);
-  const { credits, loading: creditsLoading } = useCredits();
+  const { credits, loading: creditsLoading, refreshCredits } = useCredits();
   const { isVisible } = useMenuVisibility((profile as any)?.user_id);
   const { userProfile } = useUserProfile();
   
@@ -223,6 +223,10 @@ ${data.content || data}
                     <PersonalChatbot 
                       profileId={profileId}
                       profileName={`${profile.name} ${profile.surname || ''}`.trim()}
+                      onCreditConsumed={
+                        // Only refresh credits if the logged-in user is the profile owner
+                        user?.id === (profile as any)?.user_id ? refreshCredits : undefined
+                      }
                     />
                   </div>
                 </div>

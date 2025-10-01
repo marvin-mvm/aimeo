@@ -48,7 +48,7 @@ Maximum 3 results. ONLY include profiles that are highly relevant - if no profil
 Example response format: ["id1", "id2", "id3"]`;
 
     const requestBody = {
-      model: 'llama3-70b-8192',
+      model: 'openai/gpt-oss-120b',
       messages: [
         {
           role: 'user',
@@ -56,7 +56,7 @@ Example response format: ["id1", "id2", "id3"]`;
         }
       ],
       temperature: 0.1,
-      max_tokens: 300,
+      max_tokens: 500,
     };
 
     console.log('Groq request body:', JSON.stringify(requestBody, null, 2));
@@ -97,7 +97,14 @@ Example response format: ["id1", "id2", "id3"]`;
         const data = await response.json();
         console.log('Groq response data:', JSON.stringify(data, null, 2));
         
-        const content = data.choices?.[0]?.message?.content;
+        const message = data.choices?.[0]?.message;
+        let content = message?.content || '';
+        
+        // Check reasoning field if content is empty
+        if (!content || content.trim() === '') {
+          console.log('Content field empty, checking reasoning field');
+          content = message?.reasoning || '';
+        }
         
         if (!content) {
           console.error('No content in Groq response');

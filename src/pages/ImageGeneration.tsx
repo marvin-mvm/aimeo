@@ -17,6 +17,9 @@ const ImageGeneration = () => {
 
   const featureEnabled = isEnabled('image_generation_enabled');
   const promoMode = isEnabled('image_generation_unlimited_promo');
+  const tierFeatureEnabled = isEnabled(
+    credits?.tier === 'free' ? 'image_generation_free_enabled' : 'image_generation_starter_enabled'
+  );
 
   const handleCreateProfileClick = () => {
     if (user) {
@@ -54,7 +57,7 @@ const ImageGeneration = () => {
     );
   }
 
-  if (!featureEnabled) {
+  if (!featureEnabled || !tierFeatureEnabled) {
     return (
       <div className="min-h-screen bg-[hsl(var(--tt-background))]">
         <Header
@@ -68,7 +71,9 @@ const ImageGeneration = () => {
           <Card className="p-8 text-center">
             <h2 className="text-2xl font-bold mb-4">Feature Unavailable</h2>
             <p className="text-muted-foreground">
-              Image generation is currently disabled
+              {!featureEnabled 
+                ? "Image generation is currently disabled" 
+                : "Feature not available in your tier"}
             </p>
           </Card>
         </div>

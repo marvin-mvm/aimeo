@@ -7,6 +7,11 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// CRITICAL SAFEGUARD: Server-side rate limiting
+// Tracks last consumption time per user to prevent rapid-fire requests
+const userLastConsumption = new Map<string, number>();
+const MINIMUM_SECONDS_BETWEEN_CONSUMPTION = 1; // Minimum 1 second between credit consumption
+
 interface ConsumeCreditsRequest {
   action_type: 'ai_persona' | 'ai_summary' | 'search';
   credits_to_consume?: number;
@@ -141,17 +146,56 @@ serve(async (req) => {
       
       const credits = await getOrCreateUserCredits(supabase, user.id);
 
-      // Validate tier consistency before returning
+      // CRITICAL FIX: Aggressive orphaned payment detection and correction
       let finalTier = credits.tier;
+      let needsUpdate = false;
+      
+      // Check for orphaned pending_payment status
+      if (credits.subscription_status === 'pending_payment' && 
+          credits.paypal_subscription_id && 
+          credits.last_payment_date) {
+        const paymentAge = Date.now() - new Date(credits.last_payment_date).getTime();
+        // If payment is older than 2 minutes, consider it processed
+        if (paymentAge > 2 * 60 * 1000) {
+          console.log(`Fixing orphaned pending_payment for user ${user.id}`);
+          credits.subscription_status = 'active';
+          finalTier = 'starter';
+          needsUpdate = true;
+        }
+      }
+      
+      // Validate tier consistency
       if (credits.subscription_status === 'active' && credits.additional_credits_total > 0 && credits.tier !== 'starter') {
         console.log(`Tier inconsistency detected: subscription active but tier is ${credits.tier}, correcting to starter`);
         finalTier = 'starter';
-        
-        // Update the database
+        needsUpdate = true;
+      }
+      
+      // Apply updates if needed
+      if (needsUpdate) {
         await supabase
           .from('user_credits')
-          .update({ tier: 'starter', updated_at: new Date().toISOString() })
+          .update({ 
+            tier: finalTier, 
+            subscription_status: credits.subscription_status,
+            updated_at: new Date().toISOString() 
+          })
           .eq('user_id', user.id);
+        
+        // Log the fix
+        await supabase
+          .from('credit_transactions')
+          .insert({
+            user_id: user.id,
+            credits_used: 0,
+            action_type: 'tier_consistency_fix',
+            action_metadata: {
+              fixed_at: new Date().toISOString(),
+              old_tier: credits.tier,
+              new_tier: finalTier,
+              reason: 'automatic_tier_sync_on_credit_fetch'
+            }
+          });
       }
 
       const response: GetCreditsResponse = {
@@ -220,6 +264,29 @@ serve(async (req) => {
 
       const { action_type, credits_to_consume = 1, action_metadata } = body;
 
+      // CRITICAL SAFEGUARD: Validate credits_to_consume
+      if (typeof credits_to_consume !== 'number' || !Number.isInteger(credits_to_consume)) {
+        console.error('Invalid credits_to_consume type:', typeof credits_to_consume, credits_to_consume);
+        return new Response(
+          JSON.stringify({ 
+            error: 'credits_to_consume must be an integer',
+            success: false 
+          }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      if (credits_to_consume < 0) {
+        console.error('CRITICAL: Attempt to consume negative credits:', credits_to_consume);
+        return new Response(
+          JSON.stringify({ 
+            error: 'credits_to_consume must be non-negative',
+            success: false 
+          }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
       if (!['ai_persona', 'ai_summary', 'search'].includes(action_type)) {
         return new Response(
           JSON.stringify({ 
@@ -231,8 +298,9 @@ serve(async (req) => {
       }
 
       // Handle special case for credit initialization (0 credits)
+      // SAFEGUARD: This should rarely be called since client now blocks 0 credits
       if (credits_to_consume === 0) {
-        console.log('Credit initialization request - returning current credits');
+        console.log('Credit initialization request - returning current credits (client should block this)');
         const credits = await getOrCreateUserCredits(supabase, user.id);
         return new Response(
           JSON.stringify({ 
@@ -254,7 +322,32 @@ serve(async (req) => {
         );
       }
 
-      console.log(`Consuming ${credits_to_consume} credits for ${action_type} by user: ${user.id}`);
+      // CRITICAL SAFEGUARD: Server-side rate limiting check
+      const now = Date.now();
+      const lastConsumption = userLastConsumption.get(user.id);
+      
+      if (lastConsumption) {
+        const secondsSinceLastConsumption = (now - lastConsumption) / 1000;
+        
+        if (secondsSinceLastConsumption < MINIMUM_SECONDS_BETWEEN_CONSUMPTION) {
+          console.warn(`[RATE LIMIT] User ${user.id} blocked: ${secondsSinceLastConsumption.toFixed(3)}s since last consumption (minimum: ${MINIMUM_SECONDS_BETWEEN_CONSUMPTION}s)`);
+          
+          return new Response(
+            JSON.stringify({ 
+              error: `Rate limit: Please wait ${MINIMUM_SECONDS_BETWEEN_CONSUMPTION} second(s) between actions`,
+              success: false,
+              rate_limited: true,
+              retry_after: MINIMUM_SECONDS_BETWEEN_CONSUMPTION - secondsSinceLastConsumption
+            }),
+            { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': String(Math.ceil(MINIMUM_SECONDS_BETWEEN_CONSUMPTION - secondsSinceLastConsumption)) } }
+          );
+        }
+      }
+      
+      // Update last consumption time for this user
+      userLastConsumption.set(user.id, now);
+
+      console.log(`[CREDIT CONSUMPTION] ${new Date().toISOString()} - Consuming ${credits_to_consume} credits for ${action_type} by user: ${user.id}`);
 
       // Use the database function to safely consume credits
       const { data: result, error: consumeError } = await supabase

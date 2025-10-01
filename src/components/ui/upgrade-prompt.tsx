@@ -2,6 +2,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Crown, ArrowRight } from "lucide-react";
 import { useTierContext } from "@/contexts/TierContext";
+import { tierLogger } from "@/utils/tierLogger";
 
 interface UpgradePromptProps {
   reason: string;
@@ -10,28 +11,44 @@ interface UpgradePromptProps {
 }
 
 export const UpgradePrompt = ({ reason, compact = false, className = "" }: UpgradePromptProps) => {
-  const { credits, loading, isStarterUser } = useTierContext();
+  const { credits, loading, isStarterUser, isInitialized } = useTierContext();
   
   // Debug logging
   console.log('UpgradePrompt Debug:', {
     tier: credits?.tier,
     isStarterUser,
     loading,
+    isInitialized,
     compact,
     reason: reason?.substring(0, 50) + '...'
   });
   
-  // For free users, show immediately without waiting for API call
-  // Only wait for loading if we don't have any tier information at all
-  if (loading && !credits) {
+  // CRITICAL FIX: Don't show upgrade prompts until tier status is confirmed
+  // This prevents showing prompts to paid users during initial loading
+  if (!isInitialized) {
+    console.log('UpgradePrompt: Waiting for tier initialization');
+    tierLogger.trackUpgradePromptSuppressed('waiting_for_initialization', credits?.tier || 'unknown');
     return null;
   }
   
   // Don't show upgrade prompts for Starter users since they're already at the highest tier
   if (isStarterUser) {
     console.log('UpgradePrompt: Hiding prompt for Starter user');
+    tierLogger.trackUpgradePromptSuppressed('already_starter_user', 'starter');
     return null;
   }
+  
+  // Check for recently upgraded users (suppress prompts temporarily)
+  const recentlyUpgraded = sessionStorage.getItem('freshLogin') === 'true';
+  if (recentlyUpgraded && credits?.tier === 'starter') {
+    console.log('UpgradePrompt: Recently upgraded user, suppressing prompt');
+    tierLogger.trackUpgradePromptSuppressed('recently_upgraded', 'starter');
+    sessionStorage.removeItem('freshLogin'); // Clear flag after check
+    return null;
+  }
+
+  // Log that we're showing the upgrade prompt
+  tierLogger.trackUpgradePromptShown(reason, credits?.tier || 'unknown');
   
   const handleUpgrade = () => {
     window.open('/billing', '_blank');

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Download, Calendar, DollarSign } from "lucide-react";
+import { Download, Calendar, DollarSign, MessageSquare } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 interface Transaction {
@@ -68,6 +68,8 @@ export const CreditConsumptionHistory = () => {
         return 'Content analysis';
       case 'link_analysis':
         return 'Link analysis';
+      case 'personal_chatbot':
+        return 'Personal Chatbot (Visitor)';
       default:
         return transaction.action_type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
     }
@@ -126,6 +128,8 @@ export const CreditConsumptionHistory = () => {
                   <div className="p-2 bg-primary/10 rounded-full">
                     {transaction.action_type === 'tier_upgrade' ? (
                       <DollarSign className="h-4 w-4 text-primary" />
+                    ) : transaction.action_type === 'personal_chatbot' ? (
+                      <MessageSquare className="h-4 w-4 text-primary" />
                     ) : (
                       <Calendar className="h-4 w-4 text-primary" />
                     )}

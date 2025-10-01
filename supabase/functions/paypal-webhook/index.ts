@@ -188,7 +188,8 @@ Deno.serve(async (req) => {
                 webhook_event_id: webhookEvent.id,
                 subscription_id: webhookEvent.resource.id,
                 event_type: webhookEvent.event_type,
-                status: 'pending_payment'
+                status: 'pending_payment',
+                plan_id: webhookEvent.resource.plan_id
               }
             })
           
@@ -205,7 +206,8 @@ Deno.serve(async (req) => {
 
       case 'BILLING.SUBSCRIPTION.CANCELLED':
       case 'BILLING.SUBSCRIPTION.SUSPENDED':
-        console.log(`Subscription cancelled/suspended for user ${userId}`)
+        const isSuspended = webhookEvent.event_type === 'BILLING.SUBSCRIPTION.SUSPENDED'
+        console.log(`Subscription ${isSuspended ? 'suspended' : 'cancelled'} for user ${userId}`)
         
         try {
           const { error } = await supabase.rpc('update_subscription_status', {
@@ -217,25 +219,26 @@ Deno.serve(async (req) => {
             throw error
           }
           
-          // Log cancellation
+          // Log cancellation or suspension
           const { error: logError } = await supabase
             .from('credit_transactions')
             .insert({
               user_id: userId,
               credits_used: 0,
-              action_type: 'subscription_cancelled',
+              action_type: isSuspended ? 'subscription_suspended' : 'subscription_cancelled',
               action_metadata: {
                 webhook_event_id: webhookEvent.id,
                 subscription_id: webhookEvent.resource.id,
-                event_type: webhookEvent.event_type
+                event_type: webhookEvent.event_type,
+                reason: isSuspended ? 'Payment failed or account suspended' : 'User cancelled subscription'
               }
             })
             
           if (logError) {
-            console.error('Error logging subscription cancellation:', logError)
+            console.error('Error logging subscription cancellation/suspension:', logError)
           }
           
-          console.log(`Successfully cancelled subscription for user ${userId}`)
+          console.log(`Successfully ${isSuspended ? 'suspended' : 'cancelled'} subscription for user ${userId}`)
         } catch (dbError) {
           console.error('Database error during subscription cancellation:', dbError)
           return new Response('Database error', { status: 500, headers: corsHeaders })
@@ -243,14 +246,14 @@ Deno.serve(async (req) => {
         break
 
       case 'PAYMENT.SALE.COMPLETED':
-        console.log(`Payment completed for user ${userId} - NOW upgrading tier`)
+        console.log(`Payment completed for user ${userId}`)
         
         // Enhanced payment processing with better error handling
         try {
           // First check if user already has active subscription to prevent double-processing
           const { data: currentCredits, error: fetchError } = await supabase
             .from('user_credits')
-            .select('tier, subscription_status, paypal_subscription_id')
+            .select('tier, subscription_status, paypal_subscription_id, last_payment_date')
             .eq('user_id', userId)
             .single()
 
@@ -259,14 +262,58 @@ Deno.serve(async (req) => {
             throw fetchError
           }
 
-          // If user is already active with this subscription, skip processing
           const paypalSubId = webhookEvent.resource.billing_agreement_id || webhookEvent.resource.id
-          if (currentCredits?.subscription_status === 'active' && 
-              currentCredits?.paypal_subscription_id === paypalSubId) {
-            console.log(`User ${userId} already has active subscription ${paypalSubId}, skipping duplicate payment processing`)
-            return new Response('Already processed', { headers: corsHeaders })
+          const paymentAmount = webhookEvent.resource.amount ? parseFloat(webhookEvent.resource.amount.total) : null
+          const isRecurringPayment = currentCredits?.subscription_status === 'active' && 
+                                      currentCredits?.paypal_subscription_id === paypalSubId
+          
+          if (isRecurringPayment) {
+            console.log(`Recurring payment detected for user ${userId}, subscription ${paypalSubId}`)
+            
+            // Log the recurring payment
+            const { error: logError } = await supabase
+              .from('credit_transactions')
+              .insert({
+                user_id: userId,
+                credits_used: 0,
+                action_type: 'subscription_renewed',
+                action_metadata: {
+                  webhook_event_id: webhookEvent.id,
+                  subscription_id: paypalSubId,
+                  plan_id: webhookEvent.resource.plan_id,
+                  amount: webhookEvent.resource.amount,
+                  event_type: webhookEvent.event_type,
+                  processed_at: new Date().toISOString(),
+                  payment_type: 'recurring',
+                  tier: currentCredits.tier,
+                  previous_payment_date: currentCredits.last_payment_date
+                },
+                amount_paid: paymentAmount
+              })
+              
+            if (logError) {
+              console.error('Error logging recurring payment:', logError)
+              throw logError
+            }
+            
+            // Update last payment date
+            const { error: updateError } = await supabase.rpc('update_subscription_status', {
+              p_user_id: userId,
+              p_status: 'active',
+              p_payment_date: new Date().toISOString()
+            })
+            
+            if (updateError) {
+              console.error('Error updating last payment date:', updateError)
+            }
+            
+            console.log(`Successfully logged recurring payment for user ${userId}`)
+            return new Response('Recurring payment logged', { headers: corsHeaders })
           }
 
+          // First payment - upgrade tier
+          console.log(`First payment for user ${userId}, upgrading tier`)
+          
           // Determine tier based on plan_id or default to starter
           let tier = 'starter'
           if (webhookEvent.resource.plan_id) {
@@ -306,16 +353,15 @@ Deno.serve(async (req) => {
           
           if (statusError) {
             console.error('Error updating subscription status after payment:', statusError)
-            // Don't throw here as the tier upgrade succeeded
           }
 
-          // Log successful payment with detailed metadata
+          // Log successful first payment with detailed metadata
           const { error: logError } = await supabase
             .from('credit_transactions')
             .insert({
               user_id: userId,
               credits_used: 0,
-              action_type: 'payment_completed',
+              action_type: 'payment_success',
               action_metadata: {
                 webhook_event_id: webhookEvent.id,
                 subscription_id: paypalSubId,
@@ -323,16 +369,17 @@ Deno.serve(async (req) => {
                 amount: webhookEvent.resource.amount,
                 event_type: webhookEvent.event_type,
                 processed_at: new Date().toISOString(),
+                payment_type: 'initial',
                 tier: tier
               },
-              amount_paid: webhookEvent.resource.amount ? parseFloat(webhookEvent.resource.amount.total) : null
+              amount_paid: paymentAmount
             })
             
           if (logError) {
             console.error('Error logging payment completion:', logError)
           }
           
-          console.log(`Successfully upgraded user ${userId} to ${tier} tier after payment confirmation`)
+          console.log(`Successfully upgraded user ${userId} to ${tier} tier after first payment`)
         } catch (dbError) {
           console.error('Database error during payment processing:', dbError)
           
@@ -356,6 +403,43 @@ Deno.serve(async (req) => {
           }
           
           return new Response('Database error', { status: 500, headers: corsHeaders })
+        }
+        break
+      
+      case 'PAYMENT.SALE.DENIED':
+      case 'PAYMENT.SALE.REFUNDED':
+      case 'PAYMENT.SALE.REVERSED':
+        console.log(`Payment failed/denied/refunded for user ${userId}`)
+        
+        try {
+          const paypalSubId = webhookEvent.resource.billing_agreement_id || webhookEvent.resource.id
+          const failureReason = webhookEvent.event_type.replace('PAYMENT.SALE.', '').toLowerCase()
+          
+          // Log the failed payment
+          const { error: logError } = await supabase
+            .from('credit_transactions')
+            .insert({
+              user_id: userId,
+              credits_used: 0,
+              action_type: 'payment_failed',
+              action_metadata: {
+                webhook_event_id: webhookEvent.id,
+                subscription_id: paypalSubId,
+                event_type: webhookEvent.event_type,
+                failure_reason: failureReason,
+                failed_at: new Date().toISOString(),
+                amount: webhookEvent.resource.amount
+              },
+              amount_paid: webhookEvent.resource.amount ? parseFloat(webhookEvent.resource.amount.total) : null
+            })
+            
+          if (logError) {
+            console.error('Error logging failed payment:', logError)
+          }
+          
+          console.log(`Successfully logged failed payment for user ${userId}`)
+        } catch (dbError) {
+          console.error('Database error during failed payment logging:', dbError)
         }
         break
 

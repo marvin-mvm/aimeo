@@ -21,6 +21,9 @@ export const ImageGenerator = ({ userTier }: ImageGeneratorProps) => {
 
   const featureEnabled = isEnabled('image_generation_enabled');
   const promoMode = isEnabled('image_generation_unlimited_promo');
+  const tierFeatureEnabled = isEnabled(
+    userTier === 'free' ? 'image_generation_free_enabled' : 'image_generation_starter_enabled'
+  );
 
   // Get limit from feature flags
   const getLimitFromFlags = () => {
@@ -130,7 +133,7 @@ export const ImageGenerator = ({ userTier }: ImageGeneratorProps) => {
     document.body.removeChild(link);
   };
 
-  if (!featureEnabled) {
+  if (!featureEnabled || !tierFeatureEnabled) {
     return null;
   }
 
@@ -183,6 +186,10 @@ export const ImageGenerator = ({ userTier }: ImageGeneratorProps) => {
               </>
             )}
           </Button>
+        </div>
+
+        <div className="text-sm text-amber-600 bg-amber-50 dark:bg-amber-950/20 dark:text-amber-500 p-2 rounded-md border border-amber-200 dark:border-amber-800">
+          ⚠️ Make sure to download your generated image before refreshing the page or generating a new image. aimeo.ai does not save your generated images.
         </div>
 
         {isLimitReached && (

@@ -130,7 +130,7 @@ export async function performAIAnalysis(
           messages: [
             {
               role: 'system',
-              content: 'You are a professional content analyzer. Always return valid JSON exactly as specified. Do not include any explanatory text outside the JSON structure.'
+              content: 'You are a professional content analyzer. Extract ALL important information including: business type, professional role, location, expertise areas, products/services, unique value propositions, and key achievements. Always return valid JSON exactly as specified. Do not include any explanatory text outside the JSON structure.'
             },
             {
               role: 'user',
@@ -139,7 +139,7 @@ export async function performAIAnalysis(
           ],
           model: 'llama-3.1-8b-instant',
           temperature: 0.1,
-          max_tokens: 1000,
+          max_tokens: 1700,
           top_p: 0.9
         })
       })
@@ -256,7 +256,7 @@ export async function generateContentSummary(
           messages: [
             {
               role: 'system',
-              content: 'You are a professional content summarizer. Return only the summary text, no additional formatting or explanations.'
+              content: 'You are a professional content summarizer. Capture ALL key details: what the business/person does, their unique value, location context, products/services offered, and target audience. Be comprehensive yet concise. Return only the summary text, no additional formatting or explanations.'
             },
             {
               role: 'user',
@@ -265,7 +265,7 @@ export async function generateContentSummary(
           ],
           model: 'llama-3.1-8b-instant',
           temperature: 0.3,
-          max_tokens: 200
+          max_tokens: 340
         })
       })
 

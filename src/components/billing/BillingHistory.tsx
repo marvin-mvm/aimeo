@@ -27,9 +27,18 @@ export const BillingHistory = () => {
           .from('credit_transactions')
           .select('*')
           .eq('user_id', user.id)
-          .in('action_type', ['tier_upgrade', 'payment_success', 'payment_failed', 'subscription_created'])
+          .in('action_type', [
+            'tier_upgrade', 
+            'payment_success', 
+            'payment_failed', 
+            'payment_pending',
+            'subscription_created',
+            'subscription_renewed',
+            'subscription_cancelled',
+            'subscription_suspended'
+          ])
           .order('created_at', { ascending: false })
-          .limit(20);
+          .limit(50);
 
         if (error) {
           console.error('Error fetching payment transactions:', error);
@@ -38,13 +47,13 @@ export const BillingHistory = () => {
 
         // Enhanced deduplication logic to catch functionally identical records
         const uniquePayments = (data || []).filter((payment, index, array) => {
-          // For tier upgrades and payments, deduplicate by action_type + metadata only (ignore timestamp)
+          // For tier upgrades, payments, and subscriptions, deduplicate by action_type + metadata only (ignore timestamp)
           // This catches duplicate webhook/function calls that happen within minutes of each other
-          if (['tier_upgrade', 'payment_success', 'subscription_created'].includes(payment.action_type)) {
+          if (['tier_upgrade', 'payment_success', 'subscription_created', 'subscription_renewed', 'payment_failed'].includes(payment.action_type)) {
             const paymentKey = `${payment.action_type}-${JSON.stringify(payment.action_metadata)}`;
             
             const firstIndex = array.findIndex(p => {
-              if (!['tier_upgrade', 'payment_success', 'subscription_created'].includes(p.action_type)) return false;
+              if (!['tier_upgrade', 'payment_success', 'subscription_created', 'subscription_renewed', 'payment_failed'].includes(p.action_type)) return false;
               const pKey = `${p.action_type}-${JSON.stringify(p.action_metadata)}`;
               return pKey === paymentKey;
             });
@@ -85,15 +94,26 @@ export const BillingHistory = () => {
   };
 
   const getPaymentDescription = (payment: PaymentTransaction) => {
+    const paymentType = payment.action_metadata?.payment_type;
+    
     switch (payment.action_type) {
       case 'tier_upgrade':
         return `Subscription upgrade to ${payment.action_metadata?.new_tier || 'paid'} tier`;
       case 'payment_success':
-        return 'Payment processed successfully';
+        return paymentType === 'initial' ? 'Initial payment processed' : 'Payment processed successfully';
+      case 'subscription_renewed':
+        return 'Subscription renewed - Monthly payment';
       case 'payment_failed':
-        return 'Payment failed';
+        const reason = payment.action_metadata?.failure_reason;
+        return reason ? `Payment ${reason}` : 'Payment failed';
+      case 'payment_pending':
+        return 'Payment pending';
       case 'subscription_created':
         return 'Subscription created';
+      case 'subscription_cancelled':
+        return 'Subscription cancelled';
+      case 'subscription_suspended':
+        return 'Subscription suspended';
       default:
         return payment.action_type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
     }
@@ -128,7 +148,15 @@ export const BillingHistory = () => {
     if (payment.action_type === 'payment_failed') {
       return { icon: XCircle, color: 'text-red-600', label: 'Failed' };
     }
-    if (payment.action_type === 'tier_upgrade' || payment.action_type === 'payment_success') {
+    if (payment.action_type === 'subscription_cancelled' || payment.action_type === 'subscription_suspended') {
+      return { icon: XCircle, color: 'text-orange-600', label: 'Cancelled' };
+    }
+    if (payment.action_type === 'payment_pending') {
+      return { icon: Calendar, color: 'text-yellow-600', label: 'Pending' };
+    }
+    if (payment.action_type === 'tier_upgrade' || 
+        payment.action_type === 'payment_success' || 
+        payment.action_type === 'subscription_renewed') {
       return { icon: CheckCircle, color: 'text-green-600', label: 'Success' };
     }
     return { icon: Calendar, color: 'text-blue-600', label: 'Processed' };

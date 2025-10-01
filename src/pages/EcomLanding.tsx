@@ -47,7 +47,7 @@ const EcomLanding = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30">
+    <div className="min-h-screen bg-slate-950">
       {/* SEO Content for AI Crawlers */}
       {isCrawler && <SEOContent crawlerType={crawlerType} />}
       

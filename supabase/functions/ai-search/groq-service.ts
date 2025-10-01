@@ -31,7 +31,7 @@ export class GroqService {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'llama3-70b-8192',
+        model: 'openai/gpt-oss-120b',
         messages: [
           {
             role: 'system',
@@ -58,7 +58,7 @@ export class GroqService {
           }
         ],
         temperature: 0.3,
-        max_tokens: 100
+        max_tokens: 500
       })
     });
 
@@ -76,7 +76,14 @@ export class GroqService {
     }
 
     const groqData = await groqResponse.json();
-    const groqResult = groqData.choices[0].message.content;
+    const message = groqData.choices[0].message;
+    
+    // Check both content and reasoning fields
+    let groqResult = message.content || '';
+    if (!groqResult || groqResult.trim() === '') {
+      console.log('Content field empty, checking reasoning field');
+      groqResult = message.reasoning || '';
+    }
 
     console.log('Groq AI response:', groqResult);
 

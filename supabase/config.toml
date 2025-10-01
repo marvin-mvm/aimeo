@@ -1,4 +1,83 @@
 project_id = "yzhxhvwrltcqzjhodwzv"
 
+# AI and Content Generation Functions
+[functions.generate-ai-summary]
+verify_jwt = true
+
 [functions.generate-image]
 verify_jwt = true
+
+[functions.analyze-content]
+verify_jwt = true
+
+[functions.scrape-website]
+verify_jwt = true
+
+# AI Search Functions (Public)
+[functions.ai-search]
+verify_jwt = false
+
+[functions.ai-search-asks]
+verify_jwt = false
+
+[functions.ai-search-offers]
+verify_jwt = false
+
+[functions.ai-search-persona]
+verify_jwt = false
+
+[functions.ai-search-products]
+verify_jwt = false
+
+[functions.ai-search-services]
+verify_jwt = false
+
+[functions.ai-summaries]
+verify_jwt = false
+
+[functions.aimeo-markdowns]
+verify_jwt = false
+
+# Credit and Tier Management
+[functions.credit-manager]
+verify_jwt = true
+
+[functions.chatbot-credit-manager]
+verify_jwt = true
+
+[functions.tier-sync]
+verify_jwt = true
+
+[functions.tier-validation]
+verify_jwt = true
+
+# Payment Functions
+[functions.create-paypal-order]
+verify_jwt = true
+
+[functions.cancel-paypal-subscription]
+verify_jwt = true
+
+[functions.manual-payment-logger]
+verify_jwt = true
+
+[functions.paypal-webhook]
+verify_jwt = false
+
+# Chatbot Functions
+[functions.personal-chatbot]
+verify_jwt = false
+
+# User Profile Functions
+[functions.profile]
+verify_jwt = true
+
+[functions.verify-social-link]
+verify_jwt = true
+
+# Public Functions
+[functions.sitemap]
+verify_jwt = false
+
+[functions.facebook-pixel]
+verify_jwt = false

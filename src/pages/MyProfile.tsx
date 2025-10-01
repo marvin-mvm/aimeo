@@ -16,6 +16,9 @@ import { useProfileCompletion } from "@/hooks/useProfileCompletion";
 import { useAutoLinkCreation } from "@/hooks/useAutoLinkCreation";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { useChatbotCreditNotifications } from "@/hooks/useChatbotCreditNotifications";
+import { useTierSync } from "@/hooks/useTierSync";
+import { useCredits } from "@/hooks/useCredits";
+import { TierSyncIndicator } from "@/components/ui/tier-sync-indicator";
 
 const MyProfile = () => {
   const navigate = useNavigate();
@@ -40,6 +43,17 @@ const MyProfile = () => {
   
   // Enable chatbot credit notifications
   useChatbotCreditNotifications();
+  
+  // Automatic tier sync and credit refresh on profile page navigation
+  const { syncTier, syncing } = useTierSync();
+  const { refreshCredits } = useCredits();
+  
+  // Sync tier and refresh credits when user navigates to profile
+  useEffect(() => {
+    console.log('MyProfile: Syncing tier and refreshing credits on mount');
+    syncTier('profile_page_mount').catch(err => console.error('Failed to sync tier:', err));
+    refreshCredits().catch(err => console.error('Failed to refresh credits:', err));
+  }, []); // Only run on mount
 
   const handleCreateProfileClick = () => {
     // Already on the profile page
@@ -114,6 +128,7 @@ const MyProfile = () => {
 
   return (
     <div className="min-h-screen bg-[hsl(var(--tt-background))]">
+      <TierSyncIndicator syncing={syncing} />
       <Header
         user={user}
         userProfile={userProfile}

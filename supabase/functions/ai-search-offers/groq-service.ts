@@ -71,17 +71,17 @@ DO NOT add any explanatory text before or after the JSON array.`;
           'Authorization': `Bearer ${this.apiKey}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          model: 'llama3-70b-8192',
-          messages: [
+      body: JSON.stringify({
+        model: 'openai/gpt-oss-120b',
+        messages: [
             {
               role: 'user',
               content: prompt
             }
           ],
           temperature: 0.1,
-          max_tokens: 150,
-        }),
+          max_tokens: 500
+        })
       });
 
       if (!response.ok) {
@@ -99,7 +99,15 @@ DO NOT add any explanatory text before or after the JSON array.`;
       const data = await response.json();
       console.log('Groq API response received');
       
-      const content = data.choices?.[0]?.message?.content;
+      const message = data.choices?.[0]?.message;
+      let content = message?.content || '';
+      
+      // Check reasoning field if content is empty
+      if (!content || content.trim() === '') {
+        console.log('Content field empty, checking reasoning field');
+        content = message?.reasoning || '';
+      }
+      
       if (!content) {
         console.error('No content in Groq response:', data);
         return [];

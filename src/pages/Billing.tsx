@@ -15,6 +15,7 @@ import Header from "@/components/Header";
 import { TabType } from "@/components/TabNavigation";
 import { useToast } from "@/hooks/use-toast";
 import { useTierSync } from "@/hooks/useTierSync";
+import { TierSyncIndicator } from "@/components/ui/tier-sync-indicator";
 
 const Billing = () => {
   const navigate = useNavigate();
@@ -22,7 +23,7 @@ const Billing = () => {
   const { credits, loading, fetchCredits } = useCredits();
   const { user, userProfile } = useUserProfile();
   const { toast } = useToast();
-  const { syncTier } = useTierSync();
+  const { syncTier, syncing } = useTierSync();
   const [paymentStatus, setPaymentStatus] = useState<string | null>(null);
   const [isManualSyncing, setIsManualSyncing] = useState(false);
   
@@ -96,20 +97,31 @@ const Billing = () => {
     }
   };
 
-  // Auto-sync on page load if user has pending payment status
+  // Auto-sync on page load for all users to catch inconsistencies
   useEffect(() => {
-    if (credits?.subscription_status === 'pending_payment' && !loading) {
-      console.log('Auto-syncing tier due to pending payment status');
-      syncTier().then((result) => {
-        if (result?.synced) {
-          fetchCredits();
-        }
-      });
+    if (!loading && credits) {
+      // Sync tier on mount to catch any inconsistencies
+      console.log('Billing page mounted, checking tier consistency');
+      
+      // Check for any potential issues
+      const hasInconsistency = 
+        (credits.subscription_status === 'pending_payment') ||
+        (credits.subscription_status === 'active' && credits.additional_credits_total > 0 && credits.tier !== 'starter');
+      
+      if (hasInconsistency) {
+        console.log('Detected tier inconsistency on billing page, auto-syncing');
+        syncTier().then((result) => {
+          if (result?.synced) {
+            fetchCredits();
+          }
+        });
+      }
     }
-  }, [credits?.subscription_status, loading, syncTier, fetchCredits]);
+  }, [loading]); // Only run when loading completes
 
   return (
     <div className="min-h-screen bg-[hsl(var(--tt-background))]">
+      <TierSyncIndicator syncing={syncing || isManualSyncing} />
       <Header
         user={user}
         userProfile={userProfile}

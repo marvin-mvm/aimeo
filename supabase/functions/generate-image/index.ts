@@ -59,7 +59,9 @@ serve(async (req) => {
         'image_generation_enabled',
         'image_generation_unlimited_promo',
         'image_generation_free_limit',
-        'image_generation_starter_limit'
+        'image_generation_starter_limit',
+        'image_generation_free_enabled',
+        'image_generation_starter_enabled'
       ]);
 
     if (flagError) {
@@ -101,6 +103,20 @@ serve(async (req) => {
 
     const userTier = userCredits?.tier || 'free';
     console.log('User tier:', userTier);
+
+    // Check tier-specific feature flag
+    const tierFlagKey = userTier === 'free' 
+      ? 'image_generation_free_enabled' 
+      : 'image_generation_starter_enabled';
+
+    if (!featureFlags[tierFlagKey]) {
+      return new Response(JSON.stringify({ 
+        error: `Image generation is currently disabled for ${userTier} tier users` 
+      }), {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
     // Check if promo is active (unlimited mode)
     const isPromoActive = featureFlags.image_generation_unlimited_promo;

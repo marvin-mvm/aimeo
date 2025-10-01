@@ -15,20 +15,37 @@ export class AIService {
   async generateSummary(prompt: string): Promise<string> {
     console.log('Sending comprehensive context to AI for persona generation');
 
-    const systemPrompt = `Create a professional persona summary in exactly this format:
+    const systemPrompt = `Create a professional persona summary as a natural, flowing paragraph that reads like a professional bio.
 
-[User Identity]: [Name] is a [role/title] [location/context] who [primary expertise/focus].
-[Link Descriptions]: [Domain1]: [brief description]. [Domain2]: [brief description].
+ANALYSIS GUIDELINES:
+- Identify if the name is a company/business or a person
+- For companies: Use "is a [business type] in [location]" (e.g., "is a Business in the Philippines")
+- For individuals: Use "is a [professional role] based in [location]"
+- Connect location naturally with their work context
+- Synthesize information from links into flowing sentences, not bullet points
+- Use transitions like "Their website...highlights", "specializes in", "who supports"
+
+FORMAT:
+Write 2-3 sentences that flow together as a coherent paragraph:
+1st sentence: [Name] is a [business/role] in [location] who [primary expertise/focus and specialization].
+2nd sentence: Their [platform/website] [domain] [describe what it showcases/offers/highlights].
+
+EXAMPLE OF EXCELLENT OUTPUT:
+"Onyx Epoxy Resin is a Business in the Philippines who specializes in E-commerce for Epoxy Resin products and community development. Their website onyxepoxy.com highlights how the company supports artists, hobbyists, and beginners in launching and growing resin businesses."
 
 STRICT REQUIREMENTS:
 - Maximum 400 characters total (including spaces)
 - Use ONLY facts from the provided information
-- For links: Start with domain name, then brief description
+- Write in proper, flowing English with correct grammar
+- Connect ideas naturally, not as a list
 - 2-3 sentences maximum
 - NO intro phrases like "Here is the professional persona summary:" or similar
 - NO meta-commentary or introductory text
-- Begin directly with the persona content`;
+- Begin directly with the persona content
+- Make it read like a professional biography, not a template`;
 
+    console.log('Calling Groq API with model: llama-3.1-8b-instant');
+    
     const groqResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -46,24 +63,32 @@ STRICT REQUIREMENTS:
             content: prompt
           }
         ],
-        model: 'llama3-70b-8192',
+        model: 'llama-3.1-8b-instant',
         temperature: 0.3,
-        max_tokens: 100
+        max_tokens: 200
       })
     });
 
+    console.log('Groq API response status:', groqResponse.status);
+
     if (!groqResponse.ok) {
       const errorText = await groqResponse.text();
-      console.error('Groq API error:', errorText);
-      throw new Error(`AI service error: ${groqResponse.statusText}`);
+      console.error('Groq API error response:', errorText);
+      console.error('Groq API status:', groqResponse.status);
+      throw new Error(`AI service error (${groqResponse.status}): ${errorText}`);
     }
 
     const groqData: AIResponse = await groqResponse.json();
+    console.log('Groq API response received:', JSON.stringify(groqData, null, 2));
+    
     let aiSummary = groqData.choices?.[0]?.message?.content;
 
     if (!aiSummary) {
-      throw new Error('No AI summary generated');
+      console.error('No content in Groq response. Full response:', JSON.stringify(groqData, null, 2));
+      throw new Error('No AI summary generated - API returned empty content');
     }
+
+    console.log('AI summary generated successfully, length:', aiSummary.length);
 
     // Clean up common intro phrases and meta-commentary
     aiSummary = this.cleanIntroSentences(aiSummary);

@@ -7,9 +7,13 @@ export interface PersonalChatMessage {
   content: string;
   isUser: boolean;
   timestamp: Date;
+  products?: any[];
+  services?: any[];
+  offers?: any[];
+  asks?: any[];
 }
 
-export const usePersonalChat = (profileId: string | null) => {
+export const usePersonalChat = (profileId: string | null, onCreditConsumed?: () => void) => {
   const [messages, setMessages] = useState<PersonalChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
@@ -38,30 +42,45 @@ export const usePersonalChat = (profileId: string | null) => {
       if (error) {
         console.error('Error calling personal chatbot:', error);
         
-        // Parse the actual error response
-        let errorMessage = "The user has no more credits to run their AI chatbot at the moment";
-        let errorTitle = "Chatbot Unavailable";
+        // Parse the actual error response with improved accuracy
+        let errorMessage = "An error occurred while processing your message";
+        let errorTitle = "Error";
         
-        if (error.context?.res?.status === 503) {
-          errorTitle = "Chatbot Temporarily Unavailable";
-          errorMessage = "The user has no more credits to run their AI chatbot at the moment";
-        } else if (error.context?.res?.status === 402) {
-          errorTitle = "Chatbot Credits Needed";
-          errorMessage = "The user has no more credits to run their AI chatbot at the moment";
-        } else if (error.context?.res?.status === 429) {
-          errorTitle = "Rate Limit Exceeded";
-          errorMessage = "Too many requests. Please wait before sending another message.";
-        } else if (error.context?.res?.status === 403) {
+        const status = error.context?.res?.status;
+        
+        // Check status code first (most reliable)
+        if (status === 403) {
           errorTitle = "Chatbot Disabled";
           errorMessage = "This chatbot has been disabled by the profile owner.";
-        } else if (error.message && error.message.includes("Insufficient credits")) {
-          errorTitle = "Chatbot Unavailable";
-          errorMessage = "The user has no more credits to run their AI chatbot at the moment";
-        } else if (error.message && error.message.includes("Edge Function returned a non-2xx status code")) {
-          errorTitle = "Chatbot Unavailable";
-          errorMessage = "The user has no more credits to run their AI chatbot at the moment";
+        } else if (status === 402) {
+          errorTitle = "No Credits Available";
+          errorMessage = "The profile owner has no more credits to run their AI chatbot at the moment.";
+        } else if (status === 429) {
+          errorTitle = "Rate Limit Exceeded";
+          errorMessage = "Too many requests. Please wait a moment before sending another message.";
+        } else if (status === 503) {
+          errorTitle = "Service Temporarily Unavailable";
+          errorMessage = "The chatbot service is temporarily unavailable. Please try again later.";
+        } else if (status === 500) {
+          errorTitle = "Server Error";
+          errorMessage = "An internal server error occurred. Please try again.";
         } else if (error.message) {
-          errorMessage = error.message;
+          // Fallback to parsing error message if no status code
+          const msg = error.message.toLowerCase();
+          
+          if (msg.includes("chatbot has been disabled") || msg.includes("disabled by")) {
+            errorTitle = "Chatbot Disabled";
+            errorMessage = "This chatbot has been disabled by the profile owner.";
+          } else if (msg.includes("insufficient credits") || msg.includes("no more credits")) {
+            errorTitle = "No Credits Available";
+            errorMessage = "The profile owner has no more credits to run their AI chatbot at the moment.";
+          } else if (msg.includes("rate limit")) {
+            errorTitle = "Rate Limit Exceeded";
+            errorMessage = "Too many requests. Please wait a moment before sending another message.";
+          } else {
+            errorTitle = "Chatbot Error";
+            errorMessage = error.message;
+          }
         }
         
         toast({
@@ -77,9 +96,20 @@ export const usePersonalChat = (profileId: string | null) => {
         content: data.response,
         isUser: false,
         timestamp: new Date(),
+        products: data.products,
+        services: data.services,
+        offers: data.offers,
+        asks: data.asks,
       };
 
       setMessages(prev => [...prev, aiMessage]);
+      
+      // CRITICAL: Trigger credit refresh immediately after successful chatbot usage
+      // This ensures the profile owner sees their updated credits instantly
+      if (onCreditConsumed) {
+        console.log('[PERSONAL CHAT] Triggering credit refresh after chatbot usage');
+        onCreditConsumed();
+      }
     } catch (error) {
       console.error('Error in personal chat:', error);
       toast({
