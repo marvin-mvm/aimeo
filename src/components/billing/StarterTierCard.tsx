@@ -40,6 +40,7 @@ export const StarterTierCard = React.memo(({ userId, onSuccess }: StarterTierCar
           <li>• FAQ Section</li>
           <li>• Priority Support</li>
         </ul>
+        <p className="text-xs text-muted-foreground italic mt-2">(Image Generation is not included)</p>
         <PayPalButton 
           tier="starter" 
           userId={userId}

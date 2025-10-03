@@ -9,11 +9,11 @@ interface October3HeroProps {
 export const October3Hero = ({ onGetStarted }: October3HeroProps) => {
   return (
     <section className="pt-20 pb-32 relative overflow-hidden bg-slate-950">
-      {/* Background decoration with saturated orange accents */}
+      {/* Background decoration */}
       <div className="absolute inset-0">
-        <div className="absolute top-0 left-1/4 w-[600px] h-[600px] bg-gradient-to-br from-orange-600/30 to-amber-600/30 rounded-full blur-3xl"></div>
-        <div className="absolute top-20 right-1/4 w-[500px] h-[500px] bg-gradient-to-br from-amber-600/25 to-orange-700/25 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[400px] h-[400px] bg-gradient-to-br from-orange-500/18 to-red-600/18 rounded-full blur-3xl"></div>
+        <div className="absolute top-0 left-1/4 w-[600px] h-[600px] bg-gradient-to-br from-indigo-500/20 to-purple-500/20 rounded-full blur-3xl"></div>
+        <div className="absolute top-20 right-1/4 w-[500px] h-[500px] bg-gradient-to-br from-purple-500/20 to-pink-500/20 rounded-full blur-3xl"></div>
+        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[400px] h-[400px] bg-gradient-to-br from-blue-500/10 to-indigo-500/10 rounded-full blur-3xl"></div>
       </div>
       
       <ResponsiveContainer className="text-center relative z-10">
@@ -76,19 +76,6 @@ export const October3Hero = ({ onGetStarted }: October3HeroProps) => {
               Create Your Account Free
               <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
             </Button>
-          </div>
-
-          {/* Social Proof */}
-          <div className="pt-8">
-            <div className="flex items-center justify-center space-x-3 text-slate-400">
-              <div className="flex -space-x-3">
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-400 to-orange-600 border-2 border-slate-950"></div>
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 border-2 border-slate-950"></div>
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-yellow-400 to-yellow-600 border-2 border-slate-950"></div>
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 border-2 border-slate-950"></div>
-              </div>
-              <span className="font-medium">Join hundreds of businesses building their AI presence</span>
-            </div>
           </div>
         </div>
       </ResponsiveContainer>

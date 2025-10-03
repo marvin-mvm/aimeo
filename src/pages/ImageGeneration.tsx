@@ -37,7 +37,7 @@ const ImageGeneration = () => {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-[hsl(var(--tt-background))]">
+      <div className="min-h-screen bg-slate-950">
         <Header
           user={user}
           userProfile={userProfile}
@@ -46,9 +46,9 @@ const ImageGeneration = () => {
           onCreateProfileClick={handleCreateProfileClick}
         />
         <div className="container mx-auto p-6">
-          <Card className="p-8 text-center">
-            <h2 className="text-2xl font-bold mb-4">Sign In Required</h2>
-            <p className="text-muted-foreground mb-4">
+          <Card className="p-8 text-center bg-slate-900/50 border-slate-700/50">
+            <h2 className="text-2xl font-bold mb-4 text-white">Sign In Required</h2>
+            <p className="text-slate-300 mb-4">
               Please sign in to access the image generation feature
             </p>
           </Card>
@@ -59,7 +59,7 @@ const ImageGeneration = () => {
 
   if (!featureEnabled || !tierFeatureEnabled) {
     return (
-      <div className="min-h-screen bg-[hsl(var(--tt-background))]">
+      <div className="min-h-screen bg-slate-950">
         <Header
           user={user}
           userProfile={userProfile}
@@ -68,9 +68,9 @@ const ImageGeneration = () => {
           onCreateProfileClick={handleCreateProfileClick}
         />
         <div className="container mx-auto p-6">
-          <Card className="p-8 text-center">
-            <h2 className="text-2xl font-bold mb-4">Feature Unavailable</h2>
-            <p className="text-muted-foreground">
+          <Card className="p-8 text-center bg-slate-900/50 border-slate-700/50">
+            <h2 className="text-2xl font-bold mb-4 text-white">Feature Unavailable</h2>
+            <p className="text-slate-300">
               {!featureEnabled 
                 ? "Image generation is currently disabled" 
                 : "Feature not available in your tier"}
@@ -82,7 +82,14 @@ const ImageGeneration = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[hsl(var(--tt-background))]">
+    <div className="min-h-screen bg-slate-950 relative overflow-hidden">
+      {/* Background decoration matching October1 */}
+      <div className="absolute inset-0">
+        <div className="absolute top-0 left-1/4 w-[600px] h-[600px] bg-gradient-to-br from-indigo-500/10 to-purple-500/10 rounded-full blur-3xl"></div>
+        <div className="absolute top-20 right-1/4 w-[500px] h-[500px] bg-gradient-to-br from-purple-500/10 to-pink-500/10 rounded-full blur-3xl"></div>
+        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[400px] h-[400px] bg-gradient-to-br from-blue-500/10 to-indigo-500/10 rounded-full blur-3xl"></div>
+      </div>
+
       <Header
         user={user}
         userProfile={userProfile}
@@ -90,23 +97,21 @@ const ImageGeneration = () => {
         onTabChange={handleTabChange}
         onCreateProfileClick={handleCreateProfileClick}
       />
-      <div className="container mx-auto p-6 max-w-4xl">
+      <div className="container mx-auto p-6 max-w-4xl relative z-10">
         <div className="space-y-6">
-          <div>
-            <h1 className="text-3xl font-bold text-[hsl(var(--tt-primary-dark))] flex items-center gap-2">
-              <Sparkles className="h-8 w-8" />
-              AI Image Generator
+          <div className="text-center space-y-4">
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400">
+                AI Image Generator
+              </span>
             </h1>
-            <p className="text-[hsl(var(--tt-muted-text))] mt-1">
-              Generate beautiful images using AI-powered technology
-            </p>
           </div>
 
           {promoMode && (
-            <Alert className="bg-green-50 border-green-200">
-              <Info className="h-4 w-4 text-green-600" />
-              <AlertDescription className="text-green-800 font-medium">
-                🎉 Special Promo: Unlimited image generation for all users this weekend!
+            <Alert className="bg-white/95 border-indigo-500/30 backdrop-blur-sm shadow-lg">
+              <Info className="h-4 w-4 text-indigo-600" />
+              <AlertDescription className="text-slate-900 font-medium">
+                🎉 Special Promo: Unlimited image generation for all users until October 5, 2025!
               </AlertDescription>
             </Alert>
           )}

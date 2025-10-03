@@ -33,11 +33,16 @@ export interface ConsumeCreditsOptions {
 
 const CREDIT_FUNCTION_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/credit-manager`;
 
+// Global state for request deduplication across all hook instances
+let pendingFetchPromise: Promise<void> | null = null;
+let globalCreditsCache: UserCredits | null = null;
+let globalLastFetchTime: number = 0;
+
 export const useCredits = () => {
-  const [credits, setCredits] = useState<UserCredits | null>(null);
+  const [credits, setCredits] = useState<UserCredits | null>(globalCreditsCache);
   const [loading, setLoading] = useState(true);
   const [consuming, setConsuming] = useState(false);
-  const [lastFetchTime, setLastFetchTime] = useState<number>(0);
+  const [lastFetchTime, setLastFetchTime] = useState<number>(globalLastFetchTime);
   const { toast } = useToast();
   
   // Use ref to track credits without causing re-renders
@@ -58,27 +63,45 @@ export const useCredits = () => {
 
   const fetchCredits = useCallback(async (retryCount = 0, forceRefresh = false) => {
     try {
-      // Check cache first unless force refresh is requested
+      // Check global cache first unless force refresh is requested
       const now = Date.now();
-      const currentCredits = creditsRef.current;
-      if (!forceRefresh && currentCredits && (now - lastFetchTime) < CACHE_DURATION) {
-        console.log('Using cached credits data');
+      if (!forceRefresh && globalCreditsCache && (now - globalLastFetchTime) < CACHE_DURATION) {
+        console.log('Using cached credits data (global)');
+        setCredits(globalCreditsCache);
+        setLastFetchTime(globalLastFetchTime);
+        setLoading(false);
+        return;
+      }
+
+      // REQUEST DEDUPLICATION: If a fetch is already in progress, wait for it
+      if (pendingFetchPromise && !forceRefresh) {
+        console.log('Fetch already in progress, waiting for it to complete...');
+        await pendingFetchPromise;
+        // After waiting, update local state with global cache
+        if (globalCreditsCache) {
+          setCredits(globalCreditsCache);
+          setLastFetchTime(globalLastFetchTime);
+        }
         setLoading(false);
         return;
       }
 
       console.log('Fetching credits - attempt:', retryCount + 1);
-      const { data: session } = await supabase.auth.getSession();
       
-      if (!session.session) {
-        console.log('No session found, setting credits to null');
-        setCredits(null);
-        setLoading(false);
-        return;
-      }
+      // Create a promise for this fetch to enable deduplication
+      const fetchPromise = (async () => {
+        const { data: session } = await supabase.auth.getSession();
+        
+        if (!session.session) {
+          console.log('No session found, setting credits to null');
+          globalCreditsCache = null;
+          setCredits(null);
+          setLoading(false);
+          return;
+        }
 
-      console.log('Making GET request to fetch credits');
-      const response = await fetch(CREDIT_FUNCTION_URL, {
+        console.log('Making GET request to fetch credits');
+        const response = await fetch(CREDIT_FUNCTION_URL, {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${session.session.access_token}`,
@@ -98,35 +121,44 @@ export const useCredits = () => {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
 
-      const data = await response.json();
-      console.log('Credits fetch successful:', data);
-      
-      // Validate the response data
-      if (data && typeof data.tier === 'string') {
-        setCredits(prevCredits => {
-          const oldTier = prevCredits?.tier;
+        const data = await response.json();
+        console.log('Credits fetch successful:', data);
+        
+        // Validate the response data
+        if (data && typeof data.tier === 'string') {
+          const oldTier = globalCreditsCache?.tier;
           
           // Log tier changes
           if (oldTier && oldTier !== data.tier) {
             tierLogger.trackTierChange(oldTier, data.tier, data.subscription_status);
           }
           
-          return data;
-        });
-        setLastFetchTime(now);
+          // Update global cache
+          globalCreditsCache = data;
+          globalLastFetchTime = now;
+          
+          setCredits(data);
+          setLastFetchTime(now);
 
-        // Broadcast to other tabs
-        if (broadcastChannel) {
-          broadcastChannel.postMessage({
-            type: 'tier_update',
-            data: data,
-            timestamp: now
-          });
+          // Broadcast to other tabs
+          if (broadcastChannel) {
+            broadcastChannel.postMessage({
+              type: 'tier_update',
+              data: data,
+              timestamp: now
+            });
+          }
+        } else {
+          console.error('Invalid credits data received:', data);
+          throw new Error('Invalid credits data structure');
         }
-      } else {
-        console.error('Invalid credits data received:', data);
-        throw new Error('Invalid credits data structure');
-      }
+      })();
+
+      // Store the promise for deduplication
+      pendingFetchPromise = fetchPromise;
+      
+      // Wait for the fetch to complete
+      await fetchPromise;
     } catch (error) {
       console.error('Error fetching credits:', error);
       
@@ -284,6 +316,10 @@ export const useCredits = () => {
         paypal_subscription_id: data.paypal_subscription_id
       };
 
+      // Update global cache
+      globalCreditsCache = newCreditsData;
+      globalLastFetchTime = Date.now();
+      
       setCredits(newCreditsData);
 
       // Log credit update
@@ -425,8 +461,12 @@ export const useCredits = () => {
                 paypal_subscription_id: updatedCredits.paypal_subscription_id
               };
               
+              // Update global cache
+              globalCreditsCache = newCreditsData;
+              globalLastFetchTime = Date.now();
+              
               setCredits(newCreditsData);
-              setLastFetchTime(Date.now());
+              setLastFetchTime(globalLastFetchTime);
 
               // Log tier change
               if (oldTier && oldTier !== updatedCredits.tier) {
@@ -464,7 +504,9 @@ export const useCredits = () => {
       console.log('Received cross-tab message:', event.data);
       
       if (event.data.type === 'tier_update' || event.data.type === 'credit_update' || event.data.type === 'realtime_update') {
-        // Update local state from other tabs
+        // Update global cache and local state from other tabs
+        globalCreditsCache = event.data.data;
+        globalLastFetchTime = event.data.timestamp;
         setCredits(event.data.data);
         setLastFetchTime(event.data.timestamp);
       }

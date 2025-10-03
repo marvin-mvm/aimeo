@@ -14,6 +14,8 @@ import Header from "@/components/Header";
 import { TabType } from "@/components/TabNavigation";
 import { MenuVisibilitySettings } from "@/components/settings/MenuVisibilitySettings";
 import { FeatureFlagSettings } from "@/components/settings/FeatureFlagSettings";
+import { ProfilePrivacySettings } from "@/components/settings/ProfilePrivacySettings";
+import { LandingFooter } from "@/components/landing/LandingFooter";
 
 const Settings = () => {
   const navigate = useNavigate();
@@ -109,6 +111,9 @@ const Settings = () => {
             {/* Feature Flags - Admin Only */}
             {isAdmin && <FeatureFlagSettings />}
 
+            {/* Profile Privacy Settings */}
+            <ProfilePrivacySettings />
+
             {/* Menu Visibility Settings */}
             <MenuVisibilitySettings />
             
@@ -164,6 +169,7 @@ const Settings = () => {
           </div>
         </div>
       </div>
+      <LandingFooter />
     </div>
   );
 };

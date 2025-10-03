@@ -8,7 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Menu, Settings, CreditCard, LogOut, MessageCircle, Coins } from "lucide-react";
+import { Menu, Settings, CreditCard, LogOut, MessageCircle, Coins, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
@@ -66,6 +66,12 @@ export const UserDropdownMenu = () => {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
+        <DropdownMenuItem disabled className="cursor-not-allowed opacity-70">
+          <Search className="mr-2 h-4 w-4" />
+          <span className="flex-1">AI Search</span>
+          <span className="text-xs text-muted-foreground ml-2">Coming soon</span>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem onClick={handleCredits} className="cursor-pointer">
           <Coins className="mr-2 h-4 w-4" />
           Credits

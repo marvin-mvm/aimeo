@@ -88,6 +88,7 @@ export interface ProfileData {
   workDescription?: string;
   bio?: string;
   avatar_url?: string;
+  is_public?: boolean;
   socialLinks: SocialLink[];
   social_links?: SocialLink[];
   workPlatformLinks: WorkPlatformLink[];

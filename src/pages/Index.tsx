@@ -10,6 +10,7 @@ import { useState } from "react";
 import { SearchType } from "@/components/search/SearchTypeToggle";
 import { useCrawlerDetection } from "@/hooks/useCrawlerDetection";
 import { SEOContent } from "@/components/SEOContent";
+import { LandingFooter } from "@/components/landing/LandingFooter";
 
 const Index = () => {
   const navigate = useNavigate();
@@ -83,6 +84,7 @@ const Index = () => {
         initialSearchType={initialSearchType}
         onMessageProcessed={handleMessageProcessed}
       />
+      <LandingFooter />
     </ResponsiveLayout>
   );
 };

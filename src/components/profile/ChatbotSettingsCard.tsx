@@ -3,9 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
-import { MessageCircle, Settings, Shield, BarChart3, Loader2 } from 'lucide-react';
+import { MessageCircle, Settings, Loader2 } from 'lucide-react';
 import { useChatbotSettings } from '@/hooks/useChatbotSettings';
 import { useState } from 'react';
 
@@ -14,9 +12,8 @@ interface ChatbotSettingsCardProps {
 }
 
 export const ChatbotSettingsCard = ({ profileId }: ChatbotSettingsCardProps) => {
-  const { settings, usage, loading, updating, updateSettings, refreshUsage } = useChatbotSettings(profileId);
+  const { settings, loading, updating, updateSettings } = useChatbotSettings(profileId);
   const [rateLimitInput, setRateLimitInput] = useState('');
-  const [thresholdInput, setThresholdInput] = useState('');
 
   if (loading) {
     return (
@@ -34,7 +31,7 @@ export const ChatbotSettingsCard = ({ profileId }: ChatbotSettingsCardProps) => 
     );
   }
 
-  if (!settings) {
+  if (!settings && !loading) {
     return (
       <Card>
         <CardHeader>
@@ -42,9 +39,14 @@ export const ChatbotSettingsCard = ({ profileId }: ChatbotSettingsCardProps) => 
             <MessageCircle className="h-5 w-5" />
             Personal Chatbot Settings
           </CardTitle>
+          <CardDescription>
+            Complete your profile to enable chatbot settings
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <p className="text-muted-foreground">Unable to load chatbot settings.</p>
+          <p className="text-sm text-muted-foreground">
+            Your chatbot settings will be available once you complete your profile information in the Profile section.
+          </p>
         </CardContent>
       </Card>
     );
@@ -52,7 +54,7 @@ export const ChatbotSettingsCard = ({ profileId }: ChatbotSettingsCardProps) => 
 
   const handleRateLimitUpdate = async () => {
     const newLimit = parseInt(rateLimitInput);
-    if (newLimit >= 1 && newLimit <= 100) {
+    if (newLimit >= 1 && newLimit <= 1000) {
       const success = await updateSettings({ rate_limit_per_hour: newLimit });
       if (success) {
         setRateLimitInput('');
@@ -60,15 +62,6 @@ export const ChatbotSettingsCard = ({ profileId }: ChatbotSettingsCardProps) => 
     }
   };
 
-  const handleThresholdUpdate = async () => {
-    const newThreshold = parseInt(thresholdInput);
-    if (newThreshold >= 0 && newThreshold <= 50) {
-      const success = await updateSettings({ credit_protection_threshold: newThreshold });
-      if (success) {
-        setThresholdInput('');
-      }
-    }
-  };
 
   return (
     <Card>
@@ -112,117 +105,21 @@ export const ChatbotSettingsCard = ({ profileId }: ChatbotSettingsCardProps) => 
               <Input
                 type="number"
                 min="1"
-                max="100"
-                placeholder="New limit (1-100)"
+                max="1000"
+                placeholder="New limit (1-1000)"
                 value={rateLimitInput}
                 onChange={(e) => setRateLimitInput(e.target.value)}
                 className="flex-1"
               />
               <Button
                 onClick={handleRateLimitUpdate}
-                disabled={updating || !rateLimitInput || parseInt(rateLimitInput) < 1 || parseInt(rateLimitInput) > 100}
+                disabled={updating || !rateLimitInput || parseInt(rateLimitInput) < 1 || parseInt(rateLimitInput) > 1000}
                 size="sm"
               >
                 Update
               </Button>
             </div>
           </div>
-        </div>
-
-        <Separator />
-
-        {/* Credit Protection */}
-        <div className="space-y-4">
-          <div className="flex items-center gap-2">
-            <Shield className="h-4 w-4" />
-            <h4 className="font-medium">Credit Protection</h4>
-          </div>
-          
-          <div className="flex items-center justify-between">
-            <div className="space-y-1">
-              <Label>Enable Credit Protection</Label>
-              <p className="text-sm text-muted-foreground">
-                Pause chatbot when credits are low
-              </p>
-            </div>
-            <Switch
-              checked={settings.credit_protection_enabled}
-              onCheckedChange={(credit_protection_enabled) => 
-                updateSettings({ credit_protection_enabled })
-              }
-              disabled={updating}
-            />
-          </div>
-
-          {settings.credit_protection_enabled && (
-            <div className="space-y-2">
-              <Label>Protection Threshold</Label>
-              <p className="text-sm text-muted-foreground">
-                Current threshold: {settings.credit_protection_threshold} credits
-              </p>
-              <div className="flex gap-2">
-                <Input
-                  type="number"
-                  min="0"
-                  max="50"
-                  placeholder="New threshold (0-50)"
-                  value={thresholdInput}
-                  onChange={(e) => setThresholdInput(e.target.value)}
-                  className="flex-1"
-                />
-                <Button
-                  onClick={handleThresholdUpdate}
-                  disabled={updating || !thresholdInput || parseInt(thresholdInput) < 0 || parseInt(thresholdInput) > 50}
-                  size="sm"
-                >
-                  Update
-                </Button>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <Separator />
-
-        {/* Usage Analytics */}
-        <div className="space-y-4">
-          <div className="flex items-center gap-2">
-            <BarChart3 className="h-4 w-4" />
-            <h4 className="font-medium">Usage Analytics</h4>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={refreshUsage}
-              className="ml-auto"
-            >
-              Refresh
-            </Button>
-          </div>
-          
-          {usage ? (
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <p className="text-sm font-medium">Total Requests</p>
-                <Badge variant="secondary">{usage.total_requests}</Badge>
-              </div>
-              <div className="space-y-1">
-                <p className="text-sm font-medium">Today</p>
-                <Badge variant="secondary">{usage.requests_today}</Badge>
-              </div>
-              <div className="space-y-1">
-                <p className="text-sm font-medium">Daily Average</p>
-                <Badge variant="secondary">{usage.avg_requests_per_day}</Badge>
-              </div>
-              <div className="space-y-1">
-                <p className="text-sm font-medium">Rate Limited</p>
-                <Badge variant={usage.rate_limited_requests > 0 ? "destructive" : "secondary"}>
-                  {usage.rate_limited_requests}
-                </Badge>
-              </div>
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">Loading usage statistics...</p>
-          )}
         </div>
 
         {updating && (

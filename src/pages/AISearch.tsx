@@ -7,11 +7,21 @@ import Header from "@/components/Header";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { useTabNavigation } from "@/components/TabNavigation";
 import { SearchType } from "@/components/search/SearchTypeToggle";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
+import { useEffect } from "react";
 
 const AISearch = () => {
   const navigate = useNavigate();
   const { user, userProfile } = useUserProfile();
   const { activeTab, handleTabChange } = useTabNavigation();
+  const { isAdmin } = useIsAdmin();
+
+  // Redirect non-admin users to home page
+  useEffect(() => {
+    if (user && !isAdmin) {
+      navigate("/");
+    }
+  }, [user, isAdmin, navigate]);
 
   const handleCreateProfileClick = () => {
     if (user) {

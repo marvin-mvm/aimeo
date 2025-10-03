@@ -93,6 +93,7 @@ export const useProfileLoader = () => {
         country: profileData.country || '',
         workDescription: profileData.bio || '', // Map bio field to workDescription
         avatar_url: profileData.avatar_url || '',
+        is_public: profileData.is_public || false,
         socialLinks: socialLinks?.map(sl => ({
           id: sl.id,
           platform: sl.platform,

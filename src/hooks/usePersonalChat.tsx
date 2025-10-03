@@ -53,8 +53,8 @@ export const usePersonalChat = (profileId: string | null, onCreditConsumed?: () 
           errorTitle = "Chatbot Disabled";
           errorMessage = "This chatbot has been disabled by the profile owner.";
         } else if (status === 402) {
-          errorTitle = "No Credits Available";
-          errorMessage = "The profile owner has no more credits to run their AI chatbot at the moment.";
+          errorTitle = "Chatbot Credits Have Run Out";
+          errorMessage = "This chatbot is temporarily unavailable. Please try reaching out to the profile owner directly through their contact information.";
         } else if (status === 429) {
           errorTitle = "Rate Limit Exceeded";
           errorMessage = "Too many requests. Please wait a moment before sending another message.";
@@ -72,14 +72,14 @@ export const usePersonalChat = (profileId: string | null, onCreditConsumed?: () 
             errorTitle = "Chatbot Disabled";
             errorMessage = "This chatbot has been disabled by the profile owner.";
           } else if (msg.includes("insufficient credits") || msg.includes("no more credits")) {
-            errorTitle = "No Credits Available";
-            errorMessage = "The profile owner has no more credits to run their AI chatbot at the moment.";
+            errorTitle = "Chatbot Credits Have Run Out";
+            errorMessage = "This chatbot is temporarily unavailable. Please try reaching out to the profile owner directly through their contact information.";
           } else if (msg.includes("rate limit")) {
             errorTitle = "Rate Limit Exceeded";
             errorMessage = "Too many requests. Please wait a moment before sending another message.";
           } else {
-            errorTitle = "Chatbot Error";
-            errorMessage = error.message;
+            errorTitle = "Chatbot Temporarily Unavailable";
+            errorMessage = "This chatbot is temporarily unavailable. Please try reaching out to the profile owner directly through their contact information.";
           }
         }
         

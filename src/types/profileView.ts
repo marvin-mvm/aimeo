@@ -1,6 +1,7 @@
 
 export interface ProfileData {
   id: string;
+  user_id: string;
   name: string;
   surname?: string;
   bio?: string;
@@ -10,6 +11,15 @@ export interface ProfileData {
   avatar_url?: string;
   created_at: string;
   slug?: string;
+  is_public?: boolean;
+  menu_visibility?: {
+    products: boolean;
+    services: boolean;
+    offers: boolean;
+    asks: boolean;
+    projects: boolean;
+    socials: boolean;
+  };
   projects: Array<{
     id: string;
     title: string;

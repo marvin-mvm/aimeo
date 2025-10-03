@@ -33,6 +33,7 @@ export const useChatbotSettings = (profileId: string | null) => {
   const fetchSettings = async () => {
     if (!profileId || !user) {
       console.log('No profileId or user provided to useChatbotSettings', { profileId, user: !!user });
+      setLoading(false);
       return;
     }
 
@@ -49,14 +50,16 @@ export const useChatbotSettings = (profileId: string | null) => {
 
       if (fetchError) {
         console.error('Error fetching existing settings:', fetchError);
-        throw fetchError;
+        // Don't throw - just log and continue
+        setLoading(false);
+        return;
       }
 
       if (existingSettings) {
         console.log('Found existing chatbot settings:', existingSettings);
         setSettings(existingSettings);
       } else {
-        // Create default settings for this user
+        // Try to create default settings for this user
         console.log('Creating default chatbot settings for user:', user.id);
         const { data: newSettings, error: createError } = await supabase
           .from('chatbot_settings')
@@ -65,23 +68,24 @@ export const useChatbotSettings = (profileId: string | null) => {
             user_id: user.id
           })
           .select()
-          .single();
+          .maybeSingle();
 
         if (createError) {
           console.error('Error creating settings:', createError);
-          throw createError;
+          // Settings creation failed - this is okay for new users
+          // They can continue using the app without chatbot settings
+          setLoading(false);
+          return;
         }
 
-        console.log('Created new chatbot settings:', newSettings);
-        setSettings(newSettings);
+        if (newSettings) {
+          console.log('Created new chatbot settings:', newSettings);
+          setSettings(newSettings);
+        }
       }
     } catch (error) {
-      console.error('Error fetching chatbot settings:', error);
-      toast({
-        title: "Error",
-        description: "Failed to load chatbot settings",
-        variant: "destructive",
-      });
+      console.error('Error in fetchSettings:', error);
+      // Silently fail for new users without showing error toast
     } finally {
       setLoading(false);
     }

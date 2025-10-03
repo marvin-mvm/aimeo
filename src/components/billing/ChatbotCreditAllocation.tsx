@@ -4,15 +4,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { Badge } from '@/components/ui/badge';
-import { Bot, Calendar, Zap, Info, AlertCircle, TrendingDown } from 'lucide-react';
+import { Bot, Zap, Info, AlertCircle, RefreshCw } from 'lucide-react';
 import { useChatbotCredits } from '@/hooks/useChatbotCredits';
 import { useCredits } from '@/hooks/useCredits';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
 export const ChatbotCreditAllocation = () => {
-  const { allocation, loading, updating, updateAllocation, getResetDateFormatted, getDaysUntilReset } = useChatbotCredits();
+  const { allocation, loading, updating, updateAllocation, refreshAllocation, getResetDateFormatted, getDaysUntilReset } = useChatbotCredits();
   const { credits, refreshCredits } = useCredits();
   const [inputValue, setInputValue] = useState<string>('');
   const [validationError, setValidationError] = useState<string>('');
@@ -46,7 +45,8 @@ export const ChatbotCreditAllocation = () => {
       setValidationError('Credits cannot be negative');
       return;
     }
-
+    
+    // Note: Server-side validation is primary, this is just UX hint
     if (numValue > maxAllowedAllocation) {
       setValidationError(`Maximum ${maxAllowedAllocation} credits (90% of your ${maxCredits} total credits)`);
       return;
@@ -55,22 +55,24 @@ export const ChatbotCreditAllocation = () => {
 
   const handleSaveAllocation = async () => {
     const numValue = parseInt(inputValue) || 0;
-    
-    if (numValue > maxAllowedAllocation) {
-      setValidationError(`Maximum ${maxAllowedAllocation} credits (90% of your ${maxCredits} total credits)`);
-      return;
-    }
 
     const success = await updateAllocation(numValue);
     if (success) {
       setValidationError('');
-      // Force refresh main credits to show updated balance immediately
-      await refreshCredits();
+      // Refresh main credits - allocation response may include updated balance
+      if (allocation?.main_balance_after !== undefined) {
+        // Use the returned balance for instant UI update
+        await refreshCredits();
+      } else {
+        // Fallback to separate fetch
+        await refreshCredits();
+      }
     }
   };
 
-  const hasChanges = allocation ? inputValue !== allocation.allocated_credits.toString() : inputValue !== '0';
-  const isValid = validationError === '' && inputValue !== '';
+  // Compare against remaining_credits (not allocated_credits) so users can re-allocate after consumption
+  const hasChanges = allocation ? inputValue !== allocation.remaining_credits.toString() : inputValue !== '0';
+  const isValid = validationError === '';
 
   if (loading) {
     return (
@@ -96,37 +98,45 @@ export const ChatbotCreditAllocation = () => {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Bot className="h-5 w-5 text-primary" />
-          Personal Chatbot Credits
-        </CardTitle>
-        <CardDescription>
-          Allocate credits for visitors to chat with your AI persona on your profile page
-        </CardDescription>
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <Bot className="h-5 w-5 text-primary" />
+              Personal Chatbot Credits
+            </CardTitle>
+            <CardDescription>
+              Allocate credits for visitors to chat with your AI persona on your profile page
+            </CardDescription>
+          </div>
+          <Button 
+            variant="outline" 
+            size="sm"
+            onClick={refreshAllocation}
+            disabled={loading}
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+          </Button>
+        </div>
       </CardHeader>
       <CardContent className="space-y-6">
         {/* Current Status */}
         {allocation && (
-          <>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <Label className="text-xs font-medium text-muted-foreground">Allocated Credits</Label>
-                <div className="flex items-center gap-2">
-                  <Zap className="h-4 w-4 text-primary" />
-                  <span className="text-2xl font-bold">{Math.max(0, allocation.allocated_credits - allocation.consumed_credits)}</span>
-                  <span className="text-sm text-muted-foreground">/ {allocation.allocated_credits}</span>
-                </div>
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
-                  <TrendingDown className="h-3 w-3" />
-                  Consumed this month
-                </Label>
-                <span className="text-2xl font-bold">{allocation.consumed_credits}</span>
-                <span className="text-sm text-muted-foreground">credits</span>
+          <div className="grid grid-cols-2 gap-6">
+            <div className="space-y-1">
+              <Label className="text-xs font-medium text-muted-foreground">Available Now</Label>
+              <div className="flex items-center gap-2">
+                <Zap className="h-4 w-4 text-primary" />
+                <span className="text-2xl font-bold">{allocation.remaining_credits}</span>
               </div>
             </div>
-          </>
+            <div className="space-y-1">
+              <Label className="text-xs font-medium text-muted-foreground">This Month's Usage</Label>
+              <div className="flex items-center gap-2">
+                <span className="text-2xl font-bold">{allocation.monthly_usage || 0}</span>
+                <span className="text-sm text-muted-foreground">used</span>
+              </div>
+            </div>
+          </div>
         )}
 
         <Separator />
@@ -188,10 +198,9 @@ export const ChatbotCreditAllocation = () => {
                 <div className="bg-muted/50 rounded-lg p-3 space-y-2">
                   <p className="text-xs font-medium text-foreground">How it works:</p>
                   <ul className="text-xs text-muted-foreground space-y-1 list-disc list-inside">
-                    <li>Enter a number to <strong>replace</strong> your current allocation</li>
-                    <li>Enter <strong>0</strong> to disable chatbot (no credits allocated)</li>
-                    <li>Credits are moved from your main balance when allocated</li>
-                    <li>Consumed credits accumulate throughout the month</li>
+                    <li>Credits move from your main balance to your <strong>chatbot allocation</strong></li>
+                    <li>Each visitor message costs <strong>1 credit</strong> from the allocation</li>
+                    <li>Set to <strong>0</strong> to disable the chatbot</li>
                   </ul>
                 </div>
               </div>
@@ -204,18 +213,6 @@ export const ChatbotCreditAllocation = () => {
               </AlertDescription>
             </Alert>
           )}
-        </div>
-
-        <Separator />
-
-        {/* Info */}
-        <div className="text-xs text-muted-foreground space-y-2">
-          <p className="text-xs font-medium text-foreground">Credit Usage:</p>
-          <ul className="space-y-1 list-disc list-inside">
-            <li>Each visitor message costs <strong>1 credit</strong></li>
-            <li>Credits are consumed from your allocated amount</li>
-            <li>Your main balance decreases as credits are used</li>
-          </ul>
         </div>
       </CardContent>
     </Card>

@@ -185,8 +185,8 @@ Deno.serve(async (req) => {
           .select(`
             id, name, surname, nickname, bio, country, points, ai_summary, slug, created_at, avatar_url
           `)
-          .gt('points', 0)
-          .order('points', { ascending: false })
+          .eq('is_public', true)
+          .order('created_at', { ascending: false })
           .limit(limit);
           
         if (error) {
@@ -222,7 +222,7 @@ Deno.serve(async (req) => {
         let profileQuery = supabase
           .from('profiles')
           .select(`
-            id, name, surname, nickname, bio, country, age, points, ai_summary, slug, created_at, avatar_url
+            id, name, surname, nickname, bio, country, age, points, ai_summary, slug, created_at, avatar_url, user_id, is_public, menu_visibility
           `);
 
         if (isUUID) {
@@ -241,6 +241,29 @@ Deno.serve(async (req) => {
           return new Response(
             JSON.stringify({ error: 'Profile not found' }), 
             { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+
+        // Check if requester is the profile owner
+        let isOwner = false;
+        const authHeader = req.headers.get('authorization');
+        if (authHeader) {
+          try {
+            const token = authHeader.replace('Bearer ', '');
+            const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+            if (!authError && user && user.id === profile.user_id) {
+              isOwner = true;
+            }
+          } catch (error) {
+            console.error('Error verifying user:', error);
+          }
+        }
+
+        // If profile is not public and requester is not the owner, deny access
+        if (!profile.is_public && !isOwner) {
+          return new Response(
+            JSON.stringify({ error: 'This profile is private' }), 
+            { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           );
         }
 
@@ -298,7 +321,7 @@ Deno.serve(async (req) => {
     let profileQuery = supabase
       .from('profiles')
       .select(`
-        id, name, surname, nickname, bio, country, age, points, ai_summary, slug, created_at
+        id, name, surname, nickname, bio, country, age, points, ai_summary, slug, created_at, user_id, is_public, menu_visibility
       `);
 
     if (isUUID) {
@@ -321,6 +344,29 @@ Deno.serve(async (req) => {
       return new Response(
         JSON.stringify({ error: 'Profile not found' }), 
         { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Check if requester is the profile owner
+    let isOwner = false;
+    const authHeader = req.headers.get('authorization');
+    if (authHeader) {
+      try {
+        const token = authHeader.replace('Bearer ', '');
+        const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+        if (!authError && user && user.id === profile.user_id) {
+          isOwner = true;
+        }
+      } catch (error) {
+        console.error('Error verifying user:', error);
+      }
+    }
+
+    // If profile is not public and requester is not the owner, deny access
+    if (!profile.is_public && !isOwner) {
+      return new Response(
+        JSON.stringify({ error: 'This profile is private' }), 
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 

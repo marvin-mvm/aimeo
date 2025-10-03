@@ -42,7 +42,7 @@ serve(async (req) => {
 
     console.log('Image generation request from user:', user.id);
 
-    const { prompt } = await req.json();
+    const { prompt, inspirationImage, numberOfImages = 1, width = 1024, height = 1024 } = await req.json();
 
     if (!prompt || typeof prompt !== 'string') {
       return new Response(JSON.stringify({ error: 'Valid prompt is required' }), {
@@ -50,6 +50,9 @@ serve(async (req) => {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
+
+    // Validate and sanitize numberOfImages (1-4)
+    const imageCount = Math.min(Math.max(1, numberOfImages), 4);
 
     // Get feature flags
     const { data: flags, error: flagError } = await supabaseClient
@@ -174,11 +177,25 @@ serve(async (req) => {
         });
       }
 
-      // Increment usage
+      // Check if generating these images would exceed limit
+      if (limit !== 0 && usage && (usage.credits_used + imageCount) > limit) {
+        return new Response(JSON.stringify({ 
+          error: `Generating ${imageCount} image(s) would exceed your monthly limit`,
+          limit,
+          used: usage.credits_used,
+          remaining: limit - usage.credits_used,
+          reset_date: usage.reset_date
+        }), {
+          status: 429,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      // Increment usage by the number of images
       const { error: updateError } = await supabaseClient
         .from('image_generation_usage')
         .update({ 
-          credits_used: (usage?.credits_used || 0) + 1,
+          credits_used: (usage?.credits_used || 0) + imageCount,
           updated_at: new Date().toISOString()
         })
         .eq('user_id', user.id);
@@ -189,71 +206,92 @@ serve(async (req) => {
       }
     }
 
-    // Generate image using Lovable AI
-    console.log('Generating image with prompt:', prompt);
+    // Generate images using Lovable AI
+    console.log('Generating', imageCount, 'image(s) with prompt:', prompt);
+    console.log('Image size:', width, 'x', height);
+    console.log('Has inspiration image:', !!inspirationImage);
     
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (!LOVABLE_API_KEY) {
       throw new Error('LOVABLE_API_KEY not configured');
     }
 
-    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'google/gemini-2.5-flash-image-preview',
-        messages: [
-          {
-            role: 'user',
-            content: prompt
+    // Generate multiple images by making separate requests
+    const imagePromises = Array.from({ length: imageCount }, async (_, index) => {
+      console.log(`Generating image ${index + 1} of ${imageCount}...`);
+      
+      // Build the message content
+      const messageContent: any[] = [
+        {
+          type: 'text',
+          text: `${prompt} (Image dimensions: ${width}x${height})`
+        }
+      ];
+
+      // Add inspiration image if provided
+      if (inspirationImage) {
+        messageContent.push({
+          type: 'image_url',
+          image_url: {
+            url: inspirationImage // Can be base64 or URL
           }
-        ],
-        modalities: ['image', 'text']
-      }),
+        });
+      }
+
+      const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'google/gemini-2.5-flash-image-preview',
+          messages: [
+            {
+              role: 'user',
+              content: messageContent
+            }
+          ],
+          modalities: ['image', 'text']
+        }),
+      });
+
+      if (!aiResponse.ok) {
+        const errorText = await aiResponse.text();
+        console.error('AI Gateway error:', aiResponse.status, errorText);
+        
+        if (aiResponse.status === 429) {
+          throw new Error('Rate limit exceeded. Please try again later.');
+        }
+        
+        if (aiResponse.status === 402) {
+          throw new Error('AI service payment required. Please contact support.');
+        }
+
+        throw new Error(`AI Gateway error: ${aiResponse.status} ${errorText}`);
+      }
+
+      const aiData = await aiResponse.json();
+      const imageUrl = aiData.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+      
+      if (!imageUrl) {
+        console.error('No image URL in response:', aiData);
+        throw new Error('Failed to generate image');
+      }
+
+      console.log(`Image ${index + 1} generated successfully`);
+      return imageUrl;
     });
 
-    if (!aiResponse.ok) {
-      const errorText = await aiResponse.text();
-      console.error('AI Gateway error:', aiResponse.status, errorText);
-      
-      if (aiResponse.status === 429) {
-        return new Response(JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }), {
-          status: 429,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
-      }
-      
-      if (aiResponse.status === 402) {
-        return new Response(JSON.stringify({ error: 'AI service payment required. Please contact support.' }), {
-          status: 402,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
-      }
+    // Wait for all images to be generated
+    const images = await Promise.all(imagePromises);
 
-      throw new Error(`AI Gateway error: ${aiResponse.status} ${errorText}`);
-    }
-
-    const aiData = await aiResponse.json();
-    console.log('AI Response received');
-
-    const imageUrl = aiData.choices?.[0]?.message?.images?.[0]?.image_url?.url;
-    
-    if (!imageUrl) {
-      console.error('No image URL in response:', aiData);
-      return new Response(JSON.stringify({ error: 'Failed to generate image' }), {
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    console.log('Image generated successfully');
+    console.log(`All ${images.length} image(s) generated successfully`);
 
     return new Response(JSON.stringify({ 
-      imageUrl,
-      prompt
+      images,
+      prompt,
+      count: images.length
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 200,

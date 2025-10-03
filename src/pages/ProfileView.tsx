@@ -26,14 +26,16 @@ import { useCrawlerDetection } from "@/hooks/useCrawlerDetection";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useMenuVisibility } from "@/hooks/useMenuVisibility";
+import { ProfileSetupInstructions } from "@/components/profile/ProfileSetupInstructions";
 
 const ProfileView = () => {
   const { id: profileId } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { profile, loading, user } = useProfileView(profileId);
   const { credits, loading: creditsLoading, refreshCredits } = useCredits();
-  const { isVisible } = useMenuVisibility((profile as any)?.user_id);
+  const { isVisible } = useMenuVisibility(profile?.user_id);
   const { userProfile } = useUserProfile();
+  const [isChatbotEnabled, setIsChatbotEnabled] = useState<boolean | null>(null);
   
   const handleCreateProfileClick = () => {
     if (user) {
@@ -51,6 +53,33 @@ const ProfileView = () => {
   const { isCrawler } = useCrawlerDetection();
   const [crawlerHtmlContent, setCrawlerHtmlContent] = useState<string>('');
   const [selectedSection, setSelectedSection] = useState<string | null>(null);
+
+  // Fetch chatbot enabled status
+  useEffect(() => {
+    const fetchChatbotStatus = async () => {
+      if (!(profile as any)?.id) return;
+      
+      try {
+        const { data, error } = await supabase.rpc('get_or_create_chatbot_settings', {
+          profile_uuid: (profile as any).id
+        });
+        
+        if (error) {
+          console.error('Error fetching chatbot status:', error);
+          setIsChatbotEnabled(true);
+          return;
+        }
+        
+        const settings = Array.isArray(data) ? data[0] : data;
+        setIsChatbotEnabled(settings?.enabled ?? true);
+      } catch (error) {
+        console.error('Error in fetchChatbotStatus:', error);
+        setIsChatbotEnabled(true);
+      }
+    };
+    
+    fetchChatbotStatus();
+  }, [(profile as any)?.id]);
 
   // Fetch crawler-optimized HTML content
   useEffect(() => {
@@ -130,18 +159,106 @@ ${data.content || data}
     );
   }
 
+  // Determine what to show based on profile state and user authentication
+  const isOwnProfile = user?.id === profile?.user_id;
+  const isProfilePrivate = profile?.is_public === false;
+
   if (!profile) {
     return (
-      <ResponsiveLayout>
-        <ResponsiveContainer className="py-8">
-          <div className="text-center py-12">
-            <User className="w-12 h-12 text-[hsl(var(--tt-muted-text))] mx-auto mb-4" />
-            <ResponsiveHeading level={3} className="text-lg font-medium text-[hsl(var(--tt-primary-dark))] mb-2">Profile not found</ResponsiveHeading>
-            <ResponsiveParagraph size="sm" className="text-sm text-[hsl(var(--tt-muted-text))] mb-4">The profile you're looking for doesn't exist.</ResponsiveParagraph>
-            <Button onClick={handleBackClick}>Go back to Search</Button>
-          </div>
-        </ResponsiveContainer>
-      </ResponsiveLayout>
+      <div className="min-h-screen bg-[hsl(var(--tt-background))]">
+        <Header
+          user={user}
+          userProfile={userProfile}
+          activeTab="search"
+          onTabChange={handleTabChange}
+          onCreateProfileClick={handleCreateProfileClick}
+        />
+        <ResponsiveLayout>
+          <ResponsiveContainer className="py-8">
+            <div className="text-center py-12 max-w-2xl mx-auto">
+              <User className="w-16 h-16 text-[hsl(var(--tt-muted-text))] mx-auto mb-6" />
+              <ResponsiveHeading level={2} className="text-2xl font-semibold text-[hsl(var(--tt-primary-dark))] mb-4">
+                Profile Not Available
+              </ResponsiveHeading>
+              <div className="bg-[hsl(var(--tt-background))]/80 border border-[hsl(var(--tt-border))] rounded-lg p-6 mb-6">
+                <ResponsiveParagraph size="base" className="text-[hsl(var(--tt-muted-text))]">
+                  This profile is either private or doesn't exist yet.
+                </ResponsiveParagraph>
+              </div>
+              <div className="flex justify-center gap-4">
+                <Button onClick={() => navigate('/search')} variant="outline">
+                  Back to Search
+                </Button>
+                {!user && (
+                  <Button onClick={() => navigate('/auth')}>
+                    Sign In
+                  </Button>
+                )}
+              </div>
+            </div>
+          </ResponsiveContainer>
+        </ResponsiveLayout>
+      </div>
+    );
+  }
+
+  // If profile is private and user is viewing their own profile, show setup instructions
+  if (isProfilePrivate && isOwnProfile) {
+    return (
+      <div className="min-h-screen bg-[hsl(var(--tt-background))]">
+        <Header
+          user={user}
+          userProfile={userProfile}
+          activeTab="search"
+          onTabChange={handleTabChange}
+          onCreateProfileClick={handleCreateProfileClick}
+        />
+        <ResponsiveLayout>
+          <ResponsiveContainer className="py-8">
+            <ProfileSetupInstructions />
+          </ResponsiveContainer>
+        </ResponsiveLayout>
+      </div>
+    );
+  }
+
+  // If profile is private and user is NOT the owner, show "Profile Not Available"
+  if (isProfilePrivate && !isOwnProfile) {
+    return (
+      <div className="min-h-screen bg-[hsl(var(--tt-background))]">
+        <Header
+          user={user}
+          userProfile={userProfile}
+          activeTab="search"
+          onTabChange={handleTabChange}
+          onCreateProfileClick={handleCreateProfileClick}
+        />
+        <ResponsiveLayout>
+          <ResponsiveContainer className="py-8">
+            <div className="text-center py-12 max-w-2xl mx-auto">
+              <User className="w-16 h-16 text-[hsl(var(--tt-muted-text))] mx-auto mb-6" />
+              <ResponsiveHeading level={2} className="text-2xl font-semibold text-[hsl(var(--tt-primary-dark))] mb-4">
+                Profile Not Available
+              </ResponsiveHeading>
+              <div className="bg-[hsl(var(--tt-background))]/80 border border-[hsl(var(--tt-border))] rounded-lg p-6 mb-6">
+                <ResponsiveParagraph size="base" className="text-[hsl(var(--tt-muted-text))]">
+                  This profile is either private or doesn't exist yet.
+                </ResponsiveParagraph>
+              </div>
+              <div className="flex justify-center gap-4">
+                <Button onClick={() => navigate('/search')} variant="outline">
+                  Back to Search
+                </Button>
+                {!user && (
+                  <Button onClick={() => navigate('/auth')}>
+                    Sign In
+                  </Button>
+                )}
+              </div>
+            </div>
+          </ResponsiveContainer>
+        </ResponsiveLayout>
+      </div>
     );
   }
 
@@ -168,68 +285,76 @@ ${data.content || data}
               </Button>
             </div>
 
-            <div className="space-y-12 max-w-6xl mx-auto">
-              {/* AI Persona Card and Personal Chatbot - Side by Side */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+            <div className="space-y-12 max-w-6xl mx-auto px-4 sm:px-6">
+              {/* AI Persona Card and Personal Chatbot - Responsive Dynamic Layout */}
+              <div className={`transition-all duration-500 ease-in-out ${
+                isChatbotEnabled === false 
+                  ? 'flex flex-col items-center gap-8' 
+                  : 'flex flex-col lg:grid lg:grid-cols-2 gap-8 items-start'
+              }`}>
                 {/* AI Persona Card */}
-                <div className="flex justify-center lg:justify-end">
-                  <div className="w-full max-w-md">
-                    <ProfileShowcaseCard 
-                      profile={{
-                        name: profile.name,
-                        surname: profile.surname || '',
-                        age: 0, // Not available in profileView data
-                        country: profile.country || '',
-                        bio: profile.bio || '',
-                        socialLinks: profile.social_links?.map(link => ({
-                          id: link.id,
-                          platform: link.platform || 'unknown',
-                          url: link.url,
-                          post_url: undefined,
-                          verification_status: undefined,
-                          verification_code: undefined,
-                          verification_date: undefined
-                        })) || [],
-                        workPlatformLinks: [], // Not available in profileView data
-                        links: profile.links?.map(link => ({
-                          id: link.id,
-                          url: link.url,
-                          title: link.title,
-                          description: link.description,
-                          scraped_at: '2024-01-01' // Mark as scraped to show in source links
-                        })) || [],
-                        projects: profile.projects || [],
-                        products: profile.products || [],
-                        services: profile.services || [],
-                        offers: profile.offers || [],
-                        asks: profile.asks || [],
-                        avatar_url: '',
-                        workDescription: profile.bio || '',
-                        aiSummary: profile.ai_summary || ''
-                      }}
-                      mockStats={{
-                        totalProducts: profile.products?.length || 0,
-                        totalOffers: profile.offers?.length || 0,
-                        totalAsks: profile.asks?.length || 0,
-                        totalProjects: profile.projects?.length || 0
-                      }}
-                    />
-                  </div>
+                <div className={`w-full transition-all duration-500 ease-in-out ${
+                  isChatbotEnabled === false 
+                    ? 'max-w-md mx-auto' 
+                    : 'max-w-md mx-auto lg:mx-0 lg:ml-auto'
+                }`}>
+                  <ProfileShowcaseCard 
+                    profile={{
+                      name: profile.name,
+                      surname: profile.surname || '',
+                      age: 0, // Not available in profileView data
+                      country: profile.country || '',
+                      bio: profile.bio || '',
+                      socialLinks: profile.social_links?.map(link => ({
+                        id: link.id,
+                        platform: link.platform || 'unknown',
+                        url: link.url,
+                        post_url: undefined,
+                        verification_status: undefined,
+                        verification_code: undefined,
+                        verification_date: undefined
+                      })) || [],
+                      workPlatformLinks: [], // Not available in profileView data
+                      links: profile.links?.map(link => ({
+                        id: link.id,
+                        url: link.url,
+                        title: link.title,
+                        description: link.description,
+                        scraped_at: '2024-01-01' // Mark as scraped to show in source links
+                      })) || [],
+                      projects: profile.projects || [],
+                      products: profile.products || [],
+                      services: profile.services || [],
+                      offers: profile.offers || [],
+                      asks: profile.asks || [],
+                      avatar_url: '',
+                      workDescription: profile.bio || '',
+                      aiSummary: profile.ai_summary || ''
+                    }}
+                    mockStats={{
+                      totalProducts: profile.products?.length || 0,
+                      totalOffers: profile.offers?.length || 0,
+                      totalAsks: profile.asks?.length || 0,
+                      totalProjects: profile.projects?.length || 0
+                    }}
+                  />
                 </div>
 
-                {/* Personal Chatbot */}
-                <div className="flex justify-center lg:justify-start">
-                  <div className="w-full max-w-md h-[500px]">
-                    <PersonalChatbot 
-                      profileId={profileId}
-                      profileName={`${profile.name} ${profile.surname || ''}`.trim()}
-                      onCreditConsumed={
-                        // Only refresh credits if the logged-in user is the profile owner
-                        user?.id === (profile as any)?.user_id ? refreshCredits : undefined
-                      }
-                    />
+                {/* Personal Chatbot - Only render if enabled */}
+                {isChatbotEnabled && (
+                  <div className="w-full max-w-md mx-auto lg:mx-0 lg:mr-auto transition-all duration-500 ease-in-out">
+                    <div className="h-[500px]">
+                      <PersonalChatbot 
+                        profileId={(profile as any)?.id}
+                        profileName={`${profile.name} ${profile.surname || ''}`.trim()}
+                        onCreditConsumed={
+                          // Only refresh credits if the logged-in user is the profile owner
+                          user?.id === (profile as any)?.user_id ? refreshCredits : undefined
+                        }
+                      />
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
 
               {/* Stats Grid - Same width as persona card */}
@@ -245,7 +370,7 @@ ${data.content || data}
                   }}
                   selectedSection={selectedSection}
                   onSectionClick={handleSectionClick}
-                  profileUserId={(profile as any)?.user_id}
+                  profileUserId={profile?.user_id}
                 />
               </div>
 

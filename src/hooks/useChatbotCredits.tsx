@@ -5,9 +5,12 @@ import { useToast } from '@/hooks/use-toast';
 export interface ChatbotAllocation {
   id?: string;
   allocated_credits: number;
+  allocation_consumed: number;
   consumed_credits: number;
   remaining_credits: number;
   reset_date: string;
+  main_balance_after?: number;
+  monthly_usage?: number; // Current month's total consumed credits (optional during loading)
 }
 
 export const useChatbotCredits = () => {

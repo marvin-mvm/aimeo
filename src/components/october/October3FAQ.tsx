@@ -10,6 +10,10 @@ const faqItems = [
   {
     question: "What's the difference between Aimeo, ChatGPT, Gemini, and Perplexity?",
     answer: "While ChatGPT, Gemini, and Perplexity are general-purpose AI assistants designed to answer broad queries by pulling from the open web, Aimeo is a purpose-built marketplace. Aimeo's AI only searches its own verified database of personas, offers, and listings — delivering focused, high-quality, and human-contextual results tailored for real-world transactions. Think of it as a smart local guide, not a general encyclopedia."
+  },
+  {
+    question: "Who owns and operates Aimeo.ai?",
+    answer: "Aimeo.ai is currently operated and managed by ONX Epoxy Trading, an e-commerce company based in the Philippines.\n\nFor paid services, your official PayPal invoice will reflect ONX Epoxy Trading. This operational setup is temporary, allowing for faster deployment and service delivery while the formal, dedicated legal entity for Aimeo.ai is established."
   }
 ];
 

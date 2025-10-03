@@ -7,6 +7,7 @@ import { useUserProfile } from "@/hooks/useUserProfile";
 import { ResponsiveLayout } from "@/components/responsive/ResponsiveLayout";
 import { useState, useEffect } from "react";
 import { SearchType } from "@/components/search/SearchTypeToggle";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
 
 const Search = () => {
   const navigate = useNavigate();
@@ -16,6 +17,14 @@ const Search = () => {
   const [showSearchInterface, setShowSearchInterface] = useState(true);
   const [initialMessage, setInitialMessage] = useState<string>("");
   const [initialSearchType, setInitialSearchType] = useState<SearchType>('persona');
+  const { isAdmin } = useIsAdmin();
+
+  // Redirect non-admin users to home page
+  useEffect(() => {
+    if (user && !isAdmin) {
+      navigate("/");
+    }
+  }, [user, isAdmin, navigate]);
 
   // Check for URL parameters on component mount
   useEffect(() => {

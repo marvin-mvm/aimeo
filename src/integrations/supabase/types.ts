@@ -211,6 +211,36 @@ export type Database = {
           },
         ]
       }
+      chatbot_usage_analytics: {
+        Row: {
+          created_at: string
+          id: string
+          month_year: string
+          total_consumed: number
+          total_visitor_messages: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          month_year: string
+          total_consumed?: number
+          total_visitor_messages?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          month_year?: string
+          total_consumed?: number
+          total_visitor_messages?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       conversation_messages: {
         Row: {
           content: string
@@ -591,6 +621,7 @@ export type Database = {
           created_at: string
           faq: string | null
           id: string
+          is_public: boolean
           menu_visibility: Json | null
           name: string
           nickname: string | null
@@ -609,6 +640,7 @@ export type Database = {
           created_at?: string
           faq?: string | null
           id?: string
+          is_public?: boolean
           menu_visibility?: Json | null
           name: string
           nickname?: string | null
@@ -627,6 +659,7 @@ export type Database = {
           created_at?: string
           faq?: string | null
           id?: string
+          is_public?: boolean
           menu_visibility?: Json | null
           name?: string
           nickname?: string | null
@@ -903,6 +936,16 @@ export type Database = {
       }
     }
     Functions: {
+      allocate_chatbot_credits: {
+        Args: { p_new_allocation: number; p_user_id: string }
+        Returns: {
+          error_message: string
+          main_balance_after: number
+          new_allocated: number
+          new_remaining: number
+          success: boolean
+        }[]
+      }
       check_guest_search_limit: {
         Args: { p_ip_address: unknown }
         Returns: {
@@ -946,8 +989,18 @@ export type Database = {
         }[]
       }
       consume_chatbot_credits: {
-        Args: { p_credits_to_consume: number; p_user_id: string }
-        Returns: boolean
+        Args:
+          | {
+              p_credits_to_consume: number
+              p_idempotency_key?: string
+              p_user_id: string
+            }
+          | { p_credits_to_consume: number; p_user_id: string }
+        Returns: {
+          error_message: string
+          remaining: number
+          success: boolean
+        }[]
       }
       consume_credits: {
         Args: {

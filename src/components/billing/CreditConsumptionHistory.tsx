@@ -33,7 +33,15 @@ export const CreditConsumptionHistory = () => {
           return;
         }
 
-        setTransactions(data || []);
+        // Filter out allocation changes - only show actual consumption
+        const consumptionTransactions = (data || []).filter(
+          (transaction) => {
+            const metadata = transaction.action_metadata as any;
+            return metadata?.operation !== 'allocation_change';
+          }
+        );
+
+        setTransactions(consumptionTransactions);
       } catch (error) {
         console.error('Error:', error);
       } finally {

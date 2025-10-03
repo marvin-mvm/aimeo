@@ -1,11 +1,12 @@
 
 import { useState, useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Loader2 } from "lucide-react";
@@ -24,6 +25,7 @@ const Auth = () => {
   const [loading, setLoading] = useState(false);
   const [resetMode, setResetMode] = useState(false);
   const [resetSent, setResetSent] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -31,26 +33,16 @@ const Auth = () => {
     // Check if user is already logged in
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
-        // Check for stored persona data from AI-ME flow
-        const storedPersonaData = localStorage.getItem('aimeo-generated-persona');
-        if (storedPersonaData) {
-          navigate("/myprofile");
-        } else {
-          navigate("/");
-        }
+        // Always redirect to myprofile for authenticated users
+        navigate("/myprofile");
       }
     });
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_IN' && session) {
-        // Check for stored persona data from AI-ME flow
-        const storedPersonaData = localStorage.getItem('aimeo-generated-persona');
-        if (storedPersonaData) {
-          navigate("/myprofile");
-        } else {
-          navigate("/");
-        }
+        // Always redirect to myprofile after successful sign-in or sign-up
+        navigate("/myprofile");
       }
     });
 
@@ -84,6 +76,17 @@ const Auth = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Check terms acceptance for signup
+    if (isSignUp && !acceptedTerms) {
+      toast({
+        title: "Terms Required",
+        description: "You must accept the Terms of Service to create an account.",
+        variant: "destructive"
+      });
+      return;
+    }
+    
     setLoading(true);
 
     try {
@@ -258,12 +261,41 @@ const Auth = () => {
                 minLength={6}
               />
             </div>
+
+            {isSignUp && (
+              <div className="flex items-start space-x-2 pt-2">
+                <Checkbox
+                  id="terms"
+                  checked={acceptedTerms}
+                  onCheckedChange={(checked) => setAcceptedTerms(checked as boolean)}
+                  required
+                />
+                <div className="grid gap-1.5 leading-none">
+                  <label
+                    htmlFor="terms"
+                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                  >
+                    I accept the{" "}
+                    <Link 
+                      to="/terms" 
+                      className="text-purple-600 hover:text-purple-800 underline"
+                      target="_blank"
+                    >
+                      Terms of Service
+                    </Link>
+                  </label>
+                  <p className="text-xs text-muted-foreground">
+                    By accepting, you acknowledge the risks of making your profile public, including data mining and potential misuse.
+                  </p>
+                </div>
+              </div>
+            )}
             
             <Button 
               type="submit" 
               variant="theme"
               className="w-full" 
-              disabled={loading}
+              disabled={loading || (isSignUp && !acceptedTerms)}
             >
               {loading ? "Loading..." : (isSignUp ? "Sign Up" : "Sign In")}
             </Button>

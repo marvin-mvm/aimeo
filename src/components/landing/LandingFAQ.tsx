@@ -65,6 +65,10 @@ const faqItems: FAQItem[] = [
   {
     question: "How do I get updates about Aimeo.ai?",
     answer: "Follow us on our official social media accounts:\n• X (Twitter): <a href=\"https://x.com/aimeo_ai\" target=\"_blank\" rel=\"noopener noreferrer\" className=\"text-blue-600 hover:text-blue-800 underline\">https://x.com/aimeo_ai</a>\n• Facebook: <a href=\"https://facebook.com/aimeoai\" target=\"_blank\" rel=\"noopener noreferrer\" className=\"text-blue-600 hover:text-blue-800 underline\">https://facebook.com/aimeoai</a>\n\nOr join our <a href=\"https://tally.so/r/waXqGy\" target=\"_blank\" rel=\"noopener noreferrer\" className=\"text-blue-600 hover:text-blue-800 underline\">waitlist</a> to stay informed."
+  },
+  {
+    question: "Who owns and operates Aimeo.ai?",
+    answer: "Aimeo.ai is currently operated and managed by ONX Epoxy Trading, an e-commerce company based in the Philippines.\n\nFor paid services, your official PayPal invoice will reflect ONX Epoxy Trading. This operational setup is temporary, allowing for faster deployment and service delivery while the formal, dedicated legal entity for Aimeo.ai is established."
   }
 ];
 

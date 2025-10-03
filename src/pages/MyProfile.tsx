@@ -6,6 +6,11 @@ import { AISummary } from "@/components/profile/AISummary";
 import { AimeoMarkdown } from "@/components/profile/AimeoMarkdown";
 import { ProfileShowcaseCard } from "@/components/profile/ProfileShowcaseCard";
 import { ChatbotCreditIndicator } from "@/components/profile/ChatbotCreditIndicator";
+import { October3PromoSection } from "@/components/october/October3PromoSection";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { EyeOff, Settings } from "lucide-react";
+import { Link } from "react-router-dom";
+import { LandingFooter } from "@/components/landing/LandingFooter";
 
 import { ProfileStats } from "@/components/profile/dashboard/ProfileStats";
 import Header from "@/components/Header";
@@ -136,8 +141,26 @@ const MyProfile = () => {
         onTabChange={handleTabChange}
         onCreateProfileClick={handleCreateProfileClick}
       />
+      <October3PromoSection 
+        buttonText="Generate Now"
+        buttonLink="/image-generator"
+      />
       <div className="p-6">
         <div className="max-w-7xl mx-auto space-y-6">
+          {/* Private Account Alert Banner */}
+          {profile.is_public === false && (
+            <Alert className="border-amber-500 bg-amber-50 dark:bg-amber-950/20">
+              <EyeOff className="h-5 w-5 text-amber-600 dark:text-amber-500" />
+              <AlertDescription className="ml-2 text-amber-900 dark:text-amber-100">
+                Your account is private. You can set it to public anytime from the{" "}
+                <Link to="/settings" className="font-semibold underline hover:text-amber-700 dark:hover:text-amber-300">
+                  Settings page
+                </Link>
+                .
+              </AlertDescription>
+            </Alert>
+          )}
+
           {/* Page Header */}
           <div className="flex items-center justify-between">
             <div>
@@ -203,6 +226,7 @@ const MyProfile = () => {
 
         </div>
       </div>
+      <LandingFooter />
     </div>
   );
 };

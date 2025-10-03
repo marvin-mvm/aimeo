@@ -18,7 +18,10 @@ export const MobileNavigation = ({
 }: MobileNavigationProps) => {
   const [isOpen, setIsOpen] = useState(false);
 
-  const handleTabClick = (tab: TabType) => {
+  const handleTabClick = (tab: TabType, disabled?: boolean) => {
+    if (disabled) {
+      return; // Don't do anything if disabled
+    }
     if (tab === 'profile') {
       // Handle profile navigation with authentication check
       onCreateProfileClick(); // This already has the auth logic
@@ -28,10 +31,8 @@ export const MobileNavigation = ({
     setIsOpen(false);
   };
 
-  const navigationItems = [
-    { id: 'search', label: 'AI Search', tab: 'search' as TabType },
-    { id: 'chats', label: 'Chats', tab: 'search' as TabType },
-  ];
+  // Remove navigation items from mobile menu
+  const navigationItems: any[] = [];
 
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
@@ -51,14 +52,19 @@ export const MobileNavigation = ({
         </SheetHeader>
         <nav className="flex flex-col p-4 space-y-2">
           {navigationItems.map((item) => (
-            <Button
-              key={item.id}
-              variant={activeTab === item.tab ? 'default' : 'ghost'}
-              onClick={() => handleTabClick(item.tab)}
-              className="justify-start text-left w-full"
-            >
-              {item.label}
-            </Button>
+            <div key={item.id} className="flex items-center gap-2">
+              <Button
+                variant={activeTab === item.tab ? 'default' : 'ghost'}
+                onClick={() => handleTabClick(item.tab, item.disabled)}
+                className="justify-start text-left flex-1"
+                disabled={item.disabled}
+              >
+                {item.label}
+              </Button>
+              {item.comingSoon && (
+                <span className="text-xs text-muted-foreground whitespace-nowrap">Coming soon</span>
+              )}
+            </div>
           ))}
         </nav>
       </SheetContent>

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { FacebookPixelEvents } from "@/utils/facebookPixel";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { October3AnnouncementBar } from "@/components/october/October3AnnouncementBar";
+import { October3PromoSection } from "@/components/october/October3PromoSection";
 import { October3Hero } from "@/components/october/October3Hero";
 import { October3Value } from "@/components/october/October3Value";
 import { October3AIIdentity } from "@/components/october/October3AIIdentity";
@@ -23,13 +24,14 @@ const October3Landing = () => {
       navigate('/myprofile');
     } else {
       FacebookPixelEvents.lead(0, 'USD', 'Sign Up Click');
-      navigate('/auth');
+      navigate('/auth?mode=signup');
     }
   };
 
   return (
     <div className="min-h-screen bg-slate-950">
       <October3AnnouncementBar />
+      <October3PromoSection />
       <main className="flex-1">
         <October3Hero onGetStarted={handleGetStarted} />
         <October3LogoSlider />

@@ -11,6 +11,7 @@ import OctoberLanding from "./pages/OctoberLanding";
 import October1Landing from "./pages/October1Landing";
 import October2Landing from "./pages/October2Landing";
 import October3Landing from "./pages/October3Landing";
+import October4Landing from "./pages/October4Landing";
 import AISearch from "./pages/AISearch";
 import Search from "./pages/Search";
 import Auth from "./pages/Auth";
@@ -20,6 +21,7 @@ import Settings from "./pages/Settings";
 import Billing from "./pages/Billing";
 import Credits from "./pages/Credits";
 import ImageGeneration from "./pages/ImageGeneration";
+import TermsOfService from "./pages/TermsOfService";
 import { FacebookPixelProvider } from "@/components/FacebookPixelProvider";
 import { TierProvider } from "@/contexts/TierContext";
 import NotFound from "./pages/NotFound";
@@ -40,17 +42,20 @@ const App = () => (
         <FacebookPixelProvider>
           <TierProvider>
             <Routes>
-            <Route path="/" element={<AimeoLanding />} />
+            <Route path="/" element={<October3Landing />} />
+            <Route path="/shippedweek6" element={<AimeoLanding />} />
             <Route path="/waitlist" element={<AiMeWaitlist />} />
             <Route path="/ecom" element={<EcomLanding />} />
           <Route path="/october" element={<OctoberLanding />} />
           <Route path="/october1" element={<October1Landing />} />
           <Route path="/october2" element={<October2Landing />} />
           <Route path="/october3" element={<October3Landing />} />
+          <Route path="/october4" element={<October4Landing />} />
             <Route path="/landing" element={<Landing />} />
             <Route path="/search" element={<Search />} />
             <Route path="/ai-search" element={<AISearch />} />
             <Route path="/auth" element={<Auth />} />
+            <Route path="/terms" element={<TermsOfService />} />
             <Route path="/myprofile" element={<MyProfile />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/credits" element={<Credits />} />

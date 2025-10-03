@@ -9,21 +9,28 @@ interface LandingHeroProps {
 
 export const LandingHero = ({ onJoinWaitlist, onPreviewApp }: LandingHeroProps) => {
   return (
-    <section className="py-16 sm:py-24 lg:py-[60px]">
-      <ResponsiveContainer className="text-center">
+    <section className="py-16 sm:py-24 lg:py-[60px] relative overflow-hidden bg-slate-950">
+      {/* Background decoration */}
+      <div className="absolute inset-0">
+        <div className="absolute top-0 left-1/4 w-[600px] h-[600px] bg-gradient-to-br from-indigo-500/20 to-purple-500/20 rounded-full blur-3xl"></div>
+        <div className="absolute top-20 right-1/4 w-[500px] h-[500px] bg-gradient-to-br from-purple-500/20 to-pink-500/20 rounded-full blur-3xl"></div>
+        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[400px] h-[400px] bg-gradient-to-br from-blue-500/10 to-indigo-500/10 rounded-full blur-3xl"></div>
+      </div>
+      
+      <ResponsiveContainer className="text-center relative z-10">
         <div className="max-w-5xl mx-auto space-y-8">
           {/* Main Headline */}
-          <ResponsiveHeading level={1} className="leading-tight tracking-tight">
+          <ResponsiveHeading level={1} className="leading-tight tracking-tight text-white">
             Discover{" "}
-            <span className="text-purple-600 italic tracking-tight">persona</span>, get{" "}
-            <span className="text-red-500 italic tracking-tight">leads</span>, build{" "}
-            <span className="text-blue-600 italic tracking-tight">trust</span>,
+            <span className="text-purple-400 italic tracking-tight">persona</span>, get{" "}
+            <span className="text-red-400 italic tracking-tight">leads</span>, build{" "}
+            <span className="text-blue-400 italic tracking-tight">trust</span>,
             <br className="hidden sm:block" />
             <span className="sm:hidden"> </span>accept{" "}
-            <span className="text-amber-600 italic tracking-tight">offers</span>, make{" "}
-            <span className="text-green-600 italic tracking-tight">sales</span>
+            <span className="text-amber-400 italic tracking-tight">offers</span>, make{" "}
+            <span className="text-green-400 italic tracking-tight">sales</span>
             <br />
-            <span className="text-slate-500 text-2xl sm:text-3xl lg:text-4xl">
+            <span className="text-slate-400 text-2xl sm:text-3xl lg:text-4xl">
               - all in one AI-driven space
             </span>
           </ResponsiveHeading>
@@ -37,7 +44,7 @@ export const LandingHero = ({ onJoinWaitlist, onPreviewApp }: LandingHeroProps) 
             >
               Join Waitlist
             </Button>
-            <Button onClick={onPreviewApp} variant="outline" className="border-slate-300 text-slate-700 hover:bg-slate-50 px-8 py-3 text-lg font-semibold rounded-lg" size="lg">
+            <Button onClick={onPreviewApp} variant="outline" className="border-slate-600 text-white hover:bg-slate-800 px-8 py-3 text-lg font-semibold rounded-lg" size="lg">
               Preview App
             </Button>
           </div>

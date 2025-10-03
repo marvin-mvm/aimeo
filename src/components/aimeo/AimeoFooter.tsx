@@ -2,6 +2,7 @@ import { ResponsiveContainer } from "@/components/responsive/ResponsiveContainer
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Twitter, Linkedin, Github, Mail } from "lucide-react";
+import { Link } from "react-router-dom";
 
 export const AimeoFooter = () => {
   return (
@@ -63,8 +64,8 @@ export const AimeoFooter = () => {
               <h3 className="font-semibold mb-4">Support</h3>
               <ul className="space-y-3 text-slate-400">
                 <li><a href="#" className="hover:text-white transition-colors">Help Center</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Privacy Policy</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Terms of Service</a></li>
+                <li><a href="mailto:privacy@aimeo.ai" className="hover:text-white transition-colors">Privacy Policy</a></li>
+                <li><Link to="/terms" className="hover:text-white transition-colors">Terms of Service</Link></li>
                 <li><a href="#" className="hover:text-white transition-colors">Status</a></li>
               </ul>
             </div>

@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import { User as UserIcon, Settings, CreditCard, LogOut, Search, Briefcase, MessageCircle, Coins } from "lucide-react";
+import { Menu, Settings, CreditCard, LogOut, User as UserIcon, Bot, Coins, Search } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useToast } from "@/hooks/use-toast";
 
@@ -71,31 +71,11 @@ const UserDropdown = ({ user, userProfile, onCreateProfileClick }: UserDropdownP
     return `Hi, ${user.email?.split('@')[0] || 'User'}`;
   };
 
-  const handleSettings = () => {
-    navigate('/settings');
-  };
-
-  const handleBilling = () => {
-    navigate('/billing');
-  };
-
-  const handleCredits = () => {
-    navigate('/credits');
-  };
-
-  const handleChats = () => {
-    navigate('/search');
-  };
-
-  const handleAISearch = () => {
-    navigate('/ai-search');
-  };
-
   const handleProfile = () => {
     navigate('/myprofile');
   };
 
-  const handleMyPage = async () => {
+  const handleMyAimeoBot = async () => {
     if (!user?.id) return;
     
     try {
@@ -115,6 +95,18 @@ const UserDropdown = ({ user, userProfile, onCreateProfileClick }: UserDropdownP
       console.error('Error navigating to profile:', error);
       navigate('/myprofile');
     }
+  };
+
+  const handleSettings = () => {
+    navigate('/settings');
+  };
+
+  const handleBilling = () => {
+    navigate('/billing');
+  };
+
+  const handleCredits = () => {
+    navigate('/credits');
   };
 
   // Only show dropdown if userProfile is loaded (to prevent flickering)
@@ -145,27 +137,25 @@ const UserDropdown = ({ user, userProfile, onCreateProfileClick }: UserDropdownP
           )}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-48 bg-white shadow-lg border z-50">
+      <DropdownMenuContent align="end" className="w-56">
         {isMobile && (
           <div className="px-3 py-2 border-b">
             <p className="text-sm text-slate-600">{getGreeting()}</p>
           </div>
         )}
-        <DropdownMenuItem onClick={handleAISearch} className="cursor-pointer">
+        <DropdownMenuItem disabled className="cursor-not-allowed opacity-70">
           <Search className="mr-2 h-4 w-4" />
-          AI Search
+          <span className="flex-1">AI Search</span>
+          <span className="text-xs text-muted-foreground ml-2">Coming soon</span>
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={handleChats} className="cursor-pointer">
-          <MessageCircle className="mr-2 h-4 w-4" />
-          Chats
-        </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem onClick={handleProfile} className="cursor-pointer">
           <UserIcon className="mr-2 h-4 w-4" />
           Profile
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={handleMyPage} className="cursor-pointer">
-          <Briefcase className="mr-2 h-4 w-4" />
-          My Page
+        <DropdownMenuItem onClick={handleMyAimeoBot} className="cursor-pointer">
+          <Bot className="mr-2 h-4 w-4" />
+          My Aimeo bot
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={handleCredits} className="cursor-pointer">

@@ -61,6 +61,7 @@ export const useProfileView = (profileId: string | undefined) => {
 
       const completeProfile: ProfileData = {
         id: profileData.id,
+        user_id: profileData.user_id,
         name: profileData.name,
         surname: profileData.surname,
         bio: profileData.bio,
@@ -70,6 +71,8 @@ export const useProfileView = (profileId: string | undefined) => {
         avatar_url: profileData.avatar_url,
         created_at: profileData.created_at,
         slug: profileData.slug,
+        is_public: profileData.is_public,
+        menu_visibility: profileData.menu_visibility,
         projects,
         links,
         social_links,

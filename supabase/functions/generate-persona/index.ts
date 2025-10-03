@@ -102,17 +102,27 @@ Description: ${scrapedData.description}
 Content:
 ${scrapedData.content.substring(0, 3000)}
 
+CRITICAL INSTRUCTIONS - READ CAREFULLY:
+1. ONLY use information that is EXPLICITLY stated in the provided content above
+2. DO NOT invent, assume, or fabricate ANY details not present in the content
+3. DO NOT add job titles, skills, specializations, or achievements unless they are clearly mentioned in the content
+4. If the content is empty, minimal, or lacks professional information, generate a MINIMAL persona using ONLY the name and location
+5. DO NOT make up website domains, company names, or specific details
+6. When in doubt, provide LESS information rather than inventing details
+
 Create a VERY CONCISE professional persona (MAXIMUM 400 characters including spaces and punctuation):
-- Start with their name and main profession/role
-- Include 2-3 key skills or specializations
-- Mention one notable achievement or focus area
-- Keep it factual and professional
+- Start with their name and location
+- ONLY include profession/role if explicitly stated in the content
+- ONLY include skills or specializations if clearly mentioned in the content
+- ONLY mention achievements if specifically stated in the content
+- If content is minimal, just state: "${fullName} is based in [location]"
 
 CRITICAL: The response must be EXACTLY 400 characters or less. Count every character including spaces and punctuation. Be extremely concise.
 
-Example format: "${fullName} is a [profession] specializing in [key skills]. Known for [achievement/focus]. Expert in [specialization]."
+Example for minimal data: "${fullName} is based in the USA."
+Example for rich data: "${fullName} is a [profession from content] specializing in [skills from content]. Known for [achievement from content]."
 
-Focus on the most important facts from the website content. Third-person narrative style.`
+USE ONLY FACTS FROM THE PROVIDED CONTENT. Third-person narrative style.`
 
     // Call Groq API
     const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -126,7 +136,7 @@ Focus on the most important facts from the website content. Third-person narrati
         messages: [
           {
             role: 'system',
-            content: 'You are an expert at creating EXTREMELY CONCISE professional personas from website content. You must STRICTLY limit responses to 400 characters maximum. Count every character including spaces and punctuation. Extract only the most essential information and present it as a very brief professional profile.'
+            content: 'You are an expert at creating EXTREMELY CONCISE professional personas from website content. CRITICAL RULES: 1) NEVER invent or fabricate information 2) ONLY use facts explicitly stated in the provided content 3) If content is minimal or empty, create a minimal persona with just name and location 4) DO NOT assume job titles, skills, or achievements 5) STRICTLY limit responses to 400 characters maximum 6) When uncertain, provide LESS information rather than inventing details. Your credibility depends on accuracy, not creativity.'
           },
           {
             role: 'user',

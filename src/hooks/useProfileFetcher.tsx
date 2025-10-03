@@ -16,13 +16,8 @@ export const useProfileFetcher = () => {
 
       if (error) {
         console.error('Error fetching profile:', error);
-        if (error.status !== 404) {
-          toast({
-            title: "Error",
-            description: "Failed to load profile. Please try again.",
-            variant: "destructive"
-          });
-        }
+        // Don't show error toast for 404 or when profile doesn't exist
+        // This is normal for new users who haven't completed their profile
         return null;
       }
 
@@ -34,6 +29,7 @@ export const useProfileFetcher = () => {
       // Map the response from the edge function to match expected format
       const completeProfileData = {
         id: response.id,
+        user_id: response.user_id,
         name: response.name,
         surname: response.surname,
         bio: response.bio,
@@ -44,6 +40,8 @@ export const useProfileFetcher = () => {
         avatar_url: response.avatar_url,
         created_at: response.created_at,
         slug: response.slug,
+        is_public: response.is_public,
+        menu_visibility: response.menu_visibility,
         project_count: response.projects?.length || 0,
         social_links_count: response.social_links?.length || 0
       };
@@ -52,11 +50,7 @@ export const useProfileFetcher = () => {
       return completeProfileData;
     } catch (error) {
       console.error('Error fetching profile:', error);
-      toast({
-        title: "Error",
-        description: "Failed to load profile. Please try again.",
-        variant: "destructive"
-      });
+      // Silently handle errors for new users without showing error toast
       return null;
     }
   };

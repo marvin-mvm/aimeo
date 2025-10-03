@@ -4,7 +4,6 @@ import { User } from '@supabase/supabase-js';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { User as UserIcon } from 'lucide-react';
 import UserDropdown from '@/components/UserDropdown';
-import { MobileNavigation } from './MobileNavigation';
 import { ResponsiveContainer } from './ResponsiveContainer';
 import { TabType } from '@/components/TabNavigation';
 import { useResponsive } from '@/hooks/useResponsive';
@@ -51,7 +50,7 @@ export const ResponsiveHeader = ({
     }
   };
 
-  // Remove navigation items to match /ai-search page (no AI Search button)
+  // Remove navigation items from header
   const navigationItems: any[] = [];
 
   // Scale down header by 10% on specific pages for consistency
@@ -79,15 +78,20 @@ export const ResponsiveHeader = ({
               {!isMobile && (
                 <nav className="flex space-x-1 sm:space-x-2">
                   {navigationItems.map((item) => (
-                    <Button
-                      key={item.id}
-                      variant={activeTab === item.tab ? 'default' : 'ghost'}
-                      onClick={() => handleNavClick(item.tab)}
-                      size="sm"
-                      className="text-xs sm:text-sm px-2 sm:px-4"
-                    >
-                      {item.label}
-                    </Button>
+                    <div key={item.id} className="flex items-center gap-2">
+                      <Button
+                        variant={activeTab === item.tab ? 'default' : 'ghost'}
+                        onClick={() => !item.disabled && handleNavClick(item.tab)}
+                        size="sm"
+                        className="text-xs sm:text-sm px-2 sm:px-4"
+                        disabled={item.disabled}
+                      >
+                        {item.label}
+                      </Button>
+                      {item.comingSoon && (
+                        <span className="text-xs text-muted-foreground whitespace-nowrap">Coming soon</span>
+                      )}
+                    </div>
                   ))}
                 </nav>
               )}
