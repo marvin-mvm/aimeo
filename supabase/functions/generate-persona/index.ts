@@ -87,6 +87,67 @@ serve(async (req) => {
     
     console.log(`Generating persona for ${fullName} from ${linkType}:`, scrapedData.url)
 
+    // Validate that we have meaningful content
+    if (!name || name.trim().length === 0) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'Name is required to generate an AI persona',
+          success: false 
+        }),
+        { 
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+        }
+      )
+    }
+
+    // STRICT: Check content length - require at least 150 characters in main content
+    const contentLength = (scrapedData.content || '').trim().length
+    const combinedContent = `${scrapedData.title} ${scrapedData.description} ${scrapedData.content}`
+    const combinedLower = combinedContent.toLowerCase()
+    
+    // Must have substantial content in the main content field
+    if (contentLength < 150) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'Insufficient content: The provided link must contain at least 150 characters describing your professional work, role, or background.',
+          success: false 
+        }),
+        { 
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+        }
+      )
+    }
+    
+    // Check for professional job titles or roles (specific, not generic)
+    const jobTitles = ['developer', 'designer', 'engineer', 'manager', 'specialist', 'consultant', 
+                       'founder', 'ceo', 'cto', 'cfo', 'director', 'analyst', 'architect', 
+                       'coordinator', 'lead', 'head of', 'vp', 'president', 'officer', 'agent',
+                       'coach', 'instructor', 'teacher', 'professor', 'researcher', 'scientist']
+    const hasJobTitle = jobTitles.some(title => combinedLower.includes(title))
+    
+    // Check for professional experience indicators
+    const experienceIndicators = ['i am a', 'i work as', 'i specialize in', 'my role', 'my position',
+                                  'currently working', 'years of experience', 'expertise in', 
+                                  'professional', 'my background', 'i help', 'i build', 'i create',
+                                  'my work', 'my profession', 'working as', 'working in']
+    const hasExperienceIndicator = experienceIndicators.some(indicator => combinedLower.includes(indicator))
+    
+    // STRICT: Must have BOTH sufficient content AND work description
+    if (!hasJobTitle && !hasExperienceIndicator) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'Missing work description: The provided link must clearly describe your professional role, job title, or what you do professionally (e.g., LinkedIn, portfolio, or professional bio).',
+          success: false 
+        }),
+        { 
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+        }
+      )
+    }
+
     const groqApiKey = Deno.env.get('GROQ_API_KEY')
     if (!groqApiKey) {
       throw new Error('GROQ_API_KEY is not configured')
@@ -102,13 +163,14 @@ Description: ${scrapedData.description}
 Content:
 ${scrapedData.content.substring(0, 3000)}
 
-CRITICAL INSTRUCTIONS - READ CAREFULLY:
-1. ONLY use information that is EXPLICITLY stated in the provided content above
-2. DO NOT invent, assume, or fabricate ANY details not present in the content
-3. DO NOT add job titles, skills, specializations, or achievements unless they are clearly mentioned in the content
-4. If the content is empty, minimal, or lacks professional information, generate a MINIMAL persona using ONLY the name and location
-5. DO NOT make up website domains, company names, or specific details
-6. When in doubt, provide LESS information rather than inventing details
+CRITICAL INSTRUCTIONS - YOU MUST FOLLOW THESE RULES:
+1. ONLY use information that is EXPLICITLY stated in the provided content above - this is your ONLY source of truth
+2. NEVER invent, assume, or fabricate ANY details not present in the content
+3. NEVER add job titles, skills, specializations, or achievements unless they are CLEARLY and EXPLICITLY mentioned in the content
+4. DO NOT make up website domains, company names, technologies, or specific details
+5. If you cannot find clear professional information in the content, respond with: "Insufficient professional information available"
+6. When uncertain about ANY detail, OMIT it rather than guessing or inventing
+7. Your credibility depends on accuracy - it is better to say less than to invent information
 
 Create a VERY CONCISE professional persona (MAXIMUM 400 characters including spaces and punctuation):
 - Start with their name and location
@@ -136,7 +198,7 @@ USE ONLY FACTS FROM THE PROVIDED CONTENT. Third-person narrative style.`
         messages: [
           {
             role: 'system',
-            content: 'You are an expert at creating EXTREMELY CONCISE professional personas from website content. CRITICAL RULES: 1) NEVER invent or fabricate information 2) ONLY use facts explicitly stated in the provided content 3) If content is minimal or empty, create a minimal persona with just name and location 4) DO NOT assume job titles, skills, or achievements 5) STRICTLY limit responses to 400 characters maximum 6) When uncertain, provide LESS information rather than inventing details. Your credibility depends on accuracy, not creativity.'
+            content: 'You are an expert at creating EXTREMELY CONCISE professional personas from website content. ABSOLUTE RULES YOU MUST FOLLOW: 1) The provided content is your ONLY source of truth - NEVER use external knowledge 2) NEVER invent, fabricate, or assume ANY information not explicitly stated 3) DO NOT add job titles, skills, technologies, or achievements unless CLEARLY stated in the content 4) If content lacks professional information, respond ONLY with: "Insufficient professional information available" 5) STRICTLY limit responses to 400 characters maximum 6) Your accuracy is MORE important than completeness - when in doubt, say LESS. Inventing information destroys credibility.'
           },
           {
             role: 'user',
@@ -159,6 +221,20 @@ USE ONLY FACTS FROM THE PROVIDED CONTENT. Third-person narrative style.`
 
     if (!persona) {
       throw new Error('No persona generated from AI response')
+    }
+
+    // Check if AI couldn't find enough information
+    if (persona.toLowerCase().includes('insufficient professional information')) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'Unable to generate persona: the provided link does not contain enough professional information about work, career, or business activities.',
+          success: false 
+        }),
+        { 
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+        }
+      )
     }
 
     // Strictly enforce 400 character limit
