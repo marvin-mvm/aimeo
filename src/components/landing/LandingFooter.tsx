@@ -9,21 +9,6 @@ export const LandingFooter = () => {
         <div className="flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex flex-col md:flex-row items-center gap-2 md:gap-4">
             <p className="text-slate-500 text-sm text-center md:text-left">&copy; 2025 Aimeo.ai. All rights reserved.</p>
-            <div className="flex items-center gap-2 md:gap-4 text-sm">
-              <Link 
-                to="/terms" 
-                className="text-slate-500 hover:text-slate-300 transition-colors whitespace-nowrap"
-              >
-                Terms of Service
-              </Link>
-              <span className="text-slate-700">•</span>
-              <a 
-                href="mailto:privacy@aimeo.ai"
-                className="text-slate-500 hover:text-slate-300 transition-colors whitespace-nowrap"
-              >
-                Privacy Policy
-              </a>
-            </div>
           </div>
           <div className="flex items-center gap-4">
             <a 

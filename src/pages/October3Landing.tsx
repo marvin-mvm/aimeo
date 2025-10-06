@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from "react-router-dom";
 import { FacebookPixelEvents } from "@/utils/facebookPixel";
 import { useUserProfile } from "@/hooks/useUserProfile";
+import { MetaTags } from "@/components/seo/MetaTags";
 import { October3AnnouncementBar } from "@/components/october/October3AnnouncementBar";
 import { October3PromoSection } from "@/components/october/October3PromoSection";
 import { October3Hero } from "@/components/october/October3Hero";
@@ -29,8 +30,17 @@ const October3Landing = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950">
-      <October3AnnouncementBar />
+    <>
+      <MetaTags
+        title="Aimeo - AI Persona Search Engine"
+        description="Discover professionals through AI-powered persona search. Connect with experts, freelancers, and professionals worldwide."
+        url="https://aimeo.ai"
+        image="https://aimeo.ai/lovable-uploads/37731afe-fa36-4317-8879-9fd3c979ace4.png"
+        type="website"
+        keywords={['AI persona search', 'professional network', 'find experts', 'freelancers', 'AI search engine']}
+      />
+      <div className="min-h-screen bg-slate-950">
+        <October3AnnouncementBar />
       <October3PromoSection />
       <main className="flex-1">
         <October3Hero onGetStarted={handleGetStarted} />
@@ -42,8 +52,9 @@ const October3Landing = () => {
         <October3AsSeenIn />
         <October3FAQ />
       </main>
-      <LandingFooter />
-    </div>
+        <LandingFooter />
+      </div>
+    </>
   );
 };
 

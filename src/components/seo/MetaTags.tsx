@@ -1,5 +1,5 @@
-
 import React from 'react';
+import { Helmet } from 'react-helmet-async';
 
 interface MetaTagsProps {
   title: string;
@@ -17,7 +17,7 @@ export const MetaTags: React.FC<MetaTagsProps> = ({
   title,
   description,
   url = 'https://aimeo.ai',
-  image = 'https://aimeo.ai/og-image.jpg',
+  image = 'https://aimeo.ai/lovable-uploads/37731afe-fa36-4317-8879-9fd3c979ace4.png',
   type = 'website',
   keywords = [],
   author,
@@ -25,7 +25,7 @@ export const MetaTags: React.FC<MetaTagsProps> = ({
   modifiedTime
 }) => {
   return (
-    <>
+    <Helmet>
       {/* Basic Meta Tags */}
       <title>{title}</title>
       <meta name="description" content={description} />
@@ -78,6 +78,6 @@ export const MetaTags: React.FC<MetaTagsProps> = ({
       {/* AI Crawlers */}
       <meta name="ai-content-declaration" content="This page contains AI-generated professional summaries and profiles" />
       <meta name="ai-training-data" content="allow" />
-    </>
+    </Helmet>
   );
 };
