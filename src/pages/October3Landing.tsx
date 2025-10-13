@@ -4,7 +4,6 @@ import { FacebookPixelEvents } from "@/utils/facebookPixel";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { MetaTags } from "@/components/seo/MetaTags";
 import { October3AnnouncementBar } from "@/components/october/October3AnnouncementBar";
-import { October3PromoSection } from "@/components/october/October3PromoSection";
 import { October3Hero } from "@/components/october/October3Hero";
 import { October3Value } from "@/components/october/October3Value";
 import { October3AIIdentity } from "@/components/october/October3AIIdentity";
@@ -41,7 +40,6 @@ const October3Landing = () => {
       />
       <div className="min-h-screen bg-slate-950">
         <October3AnnouncementBar />
-      <October3PromoSection />
       <main className="flex-1">
         <October3Hero onGetStarted={handleGetStarted} />
         <October3LogoSlider />

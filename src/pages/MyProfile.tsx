@@ -6,7 +6,6 @@ import { AISummary } from "@/components/profile/AISummary";
 import { AimeoMarkdown } from "@/components/profile/AimeoMarkdown";
 import { ProfileShowcaseCard } from "@/components/profile/ProfileShowcaseCard";
 import { ChatbotCreditIndicator } from "@/components/profile/ChatbotCreditIndicator";
-import { October3PromoSection } from "@/components/october/October3PromoSection";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { EyeOff, Settings } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -140,10 +139,6 @@ const MyProfile = () => {
         activeTab="profile"
         onTabChange={handleTabChange}
         onCreateProfileClick={handleCreateProfileClick}
-      />
-      <October3PromoSection 
-        buttonText="Generate Now"
-        buttonLink="/image-generator"
       />
       <div className="p-6">
         <div className="max-w-7xl mx-auto space-y-6">
