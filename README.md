@@ -1,74 +1,30 @@
-# Welcome to your Lovable project
+# Aimeo
 
-## Project info
+**aimeo.ai** — AI personas for real people and businesses. Aimeo generates a rich, structured AI persona from a person's or business's public footprint (profile, social links, website), makes it searchable through an AI search layer, and lets visitors talk to a credit-metered personal chatbot for each persona.
 
-**Author**: Marvin Mata  
-**URL**: https://lovable.dev/projects/f07c1b9a-fdf5-482f-affd-fd16674ac719
+> **Provenance:** the live product's real history, curated to 14 milestone commits from the original ~1,500 AI-assisted working commits. The Supabase key in the client is the public anon key by design; authorization is enforced server-side (RLS + edge functions).
 
-## How can I edit this code?
+## How it works
 
-There are several ways of editing your application.
-
-**Use Lovable**
-
-Simply visit the [Lovable Project](https://lovable.dev/projects/f07c1b9a-fdf5-482f-affd-fd16674ac719) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+```
+public footprint (profile, socials, website)
+        │  scrape-website · verify-social-link (two-step Facebook claim)
+        ▼
+generate-persona ── validation & rule enforcement (schema-checked output)
+        ▼
+AI search layer ── ai-search / -persona / -products / -services / -offers / -asks
+        ▼
+personal-chatbot per persona ── chatbot-credit-manager (server-side metering)
 ```
 
-**Edit a file directly in GitHub**
+## What's architecturally interesting
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+- **Credits as the safety rail.** Every AI call (search, persona generation, image generation, chatbot) is metered server-side by `credit-manager` / `chatbot-credit-manager` edge functions — documented safeguards in [docs/CREDIT_SYSTEM_SAFEGUARDS.md](docs/CREDIT_SYSTEM_SAFEGUARDS.md). The client never computes entitlement.
+- **Persona generation as a validated contract.** Generation output is schema-validated and rule-enforced (two hardening passes visible in the history) — the fix for "LLM output drift" is a contract, not a better prompt.
+- **Identity claims.** Two-step social verification (`verify-social-link`) so a persona can be claimed only by the person it describes.
+- **Real payments.** PayPal orders, capture, webhooks, transaction references for reconciliation, and cancellation handling ([docs/BILLING_HISTORY_FIX.md](docs/BILLING_HISTORY_FIX.md), [docs/SUBSCRIPTION_VALIDATION_FIX.md](docs/SUBSCRIPTION_VALIDATION_FIX.md)).
+- **SEO plumbing.** SEO-friendly persona URLs, a generated sitemap edge function, and link-preview correctness for shared persona pages.
 
-**Use GitHub Codespaces**
+## Stack
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/f07c1b9a-fdf5-482f-affd-fd16674ac719) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
+React 18 + Vite + TypeScript + shadcn/ui · Supabase (Postgres/RLS, Auth, 26 Deno edge functions) · PayPal · AI persona/search/chat/image generation behind credit gates.
