@@ -10,7 +10,7 @@
 public footprint (profile, socials, website)
         │  scrape-website · verify-social-link (two-step Facebook claim)
         ▼
-generate-persona ── validation & rule enforcement (schema-checked output)
+generate-persona ── input validation · deterministic output rules (refusal, length cap)
         ▼
 AI search layer ── ai-search / -persona / -products / -services / -offers / -asks
         ▼
@@ -20,9 +20,9 @@ personal-chatbot per persona ── chatbot-credit-manager (server-side metering
 ## What's architecturally interesting
 
 - **Credits as the safety rail.** Every AI call (search, persona generation, image generation, chatbot) is metered server-side by `credit-manager` / `chatbot-credit-manager` edge functions — documented safeguards in [docs/CREDIT_SYSTEM_SAFEGUARDS.md](docs/CREDIT_SYSTEM_SAFEGUARDS.md). The client never computes entitlement.
-- **Persona generation as a validated contract.** Generation output is schema-validated and rule-enforced (two hardening passes visible in the history) — the fix for "LLM output drift" is a contract, not a better prompt.
+- **Persona generation with deterministic guardrails.** `generate-persona` validates its input before any model call (a name is required, and the source page must have at least 150 characters of content) and then enforces deterministic rules on the model's output: it refuses thin profiles ("Insufficient professional information available" is returned as an error, not saved as a persona) and caps every persona at 400 characters. Two hardening passes are visible in the history.
 - **Identity claims.** Two-step social verification (`verify-social-link`) so a persona can be claimed only by the person it describes.
-- **Real payments.** PayPal orders, capture, webhooks, transaction references for reconciliation, and cancellation handling ([docs/BILLING_HISTORY_FIX.md](docs/BILLING_HISTORY_FIX.md), [docs/SUBSCRIPTION_VALIDATION_FIX.md](docs/SUBSCRIPTION_VALIDATION_FIX.md)).
+- **Real payments.** PayPal billing with server-side credit metering: PayPal orders, capture, webhooks, transaction references for reconciliation, and cancellation handling ([docs/BILLING_HISTORY_FIX.md](docs/BILLING_HISTORY_FIX.md), [docs/SUBSCRIPTION_VALIDATION_FIX.md](docs/SUBSCRIPTION_VALIDATION_FIX.md)).
 - **SEO plumbing.** SEO-friendly persona URLs, a generated sitemap edge function, and link-preview correctness for shared persona pages.
 
 ## Stack
